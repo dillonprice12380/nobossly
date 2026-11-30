@@ -8,7 +8,7 @@
 <% if (matrix && matrix.rows.length) { %>
   <div class="card" style="border-left:3px solid var(--accent-2)">
     <% if (matrix.leader) { %>
-      <p style="margin:0"><strong>Leading: <%= matrix.leader.label %></strong> — <%= matrix.leader.pct %>% of a perfect score.<% if (!matrix.leader.complete) { %> <span class="muted small">Score every box for a fair comparison.</span><% } %></p>
+      <p style="margin:0"><strong>Leading: <%= matrix.leader.label %></strong>, at <%= matrix.leader.pct %>% of a perfect score.<% if (!matrix.leader.complete) { %> <span class="muted small">Score every box for a fair comparison.</span><% } %></p>
     <% } else if (matrix.tie) { %>
       <p style="margin:0"><strong>It's a tie at the top.</strong> Add a criterion that splits them, or run a small test on each.</p>
     <% } else { %>
@@ -52,7 +52,7 @@
           <% data.options.forEach(function (o, i) { %>
             <tr><th scope="row"><%= o %></th>
               <% data.criteria.forEach(function (c, j) { var v = (data.scores || {})[i + ':' + j]; %>
-                <td><select name="s_<%= i %>_<%= j %>" aria-label="<%= o %> — <%= c.label %>"><option value="">–</option><% [1,2,3,4,5].forEach(function (n) { %><option <%= v === n ? 'selected' : '' %>><%= n %></option><% }) %></select></td>
+                <td><select name="s_<%= i %>_<%= j %>" aria-label="<%= o %>: <%= c.label %>"><option value="">–</option><% [1,2,3,4,5].forEach(function (n) { %><option <%= v === n ? 'selected' : '' %>><%= n %></option><% }) %></select></td>
               <% }) %>
             </tr>
           <% }) %>

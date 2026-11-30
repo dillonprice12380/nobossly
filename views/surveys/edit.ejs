@@ -16,7 +16,7 @@
 </div>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 <% if (survey.status === 'active') { %><p class="notice">This survey is open<% if (shareUrl) { %> at <a href="<%= shareUrl %>" target="_blank" rel="noopener"><%= shareUrl %></a><% } %>. Changes show to everyone who opens the link from now on.</p><% } %>
-<% if (locked) { %><p class="muted small">People have already answered, so question types and options are locked — changing them would muddle the results. You can still reword questions, add new ones, or remove them.</p><% } %>
+<% if (locked) { %><p class="muted small">People have already answered, so question types and options are locked. Changing them would muddle the results. You can still reword questions, add new ones, or remove them.</p><% } %>
 
 <form method="post" action="<%= base %>/save" id="sv-form" class="sv-form">
   <%# Pressing Enter in a field submits with the form's first button; make that a plain save, not "move question 1 up". %>
@@ -27,7 +27,7 @@
     <label>Introduction <span class="muted small">(optional)</span><textarea name="description" rows="3" maxlength="<%= LIMITS.description %>"><%= survey.description || '' %></textarea></label>
     <div class="grid-2" style="gap:.6rem">
       <label>Stop after this many responses<input type="number" name="max_responses" min="<%= LIMITS.maxResponses.min %>" max="<%= LIMITS.maxResponses.max %>" value="<%= survey.max_responses || LIMITS.maxResponses.default %>"></label>
-      <label>Close on <span class="muted small">(optional — open until the end of that day)</span><input type="date" name="deadline" value="<%= survey.deadline || '' %>"></label>
+      <label>Close on <span class="muted small">(optional, open until the end of that day)</span><input type="date" name="deadline" value="<%= survey.deadline || '' %>"></label>
     </div>
   </div>
 
@@ -47,7 +47,7 @@
         </span>
       </div>
       <label>Question<input name="<%= n %>[label]" value="<%= q.label %>" maxlength="<%= LIMITS.label %>" required></label>
-      <label>Hint <span class="muted small">(optional — shown under the question)</span><input name="<%= n %>[help]" value="<%= q.help || '' %>" maxlength="<%= LIMITS.help %>"></label>
+      <label>Hint <span class="muted small">(optional, shown under the question)</span><input name="<%= n %>[help]" value="<%= q.help || '' %>" maxlength="<%= LIMITS.help %>"></label>
       <div class="grid-2" style="gap:.6rem;align-items:end">
         <label>Type
           <select name="<%= n %>[type]" <%= locked ? 'disabled' : '' %>>

@@ -25,7 +25,7 @@ router.post('/', async (req, res, next) => {
   try {
     const chosen = String(req.body.path || '').trim();
     if (!paths.isPath(chosen)) {
-      return res.redirect('/choose-path?msg=' + encodeURIComponent('Pick the one that fits best — you can change it later.'));
+      return res.redirect('/choose-path?msg=' + encodeURIComponent('Pick the one that fits best. You can change it later.'));
     }
     // A new path's subpath and answers would be the old path's otherwise; the
     // old ones are put aside and come back on switching back (src/path_pages).

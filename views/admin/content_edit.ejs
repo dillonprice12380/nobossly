@@ -33,7 +33,7 @@
         </div>
         <div id="mode-blocks" style="<%= __mode==='raw'?'display:none':'' %>">
           <h3>📝 Content blocks</h3>
-          <p class="format-hint">Select text and use the B / I / 🔗 buttons — or type <code>**bold**</code>, <code>*italic*</code>, <code>[link text](https://example.com)</code> in any paragraph, heading, or list item.</p>
+          <p class="format-hint">Select text and use the B / I / 🔗 buttons, or type <code>**bold**</code>, <code>*italic*</code>, <code>[link text](https://example.com)</code> in any paragraph, heading, or list item.</p>
           <div class="blocks" id="blocks"></div>
           <div class="add-block-bar">
             <button type="button" data-add="p">+ Paragraph</button>
@@ -50,7 +50,7 @@
         </div>
         <div id="mode-raw" style="<%= __mode==='blocks'?'display:none':'' %>">
           <h3>&lt;/&gt; Raw HTML</h3>
-          <p class="format-hint">Paste full HTML — including <code>&lt;style&gt;</code>, <code>&lt;div&gt;</code>, headings and inline markup. It is saved and rendered exactly as written. Use <code>&lt;h2&gt;</code>/<code>&lt;h3&gt;</code> headings so the table of contents builds automatically.</p>
+          <p class="format-hint">Paste full HTML, including <code>&lt;style&gt;</code>, <code>&lt;div&gt;</code>, headings and inline markup. It is saved and rendered exactly as written. Use <code>&lt;h2&gt;</code>/<code>&lt;h3&gt;</code> headings so the table of contents builds automatically.</p>
           <textarea name="body" id="raw-html" class="code" rows="24" spellcheck="false"><%= item.body || '' %></textarea>
         </div>
       </div>

@@ -90,7 +90,7 @@
   <% } else if (!plaidReady) { %><p class="muted small" style="margin:0">Coming soon. Meanwhile, <a href="/budget/import">import your bank's CSV</a>.</p>
   <% } else { %><a class="btn btn-primary btn-sm" href="/budget/connect/bank"><%= banks.length ? 'Manage banks' : 'Connect a bank' %></a><% } %>
 </div>
-<p class="muted small">Each connection syncs by itself every <%= everyHours %> hours. Payments you already logged by hand or from a CSV are recognised and not added twice.</p>
+<p class="muted small">Each connection syncs by itself every <%= everyHours %> hours. Payments you already logged by hand or from a CSV are recognized and not added twice.</p>
 <style>
   .cx-h { font-size: 1.05rem; margin: 1.2rem 0 .5rem; }
   .cx-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }

@@ -14,7 +14,7 @@
   <div class="progress"><div class="progress-bar" style="width:<%= _p.pct %>%"></div></div>
   <% if (_p.nextExpiry) { %>
     <p class="small" style="margin:.2rem 0 .3rem<%= _p.nextExpiry.overdue ? ';color:var(--danger)' : '' %>">
-      <%= _p.nextExpiry.overdue ? '⚠️ Overdue:' : '🔁 Renew' %> <%= _p.nextExpiry.label %> — <%= _p.nextExpiry.dueLabel %>
+      <%= _p.nextExpiry.overdue ? '⚠️ Overdue:' : '🔁 Renew' %> <%= _p.nextExpiry.label %> · <%= _p.nextExpiry.dueLabel %>
     </p>
   <% } %>
   <% if (_p.open.length) { %>

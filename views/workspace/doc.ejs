@@ -14,7 +14,7 @@
 
 <% if (score) { %>
   <div class="card" style="border-left:3px solid var(--accent-2)">
-    <p style="margin:0"><strong>Score: <%= score.total %> / <%= score.of %></strong><% if (!score.complete) { %> <span class="muted small">(score all five for the full picture)</span><% } %> · Weakest: <strong><%= score.weakest %></strong> — that is what your smallest test should check.</p>
+    <p style="margin:0"><strong>Score: <%= score.total %> / <%= score.of %></strong><% if (!score.complete) { %> <span class="muted small">(score all five for the full picture)</span><% } %> · Weakest: <strong><%= score.weakest %></strong>. That is what your smallest test should check.</p>
   </div>
 <% } %>
 
@@ -55,7 +55,7 @@
           <% if (s.type === 'longtext' || s.type === 'list') { %>
             <textarea name="<%= s.key %>" rows="<%= def.layout === 'canvas' ? 5 : (s.key === 'pitch' ? 6 : 3) %>" maxlength="<%= s.type === 'list' ? 6000 : 3000 %>"><%= val(s) %></textarea>
           <% } else if (s.type === 'select') { %>
-            <select name="<%= s.key %>"><option value="">—</option><% (s.options || []).forEach(function (o) { %><option <%= data[s.key] === o ? 'selected' : '' %>><%= o %></option><% }) %></select>
+            <select name="<%= s.key %>"><option value="">-</option><% (s.options || []).forEach(function (o) { %><option <%= data[s.key] === o ? 'selected' : '' %>><%= o %></option><% }) %></select>
           <% } else if (s.type === 'money' || s.type === 'number') { %>
             <input name="<%= s.key %>" inputmode="decimal" value="<%= val(s) %>" placeholder="<%= s.type === 'money' ? '$' : '' %>">
           <% } else if (s.type === 'date') { %>

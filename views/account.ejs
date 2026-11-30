@@ -51,14 +51,14 @@
 <div class="card">
   <h3>⭐ Plan</h3>
   <% if (p.is_lifetime) { %>
-    <p><span class="chip chip-success">Premium Lifetime</span> — every Premium tool, for good. <a href="/tools">Open your tools</a></p>
+    <p><span class="chip chip-success">Premium Lifetime</span> Every Premium tool, for good. <a href="/tools">Open your tools</a></p>
   <% } else if (isPremium && p.subscription_status === 'canceled') { %>
-    <p><span class="chip">Premium — cancelled</span> You keep access until <strong><%= new Date(p.subscription_period_end).toLocaleDateString() %></strong>, then your account goes back to free.</p>
+    <p><span class="chip">Premium · canceled</span> You keep access until <strong><%= new Date(p.subscription_period_end).toLocaleDateString() %></strong>, then your account goes back to free.</p>
     <a class="btn btn-primary btn-sm" href="/pricing">Renew Premium</a>
   <% } else if (isPremium && !p.is_admin) { %>
-    <p><span class="chip chip-success"><%= tierName || 'Premium' %></span><% if (p.subscription_period_end) { %> — renews <%= new Date(p.subscription_period_end).toLocaleDateString() %><% } %>. <a href="/tools">Open your tools</a></p>
+    <p><span class="chip chip-success"><%= tierName || 'Premium' %></span><% if (p.subscription_period_end) { %>, renews <%= new Date(p.subscription_period_end).toLocaleDateString() %><% } %>. <a href="/tools">Open your tools</a></p>
     <div class="cta-row" style="justify-content:flex-start">
-      <% if (p.stripe_subscription_id && String(p.stripe_subscription_id).startsWith('I-')) { %><span class="muted small">Billed through PayPal — manage payments in your PayPal account.</span>
+      <% if (p.stripe_subscription_id && String(p.stripe_subscription_id).startsWith('I-')) { %><span class="muted small">Billed through PayPal. Manage payments in your PayPal account.</span>
       <% } else if (p.stripe_customer_id) { %><form method="post" action="/billing/portal" data-turbo="false"><button class="btn btn-ghost btn-sm">Update card &amp; invoices</button></form><% } %>
       <a class="btn btn-ghost btn-sm" href="/pricing">Switch to lifetime</a>
       <form method="post" action="/billing/cancel" onsubmit="return confirm('Cancel Premium? You keep it until the end of this billing period.')"><button class="btn btn-ghost btn-sm">Cancel Premium</button></form>
@@ -66,8 +66,8 @@
   <% } else if (isPremium) { %>
     <p><span class="chip chip-success">Premium (admin)</span> Admins have every Premium tool. <a href="/tools">Open your tools</a></p>
   <% } else { %>
-    <p><span class="chip">Free</span> — every path, tool and part of the community, free for good.</p>
-    <p class="muted small">Premium adds five planning tools for leaving your job — from $5 a month.</p>
+    <p><span class="chip">Free</span> Every path, tool and part of the community, free for good.</p>
+    <p class="muted small">Premium adds five planning tools for leaving your job, from $5 a month.</p>
     <a class="btn btn-primary btn-sm" href="/pricing">See Premium</a>
   <% } %>
 </div>

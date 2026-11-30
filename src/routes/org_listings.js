@@ -49,7 +49,7 @@ router.get('/:org/listings', async (req, res, next) => {
     const { data: people } = ids.length ? await req.sb.from('listing_enrollments').select('listing_id, status').in('listing_id', ids) : { data: [] };
     const counts = {};
     (people || []).forEach(p => { const c = counts[p.listing_id] = counts[p.listing_id] || { applied: 0, enrolled: 0 }; if (c[p.status] !== undefined) c[p.status]++; });
-    res.render('orgs/listings', { title: 'Programs & courses — ' + o.org.name, mk, org: o.org, myRole: o.role, listings: listings || [], counts, notReady: noFn(error), msg: req.query.msg || null });
+    res.render('orgs/listings', { title: 'Programs & courses: ' + o.org.name, mk, org: o.org, myRole: o.role, listings: listings || [], counts, notReady: noFn(error), msg: req.query.msg || null });
   } catch (e) { next(e); }
 });
 
@@ -97,7 +97,7 @@ router.post('/:org/listings', async (req, res, next) => {
       }).select('id').maybeSingle());
       if (!error || error.code !== '23505') break;
     }
-    if (error || !row) return back(res, to, noFn(error) ? 'Listings open shortly — this part is being set up.' : 'Could not create it. Please try again.', true);
+    if (error || !row) return back(res, to, noFn(error) ? 'Listings open shortly. This part is being set up.' : 'Could not create it. Please try again.', true);
     res.redirect('/orgs/' + o.org.slug + '/listings/' + row.id + '?msg=' + enc('Created as a draft. Fill in the details, then publish.'));
   } catch (e) { next(e); }
 });
@@ -110,7 +110,7 @@ router.get('/:org/listings/:id', async (req, res, next) => {
     if (!l) return notFound(res);
     const { data: cohorts } = await req.sb.from('groups').select('id, name, slug').eq('org_id', o.org.id).order('created_at', { ascending: false });
     const { count: lessons } = await req.sb.from('course_lessons').select('id', { count: 'exact', head: true }).eq('listing_id', l.id);
-    res.render('orgs/listing_edit', { title: 'Edit — ' + l.title, mk, org: o.org, myRole: o.role, l, cohorts: cohorts || [], lessons: lessons || 0, msg: req.query.msg || null });
+    res.render('orgs/listing_edit', { title: 'Edit: ' + l.title, mk, org: o.org, myRole: o.role, l, cohorts: cohorts || [], lessons: lessons || 0, msg: req.query.msg || null });
   } catch (e) { next(e); }
 });
 
@@ -153,7 +153,7 @@ router.post('/:org/listings/:id/status', async (req, res, next) => {
     }
     const { error } = await req.sb.from('listings').update({ status }).eq('id', l.id).eq('org_id', o.org.id);
     if (error) return back(res, to, /not approved to publish/i.test(error.message || '') ? 'Your organization is not approved to publish yet. Apply at /providers/apply, or ask us to turn on listings for it.' : 'Could not change that.', true);
-    back(res, to, { published: 'Published — it\'s live in the marketplace.', closed: 'Closed to new applications and enrollments. People already in keep access.', draft: 'Back to draft — hidden from the marketplace.' }[status]);
+    back(res, to, { published: 'Published. It\'s live in the marketplace.', closed: 'Closed to new applications and enrollments. People already in keep access.', draft: 'Back to draft and hidden from the marketplace.' }[status]);
   } catch (e) { next(e); }
 });
 
@@ -185,7 +185,7 @@ router.get('/:org/listings/:id/people', async (req, res, next) => {
     const done = {};
     (progress || []).forEach(p => { done[p.user_id] = (done[p.user_id] || 0) + 1; });
     res.render('orgs/listing_people', {
-      title: 'People — ' + l.title, mk, org: o.org, l, rows: rows || [], pmap: Object.fromEntries((people || []).map(p => [p.id, p])),
+      title: 'People: ' + l.title, mk, org: o.org, l, rows: rows || [], pmap: Object.fromEntries((people || []).map(p => [p.id, p])),
       done, lessons: lessons || 0, paths: require('../paths'), msg: req.query.msg || null
     });
   } catch (e) { next(e); }
@@ -199,7 +199,7 @@ router.post('/:org/listings/:id/people/:eid', async (req, res, next) => {
     if (!l || !UUID.test(req.params.eid)) return notFound(res);
     const action = ['accept', 'decline', 'remove'].includes(req.body.action) ? req.body.action : null;
     const { data } = action ? await req.sb.rpc('listing_decide', { p_enrollment: req.params.eid, p_action: action, p_note: mk.str(req.body.note, 500) || null }) : { data: null };
-    back(res, base(o, l) + '/people', data ? { enrolled: 'Accepted — they\'re in, and have been told.', declined: 'Declined — they have been told.', removed: 'Removed.' }[data] : 'Could not do that (it may already be decided).', !data);
+    back(res, base(o, l) + '/people', data ? { enrolled: 'Accepted. They\'re in, and have been told.', declined: 'Declined. They have been told.', removed: 'Removed.' }[data] : 'Could not do that (it may already be decided).', !data);
   } catch (e) { next(e); }
 });
 
@@ -218,7 +218,7 @@ router.get('/:org/listings/:id/curriculum', async (req, res, next) => {
     if (!o) return notFound(res);
     const l = await listingOf(req, o);
     if (!l) return notFound(res);
-    res.render('orgs/curriculum', { title: 'Lessons — ' + l.title, mk, org: o.org, l, modules: await curriculum(req, l), msg: req.query.msg || null });
+    res.render('orgs/curriculum', { title: 'Lessons: ' + l.title, mk, org: o.org, l, modules: await curriculum(req, l), msg: req.query.msg || null });
   } catch (e) { next(e); }
 });
 
@@ -290,7 +290,7 @@ router.get('/:org/listings/:id/lessons/:lid', async (req, res, next) => {
     if (!l || !UUID.test(req.params.lid)) return notFound(res);
     const { data: lesson } = await req.sb.from('course_lessons').select('*').eq('id', req.params.lid).eq('listing_id', l.id).maybeSingle();
     if (!lesson) return notFound(res);
-    res.render('orgs/lesson_edit', { title: 'Edit lesson — ' + lesson.title, mk, org: o.org, l, lesson, tools: TOOLS, embed: mk.embedOf(lesson.video_url), msg: req.query.msg || null });
+    res.render('orgs/lesson_edit', { title: 'Edit lesson: ' + lesson.title, mk, org: o.org, l, lesson, tools: TOOLS, embed: mk.embedOf(lesson.video_url), msg: req.query.msg || null });
   } catch (e) { next(e); }
 });
 

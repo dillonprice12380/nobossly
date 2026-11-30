@@ -28,7 +28,7 @@ router.get('/', async (req, res, next) => {
     const s = await standing(req);
     res.render('providers/landing', {
       title: 'Run a program or teach a course', mk, ...s, canonicalUrl: 'https://nobossly.com/providers',
-      metaDescription: 'List your accelerator program or course on NoBossly. Reach people building a business around a job, take applications, run a private cohort and host your lessons — free.'
+      metaDescription: 'List your accelerator program or course on NoBossly. Reach people building a business around a job, take applications, run a private cohort and host your lessons, all for free.'
     });
   } catch (e) { next(e); }
 });
@@ -61,7 +61,7 @@ router.post('/apply', async (req, res, next) => {
       p_org_name: form.org_name, p_kind: form.kind, p_offers: form.offers, p_website: form.website_url || null,
       p_email: form.contact_email || null, p_about: form.about
     });
-    if (noFn(error)) return fail('Provider applications open shortly — this part is being set up.');
+    if (noFn(error)) return fail('Provider applications open shortly. This part is being set up.');
     if (error) return fail('Could not send the application. Please try again.');
     if (!data) return res.redirect('/providers/apply?msg=' + enc('You already have an application waiting, or you already run a provider organization.'));
     res.redirect('/providers/apply?msg=' + enc('Application sent. We review every provider by hand and will notify you here.'));

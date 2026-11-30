@@ -4,7 +4,7 @@
 <div class="card form-card-wide">
   <form method="post" action="/admin/seo">
     <% settings.forEach(s => { let v = s.value; if (typeof v === 'string') v = v; else v = JSON.stringify(v); v = String(v).replace(/^"|"$/g, ''); %>
-      <label><%= s.key %> <% if (s.description) { %><span class="muted small">— <%= s.description %></span><% } %>
+      <label><%= s.key %> <% if (s.description) { %><span class="muted small">· <%= s.description %></span><% } %>
         <input name="setting__<%= s.key %>" value="<%= v %>">
       </label>
     <% }) %>

@@ -93,8 +93,8 @@
         <% shown.forEach(function (r) { %>
           <tr style="<%= r.skip ? 'opacity:.55' : '' %>">
             <td class="muted"><%= r.row %></td>
-            <td><%= r.date || '—' %></td>
-            <td><strong><%= r.amount === null ? '—' : $m(r.amount) %></strong></td>
+            <td><%= r.date || '-' %></td>
+            <td><strong><%= r.amount === null ? '-' : $m(r.amount) %></strong></td>
             <td><%= r.source %><% if (r.description) { %><br><span class="muted"><%= r.description %></span><% } %></td>
             <td><% if (r.skip) { %><span class="muted">Skipped: <%= labels[r.skip] %></span><% } else if (r.recurring) { %><span class="chip" style="font-size:.7rem">Recurring</span><%= r.payout ? ' ' : '' %><% if (r.payout) { %><span class="muted">payout</span><% } %><% } else { %><span class="chip chip-success" style="font-size:.7rem">Import</span><% } %></td>
           </tr>

@@ -101,9 +101,9 @@ router.post('/:id/cancel', async (req, res, next) => {
     const { error } = await req.sb.from('coworking_sessions').update({ cancelled_at: new Date().toISOString() }).eq('id', s.id).eq('host_id', req.user.id);
     if (error) return res.redirect('/community/coworking/' + s.id + '?err=' + enc('That did not save. Try again.'));
     for (const p of s.going.filter(p => p.id !== req.user.id).slice(0, 25)) {
-      await req.sb.rpc('push_notification', { target_user: p.id, ntype: 'community', nmessage: nameOf(req) + ' cancelled the co-working session "' + String(s.title).slice(0, 60) + '" (' + s.when + ')', nentity_type: 'coworking_sessions', nentity_id: s.id }).then(...quiet('push_notification:coworking_cancel'));
+      await req.sb.rpc('push_notification', { target_user: p.id, ntype: 'community', nmessage: nameOf(req) + ' canceled the co-working session "' + String(s.title).slice(0, 60) + '" (' + s.when + ')', nentity_type: 'coworking_sessions', nentity_id: s.id }).then(...quiet('push_notification:coworking_cancel'));
     }
-    res.redirect('/community/coworking?msg=' + enc('Cancelled. Everyone who was going has been told.'));
+    res.redirect('/community/coworking?msg=' + enc('Canceled. Everyone who was going has been told.'));
   } catch (e) { next(e); }
 });
 

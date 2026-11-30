@@ -6,7 +6,7 @@
       <a class="btn btn-primary" href="<%= back %>">Back</a>
     <% } else { %>
       <h1>Report this <%= label %></h1>
-      <p class="muted small">Reports are confidential — the person you report won't know who reported them.</p>
+      <p class="muted small">Reports are confidential. The person you report won't know who reported them.</p>
       <form method="post" action="/report">
         <input type="hidden" name="type" value="<%= type %>">
         <input type="hidden" name="id" value="<%= id %>">

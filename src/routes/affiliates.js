@@ -24,7 +24,7 @@ router.get('/toolkit', (req, res) => res.redirect(301, '/recommended'));
 router.get('/recommended', (req, res) => {
   res.render('toolkit', {
     title: 'Recommended tools',
-    metaDescription: 'The tools NoBossly members use to register, get paid, sell online and grow — picked for each step of the climb.',
+    metaDescription: 'The tools NoBossly members use to register, get paid, sell online and grow, picked for each step of the climb.',
     groups: affiliates.grouped()
   });
 });

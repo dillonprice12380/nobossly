@@ -386,7 +386,7 @@ publicRouter.post('/:code', async (req, res, next) => {
 
 const DONE = {
   ok: { head: 'Thank you!', body: 'Your answers were sent.' },
-  duplicate: { head: 'You have already answered', body: 'Thanks — your earlier answers are in. Each person can answer once.' },
+  duplicate: { head: 'You have already answered', body: 'Thanks, your earlier answers are in. Each person can answer once.' },
   closed: { head: 'This survey has closed', body: 'It is no longer taking answers.' },
   full: { head: 'This survey is full', body: 'It has all the answers it was looking for.' }
 };

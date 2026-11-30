@@ -18,7 +18,7 @@
         <% if (!isPrivate) { %>@<%= p.username %><% } %>
         <% if (!isPrivate && pathDef) { %> · <%= pathDef.emoji %> <%= pathDef.label %><% } %>
         <% if (!isPrivate && p.location && show('location')) { %> · 📍 <%= p.location %><% } %>
-        <% if (flags.ladder) { %> · <%= lvl.emoji %> Level <%= p.current_level || 1 %> — <%= lvl.title %><% } %>
+        <% if (flags.ladder) { %> · <%= lvl.emoji %> Level <%= p.current_level || 1 %>: <%= lvl.title %><% } %>
       </p>
       <% if (!isPrivate && links.length) { %>
         <p class="pf-links"><% links.forEach(function (l) { %><a href="<%= l.url %>" rel="nofollow noopener" target="_blank" title="<%= l.label %>"><%= l.emoji %> <%= l.kind === 'website' || l.kind === 'other' ? l.short : l.label %></a><% }) %></p>
@@ -27,7 +27,7 @@
         <div class="scores">
           <span class="chip">⚡ <%= p.xp_total || 0 %> XP</span>
           <% if (!isPrivate && flags.sprints) { %><span class="chip">🔥 <%= p.streak_days || 0 %>-day streak</span><% } %>
-          <% if (mentor) { %><span class="chip chip-success" title="Level <%= mentorLevel %>+ — open to helping members on lower rungs">🧑‍🏫 Mentor</span><% } %>
+          <% if (mentor) { %><span class="chip chip-success" title="Level <%= mentorLevel %>+, open to helping members on lower rungs">🧑‍🏫 Mentor</span><% } %>
         </div>
       <% } %>
     </div>
@@ -132,7 +132,7 @@
     <div class="card">
       <h3 style="margin-top:0">💚 Thanked for helping</h3>
       <% thanks.forEach(function (t) { %>
-        <div class="milestone-row"><p style="margin:.2rem 0"><%= t.note ? '“' + t.note + '”' : 'Thanks for the help.' %> <span class="muted small">— <% if (t.who) { %><a href="/members/<%= t.who.username %>"><%= t.who.display_name || t.who.username %></a><% } else { %>a member<% } %></span></p></div>
+        <div class="milestone-row"><p style="margin:.2rem 0"><%= t.note ? '“' + t.note + '”' : 'Thanks for the help.' %> <span class="muted small">- <% if (t.who) { %><a href="/members/<%= t.who.username %>"><%= t.who.display_name || t.who.username %></a><% } else { %>a member<% } %></span></p></div>
       <% }) %>
     </div>
   <% } %>

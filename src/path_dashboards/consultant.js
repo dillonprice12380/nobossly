@@ -8,13 +8,13 @@ registry.defineMetric({ key: 'con_clients', label: 'Paying clients', unit: 'coun
   help: 'Clients you were paid by (or who were mid-package) this month.' });
 registry.defineMetric({ key: 'con_revenue', label: 'Revenue', unit: 'money', period: 'month', fromIncome: 'all' });
 registry.defineMetric({ key: 'con_calls', label: 'Discovery calls held', unit: 'count', period: 'month',
-  help: 'Calls with someone who might buy — not chats with existing clients.' });
+  help: 'Calls with someone who might buy, not chats with existing clients.' });
 registry.defineMetric({ key: 'con_close_rate', label: 'Close rate', unit: 'percent', period: 'month',
   help: 'Calls that became paying clients ÷ calls held.' });
 
 registry.defineBoard({
   key: 'con_calls', label: 'Discovery calls', emoji: '📞', itemLabel: 'call',
-  help: 'Every conversation that could become a client. Note why each one was won or lost — the pattern is your next improvement.',
+  help: 'Every conversation that could become a client. Note why each one was won or lost. The pattern is your next improvement.',
   stages: [
     { key: 'booked', label: 'Booked' },
     { key: 'held', label: 'Held' },
@@ -32,7 +32,7 @@ registry.defineBoard({
 
 registry.defineBoard({
   key: 'con_roster', label: 'Clients & sessions', emoji: '🗂️', itemLabel: 'client',
-  help: 'One card per client engagement. Record the result they got before you move it to Completed — it becomes a case study.',
+  help: 'One card per client engagement. Record the result they got before you move it to Completed. It becomes a case study.',
   stages: [
     { key: 'onboarding', label: 'Onboarding' },
     { key: 'active', label: 'Active' },
@@ -50,7 +50,7 @@ registry.defineBoard({
 
 defineWorksheet('con_offer', {
   label: 'Offer builder', emoji: '🎁', layout: 'form',
-  blurb: 'Your signature offer — who it is for, the outcome, what is included and the price — with a smaller and a bigger option either side.',
+  blurb: 'Your signature offer (who it is for, the outcome, what is included and the price) with a smaller and a bigger option either side.',
   titleLabel: 'Offer name', titlePlaceholder: 'e.g. The 90-day Pricing Reset',
   sections: [
     { key: 'for_who', label: 'Who it is for', type: 'longtext', help: 'Specific enough that the right person thinks "that is me".' },
@@ -116,7 +116,7 @@ registry.defineChecklist({
   items: [
     { key: 'agreement', label: 'A short client agreement: scope, sessions, price, refunds' },
     { key: 'cancellation', label: 'A cancellation and rescheduling policy' },
-    { key: 'confidentiality', label: 'Confidentiality — and its limits' },
+    { key: 'confidentiality', label: 'Confidentiality and its limits' },
     { key: 'waiver', label: 'Health and fitness: a waiver and a pre-start questionnaire' },
     { key: 'records', label: 'Decide where client notes live and how long you keep them' }
   ]

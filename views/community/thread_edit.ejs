@@ -4,7 +4,7 @@
 <div class="card">
   <form method="post" action="/community/t/<%= thread.id %>/edit">
     <label>Title<input name="title" required maxlength="160" value="<%= thread.title %>"></label>
-    <label>Tags <span class="muted small">(comma separated, up to 5 — e.g. marketing, saas)</span><input name="tags" maxlength="140" value="<%= (thread.tags || []).join(', ') %>"></label>
+    <label>Tags <span class="muted small">(comma separated, up to 5, e.g. marketing, saas)</span><input name="tags" maxlength="140" value="<%= (thread.tags || []).join(', ') %>"></label>
     <label>Post</label>
     <input type="hidden" name="body_html">
     <div data-rich data-placeholder="Share your thoughts…"><template><%- thread.body_html || ('<p>' + (thread.body || '').replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</p>') %></template></div>

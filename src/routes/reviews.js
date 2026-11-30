@@ -163,7 +163,7 @@ router.post('/new', async (req, res, next) => {
     const title = s(b.title, 140);
     const description = s(b.description, 4000);
     if (!title || description.length < 40) {
-      return res.redirect('/reviews?msg=' + encodeURIComponent('Give your request a name and enough detail to review — a couple of sentences at minimum.'));
+      return res.redirect('/reviews?msg=' + encodeURIComponent('Give your request a name and enough detail to review: a couple of sentences at minimum.'));
     }
     const TYPES = ['idea', 'blueprint', 'landing_page', 'pitch_deck', 'copy', 'pricing', 'general'];
     const type = TYPES.includes(b.review_type) ? b.review_type : 'idea';
@@ -236,7 +236,7 @@ router.post('/:id/review', async (req, res, next) => {
     const feedback = s(b.feedback, 4000);
     if (feedback.length < MIN_FEEDBACK) {
       return res.redirect(back + '?msg=' + encodeURIComponent(
-        'A review needs at least ' + MIN_FEEDBACK + ' characters — say what you would change and why. Yours was ' + feedback.length + '.'));
+        'A review needs at least ' + MIN_FEEDBACK + ' characters. Say what you would change and why. Yours was ' + feedback.length + '.'));
     }
     const found = pi.check(feedback);
     if (found) return pi.refuse(req, res, back, found, 'review_feedback');
@@ -292,7 +292,7 @@ router.post('/:id/review', async (req, res, next) => {
       // It is claimed on their next visit instead — see claimFeedbackGate.
       await req.sb.rpc('push_notification', {
         target_user: reqRow.submitter_id, ntype: 'challenges',
-        nmessage: '🎯 Three peers have now reviewed your work — open Peer review to claim “' + GATE_CHALLENGE + '”.',
+        nmessage: '🎯 Three peers have now reviewed your work. Open Peer review to claim “' + GATE_CHALLENGE + '”.',
         nentity_type: 'peer_reviews', nentity_id: reqRow.id
       }).then(...quiet('push_notification:challenges'));
     }
@@ -300,7 +300,7 @@ router.post('/:id/review', async (req, res, next) => {
     if (planOf(req.profile) === 'paid') {
       await notifySocial(req.sb, req.user.id, nameOf(req) + ' gave a peer review 💬', 'peer_reviews', reqRow.id);
     }
-    res.redirect(back + '?msg=' + encodeURIComponent('Review posted — +' + REVIEW_XP + ' XP. That is the half of this that makes the queue work.'));
+    res.redirect(back + '?msg=' + encodeURIComponent('Review posted: +' + REVIEW_XP + ' XP. That is the half of this that makes the queue work.'));
   } catch (e) { next(e); }
 });
 

@@ -106,7 +106,7 @@ router.post('/docs/:kind', async (req, res, next) => {
     const title = String(req.body.title || '').trim().slice(0, 120) || def.newTitle || ('My ' + def.label.toLowerCase());
     const { data: doc, error } = await req.sb.from('workspace_docs')
       .insert({ user_id: req.user.id, kind: req.params.kind, title, data: {} }).select('id').maybeSingle();
-    if (error || !doc) return res.redirect('/workspace/docs/' + req.params.kind + '?err=' + enc(missing(error) ? 'The workspace is being set up — try again shortly.' : 'Could not create that. Please try again.'));
+    if (error || !doc) return res.redirect('/workspace/docs/' + req.params.kind + '?err=' + enc(missing(error) ? 'The workspace is being set up. Try again shortly.' : 'Could not create that. Please try again.'));
     res.redirect('/workspace/docs/' + req.params.kind + '/' + doc.id);
   } catch (e) { next(e); }
 });
@@ -119,7 +119,7 @@ router.get('/docs/:kind/:id', async (req, res, next) => {
       .eq('id', req.params.id).eq('user_id', req.user.id).eq('kind', req.params.kind).maybeSingle();
     if (!doc) return res.status(404).render('error', { title: 'Not found', message: 'That document is gone.' });
     res.render('workspace/doc', {
-      title: (doc.title || def.label) + ' — ' + def.label, def, kind: req.params.kind, doc, data: doc.data || {},
+      title: (doc.title || def.label) + ' | ' + def.label, def, kind: req.params.kind, doc, data: doc.data || {},
       progress: progress(def, doc.data || {}), score: req.params.kind === 'idea_refiner' ? ideaScore(doc.data || {}) : null,
       pitch: req.params.kind === 'elevator_pitch' ? pitchStats((doc.data || {}).pitch) : null,
       matrix: def.layout === 'matrix' ? matrix.results(doc.data || {}) : null,
@@ -170,7 +170,7 @@ router.get('/docs/:kind/:id/view', async (req, res, next) => {
     const { data: doc } = await ownDoc(req.sb, req);
     if (!doc) return res.status(404).render('error', { title: 'Not found', message: 'That document is gone.' });
     res.render('workspace/view', {
-      title: (doc.title || def.label) + ' — ' + def.label, def, kind: req.params.kind, doc, data: doc.data || {},
+      title: (doc.title || def.label) + ' | ' + def.label, def, kind: req.params.kind, doc, data: doc.data || {},
       mode: 'owner', ownerName: nameOf(req.profile), canShare: await canShare(req.sb), autoPdf: req.query.pdf === '1'
     });
   } catch (e) { next(e); }
@@ -202,7 +202,7 @@ router.get('/docs/:kind/:id/share', async (req, res, next) => {
       .map(x => Object.assign({}, x, { who: x.recipient_id ? byId[x.recipient_id] || null : null }));
     const sharedWith = new Set(shares.map(x => x.recipient_id).filter(Boolean));
     res.render('workspace/share', {
-      title: 'Share — ' + (doc.title || def.label), def, kind: req.params.kind, doc, notReady,
+      title: 'Share: ' + (doc.title || def.label), def, kind: req.params.kind, doc, notReady,
       allowed: !notReady && await canShare(req.sb), candidates: candidates.filter(c => !sharedWith.has(c.user_id)),
       shares, nameOf, link: req.query.link || null, msg: req.query.msg || null
     });
@@ -216,7 +216,7 @@ router.post('/docs/:kind/:id/share/member', async (req, res, next) => {
   try {
     const to = shareBase(req);
     const { data, error } = await req.sb.rpc('doc_share_member', { p_doc: req.params.id, p_recipient: String(req.body.recipient || ''), p_note: note(req.body) });
-    if (noFn(error)) return res.redirect(to + '?err=' + enc('Sharing is being set up — try again shortly.'));
+    if (noFn(error)) return res.redirect(to + '?err=' + enc('Sharing is being set up. Try again shortly.'));
     if (error || !data) return res.redirect(to + '?err=' + enc('Could not share with that person. You can share with members of your own cohorts.'));
     res.redirect(to + '?msg=' + enc('Shared. They have been notified and will find it under "Shared with you".'));
   } catch (e) { next(e); }
@@ -229,7 +229,7 @@ router.post('/docs/:kind/:id/share/email', async (req, res, next) => {
     const email = String(req.body.email || '').trim().toLowerCase();
     if (!def || !EMAIL.test(email) || email.length > 254) return res.redirect(to + '?err=' + enc('Enter a valid email address.'));
     const { data: token, error } = await req.sb.rpc('doc_share_email', { p_doc: req.params.id, p_email: email, p_note: note(req.body) });
-    if (noFn(error)) return res.redirect(to + '?err=' + enc('Sharing is being set up — try again shortly.'));
+    if (noFn(error)) return res.redirect(to + '?err=' + enc('Sharing is being set up. Try again shortly.'));
     if (error || !token) return res.redirect(to + '?err=' + enc('Could not share by email. Sharing is for members of a cohort, up to 20 emails a day.'));
     const { data: doc } = await req.sb.from('workspace_docs').select('title').eq('id', req.params.id).maybeSingle();
     const link = mailer.SITE + '/shared/' + token;
@@ -269,7 +269,7 @@ router.get('/shared/:sid', async (req, res, next) => {
     const def = d && defOf(d.kind);
     if (error || !def) return gone();
     res.render('workspace/view', {
-      title: (d.title || def.label) + ' — shared with you', def, kind: d.kind,
+      title: (d.title || def.label) + ' (shared with you)', def, kind: d.kind,
       doc: { id: d.share_id, title: d.title, updated_at: d.updated_at }, data: d.data || {},
       mode: 'member', ownerName: d.owner, note: d.note || null, canShare: false
     });

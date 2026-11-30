@@ -119,7 +119,7 @@ function planTerms(plan) {
 // 422 when it is already cancelled.
 async function cancelSubscription(id, reason) {
   const r = await call('/v1/billing/subscriptions/' + encodeURIComponent(id) + '/cancel', {
-    method: 'POST', json: { reason: String(reason || 'Cancelled').slice(0, 128) }
+    method: 'POST', json: { reason: String(reason || 'Canceled').slice(0, 128) }
   });
   if (r.ok || r.status === 422) return true;
   console.error('[paypal] could not cancel subscription ' + id + ' (' + r.status + '): ' + r.raw.slice(0, 300));

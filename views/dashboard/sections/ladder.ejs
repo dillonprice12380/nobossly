@@ -1,11 +1,11 @@
 <% if (flags.ladder && typeof ladder !== 'undefined' && ladder) { %>
   <div class="card">
     <div class="page-head" style="margin:0 0 .5rem">
-      <div><h2><%= ladder.next.emoji %> Next rung: Level <%= ladder.next.level %> — <%= ladder.next.title %></h2>
+      <div><h2><%= ladder.next.emoji %> Next rung: Level <%= ladder.next.level %>: <%= ladder.next.title %></h2>
       <p class="muted small" style="margin:.15rem 0 0">
         <% if (ladder.blocker === 'both') { %>Needs <%= ladder.xpNeeded %> more XP and the quests below.
         <% } else if (ladder.blocker === 'quests') { %>You have the XP. These are what's left.
-        <% } else if (ladder.blocker === 'xp') { %>Quests done — <%= ladder.xpNeeded %> XP to go.
+        <% } else if (ladder.blocker === 'xp') { %>Quests done. <%= ladder.xpNeeded %> XP to go.
         <% } else { %>Everything is done. Your next action levels you up.<% } %>
       </p></div>
       <span class="chip"><%= ladder.doneCount %>/<%= ladder.needMin %> quests</span>

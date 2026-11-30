@@ -1,7 +1,7 @@
 <%- include('../partials/head') %>
 <div class="page-head">
   <div><h1><svg class="icon icon-lg"><use href="#i-team"/></svg> Groups</h1>
-  <p class="muted">Member-led groups around niches, industries and goals — and the private cohorts you have been invited to.</p></div>
+  <p class="muted">Member-led groups around niches, industries and goals, and the private cohorts you have been invited to.</p></div>
 </div>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 <% if (typeof runsPrograms !== 'undefined' && runsPrograms && flags.orgs) { %><p class="small"><a href="/orgs">Your programs →</a></p><% } %>
@@ -35,13 +35,13 @@
     <label>What it is about<textarea name="description" rows="2" maxlength="600" placeholder="Who is it for, and what happens here?"></textarea></label>
     <fieldset class="gr-vis"><legend><strong>Who can join</strong></legend>
       <% Object.keys(VISIBILITY).forEach(function (k, i) { %>
-        <label class="check"><input type="radio" name="visibility" value="<%= k %>" <%= i === 0 ? 'checked' : '' %>> <span><strong><%= VISIBILITY[k].label %></strong> — <span class="muted small"><%= VISIBILITY[k].help %></span></span></label>
+        <label class="check"><input type="radio" name="visibility" value="<%= k %>" <%= i === 0 ? 'checked' : '' %>> <span><strong><%= VISIBILITY[k].label %></strong>: <span class="muted small"><%= VISIBILITY[k].help %></span></span></label>
       <% }) %>
     </fieldset>
     <button class="btn btn-primary">Create group</button>
   </form>
 </details>
-<p class="muted small" style="margin-top:.8rem">Running an accelerator or program? Cohorts are private groups under your organization — see <a href="/help">Help</a> to get one set up.</p>
+<p class="muted small" style="margin-top:.8rem">Running an accelerator or program? Cohorts are private groups under your organization. See <a href="/help">Help</a> to get one set up.</p>
 <style>
   .gr-h { font-size: 1.05rem; margin: 1.2rem 0 .5rem; }
   .gr-tile { display: block; color: inherit; text-decoration: none; }

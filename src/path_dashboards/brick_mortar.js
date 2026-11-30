@@ -11,7 +11,7 @@ registry.defineMetric({ key: 'bm_takings', label: 'Takings', unit: 'money', peri
 registry.defineMetric({ key: 'bm_rent_share', label: 'Rent as a share of takings', unit: 'percent', period: 'month', higherIsBetter: false,
   help: 'Monthly rent ÷ takings. Under about 10% is healthy for most venues.' });
 registry.defineMetric({ key: 'bm_customers', label: 'Customers', unit: 'count', period: 'week',
-  help: 'Transactions, covers, appointments or visits — whichever your venue counts.' });
+  help: 'Transactions, covers, appointments or visits: whichever your venue counts.' });
 registry.defineMetric({ key: 'bm_avg_spend', label: 'Average spend', unit: 'money', period: 'month',
   help: 'Takings ÷ customers.' });
 registry.defineMetric({ key: 'bm_staff_cost', label: 'Staff cost share', unit: 'percent', period: 'month', higherIsBetter: false,
@@ -34,7 +34,7 @@ registry.defineBoard({
     { key: 'size', label: 'Size (sq ft)', type: 'number' },
     { key: 'footfall', label: 'Footfall', type: 'select', options: ['Very quiet', 'Quiet', 'Steady', 'Busy', 'Very busy'] },
     { key: 'parking', label: 'Parking and transport', type: 'select', options: ['None nearby', 'Some', 'Good'] },
-    { key: 'condition', label: 'Condition', type: 'select', options: ['Shell — needs everything', 'Needs work', 'Ready to fit out', 'Previous similar business'] },
+    { key: 'condition', label: 'Condition', type: 'select', options: ['Shell (needs everything)', 'Needs work', 'Ready to fit out', 'Previous similar business'] },
     { key: 'term', label: 'Lease terms offered', type: 'text', placeholder: 'e.g. 5 years, break at 3, 3 months rent-free' },
     { key: 'listing', label: 'Listing link', type: 'url' }
   ]
@@ -51,7 +51,7 @@ registry.defineBoard({
   ],
   valueLabel: 'Cost', valueKind: 'money', dueLabel: 'Deadline',
   fields: [
-    { key: 'area', label: 'Part of the plan', type: 'select', options: ['Permits and licences', 'Inspections', 'Fit-out', 'Equipment', 'Hiring', 'Stock and suppliers', 'Systems and payments', 'Marketing', 'Soft launch'] },
+    { key: 'area', label: 'Part of the plan', type: 'select', options: ['Permits and licenses', 'Inspections', 'Fit-out', 'Equipment', 'Hiring', 'Stock and suppliers', 'Systems and payments', 'Marketing', 'Soft launch'] },
     { key: 'waits_on', label: 'Waits on', type: 'text', placeholder: 'e.g. building permit, landlord sign-off' },
     { key: 'who', label: 'Who is doing it', type: 'text' }
   ]
@@ -105,14 +105,14 @@ const STARTUP = ['deposit', 'legal', 'fitout', 'equipment', 'stock', 'licences',
 defineWorksheet('bm_startup', {
   label: 'Start-up & fit-out budget', emoji: '🧱', layout: 'form',
   blurb: 'Everything it costs to open the doors, plus months of running costs in the bank. Lenders will ask for exactly this.',
-  titleLabel: 'Version', titlePlaceholder: 'e.g. Café — lender version',
+  titleLabel: 'Version', titlePlaceholder: 'e.g. Café (lender version)',
   sections: [
     { key: 'deposit', label: 'Rent deposit and key money', type: 'money' },
     { key: 'legal', label: 'Legal and professional fees', type: 'money' },
     { key: 'fitout', label: 'Fit-out and building work', type: 'money' },
     { key: 'equipment', label: 'Equipment and furniture', type: 'money' },
     { key: 'stock', label: 'Opening stock', type: 'money' },
-    { key: 'licences', label: 'Licences, permits and inspections', type: 'money' },
+    { key: 'licences', label: 'Licenses, permits and inspections', type: 'money' },
     { key: 'signage', label: 'Signage and branding', type: 'money' },
     { key: 'launch', label: 'Launch marketing', type: 'money' },
     { key: 'contingency', label: 'Contingency', type: 'money', help: 'Fit-outs almost always overrun. 10–20% of the fit-out is sensible.' },
@@ -136,7 +136,7 @@ defineWorksheet('bm_startup', {
 
 defineWorksheet('bm_breakeven', {
   label: 'Break-even calculator', emoji: '⚖️', layout: 'form',
-  blurb: 'How many customers a day you need to cover rent, staff and costs — before you sign anything.',
+  blurb: 'How many customers a day you need to cover rent, staff and costs, before you sign anything.',
   titleLabel: 'Scenario', titlePlaceholder: 'e.g. High Street site, 6 days a week',
   sections: [
     { key: 'rent', label: 'Monthly rent', type: 'money' },
@@ -190,16 +190,16 @@ registry.defineChecklist({
 });
 
 registry.defineChecklist({
-  key: 'bm_permits', label: 'Licences and permits',
-  help: 'What you need depends on your venue and your city and state. Your city\'s small-business or permit office can give you the full list — ask early, some take months.',
+  key: 'bm_permits', label: 'Licenses and permits',
+  help: 'What you need depends on your venue and your city and state. Your city\'s small-business or permit office can give you the full list. Ask early; some take months.',
   items: [
     { key: 'list', label: 'Get the full permit list from your city\'s business or permit office' },
-    { key: 'business_licence', label: 'Business licence or registration', expires: true },
+    { key: 'business_licence', label: 'Business license or registration', expires: true },
     { key: 'occupancy', label: 'Certificate of occupancy for the premises' },
     { key: 'building', label: 'Building permits for the fit-out' },
     { key: 'fire', label: 'Fire safety inspection' },
     { key: 'signage', label: 'Sign permit' },
-    { key: 'music', label: 'Music licence if you play music to customers', expires: true },
+    { key: 'music', label: 'Music license if you play music to customers', expires: true },
     { key: 'sales_tax', label: 'Seller\'s permit for sales tax, if your state needs one' }
   ]
 });
@@ -213,15 +213,15 @@ registry.defineChecklist({
     { key: 'food_handler', label: 'Food safety certification for the manager and food handler cards for staff', expires: true },
     { key: 'inspection', label: 'Pass the pre-opening health inspection' },
     { key: 'allergens', label: 'Allergen information ready for every item' },
-    { key: 'liquor', label: 'Liquor licence if you serve alcohol — apply very early', expires: true }
+    { key: 'liquor', label: 'Liquor license if you serve alcohol (apply very early)', expires: true }
   ]
 });
 
 registry.defineChecklist({
   key: 'bm_salon', label: 'Salon and treatment rules',
   items: [
-    { key: 'establishment', label: 'Salon or establishment licence from your state board', expires: true },
-    { key: 'staff_licences', label: 'Every stylist or therapist holds a current licence', expires: true },
+    { key: 'establishment', label: 'Salon or establishment license from your state board', expires: true },
+    { key: 'staff_licences', label: 'Every stylist or therapist holds a current license', expires: true },
     { key: 'sanitation', label: 'Sanitation and disinfection procedures written down' },
     { key: 'consultation', label: 'Consultation and patch-test records for chemical services' }
   ]
@@ -253,10 +253,10 @@ registry.defineChecklist({
   items: [
     { key: 'pos', label: 'Till and card payments tested with real transactions' },
     { key: 'training', label: 'Staff trained, with a run-through of a busy hour' },
-    { key: 'soft_launch', label: 'A soft launch for friends, family and neighbours before the public opening' },
+    { key: 'soft_launch', label: 'A soft launch for friends, family and neighbors before the public opening' },
     { key: 'stock', label: 'Enough stock for twice the trade you expect' },
     { key: 'google', label: 'Google Business Profile with hours, photos and the opening date', link: 'https://www.google.com/business/' },
-    { key: 'neighbours', label: 'Introduce yourself to neighbouring businesses' },
+    { key: 'neighbours', label: 'Introduce yourself to neighboring businesses' },
     { key: 'local_press', label: 'Tell local press, newsletters and community groups' },
     { key: 'feedback', label: 'A way to collect feedback in the first month', link: '/surveys' }
   ]
@@ -268,7 +268,7 @@ const VENUE = { food: 'bm_food', bar: 'bm_food', salon: 'bm_salon', fitness: 'bm
 
 module.exports = {
   slug: 'brick_mortar',
-  intro: 'Open a place people walk into — and keep the rent a small share of what comes through the till.',
+  intro: 'Open a place people walk into, and keep the rent a small share of what comes through the till.',
   stages: [
     { answer: 'Just an idea' },
     { answer: 'Looking at premises' },

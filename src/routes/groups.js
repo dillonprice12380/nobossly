@@ -25,7 +25,7 @@ const slugify = s => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g,
 // The migration is not applied yet: a missing table, column or function.
 const notReady = err => !!err && (['42P01', '42703', '42883', 'PGRST202', 'PGRST204', 'PGRST205'].includes(err.code)
   || /does not exist|Could not find the (table|function)|schema cache/i.test(err.message || ''));
-const SETTING_UP = 'Private groups and cohorts are being set up — try again shortly.';
+const SETTING_UP = 'Private groups and cohorts are being set up. Try again shortly.';
 
 const ROLE_LABEL = { owner: 'Owner', admin: 'Admin', moderator: 'Moderator', mentor: 'Mentor', member: 'Member' };
 const LEADERS = ['owner', 'admin', 'mentor'];
@@ -37,7 +37,7 @@ const VISIBILITY = {
 };
 const JOIN_MESSAGES = {
   joined: null, already: null,
-  requested: 'Request sent — you will be let in once someone approves it.',
+  requested: 'Request sent. You will be let in once someone approves it.',
   invalid: 'That group cannot be joined that way.',
   expired: 'That invite link has expired. Ask for a new one.',
   full: 'That invite link has been used up. Ask for a new one.',
@@ -358,7 +358,7 @@ router.get('/:slug/assignments', async (req, res, next) => {
       req.sb.from('cohort_submissions').select('id, assignment_id, user_id, status').eq('group_id', g.id),
       ctx.isLeader ? req.sb.from('group_members').select('user_id, role, status').eq('group_id', g.id) : { data: [] }
     ]);
-    if (error && notReady(error)) return res.render('groups/assignments', { title: 'Assignments — ' + g.name, group: g, ctx, list: [], notReady: true, tools: assignable(), toolLabel, mine: {}, counts: {}, learners: 0, msg: null });
+    if (error && notReady(error)) return res.render('groups/assignments', { title: 'Assignments: ' + g.name, group: g, ctx, list: [], notReady: true, tools: assignable(), toolLabel, mine: {}, counts: {}, learners: 0, msg: null });
     if (error) throw error;
     const mine = {}; const counts = {};
     (subs || []).forEach(s => {
@@ -367,7 +367,7 @@ router.get('/:slug/assignments', async (req, res, next) => {
       c[s.status] = (c[s.status] || 0) + 1;
     });
     const learners = (members || []).filter(m => (m.status || 'active') === 'active' && !LEADERS.includes(m.role)).length;
-    res.render('groups/assignments', { title: 'Assignments — ' + g.name, group: g, ctx, list: list || [], notReady: false, tools: assignable(), toolLabel, mine, counts, learners, msg: req.query.msg || null });
+    res.render('groups/assignments', { title: 'Assignments: ' + g.name, group: g, ctx, list: list || [], notReady: false, tools: assignable(), toolLabel, mine, counts, learners, msg: req.query.msg || null });
   } catch (e) { next(e); }
 });
 
@@ -437,7 +437,7 @@ router.get('/:slug/assignments/:aid', async (req, res, next) => {
         .sort((x, y) => (x.sub ? 0 : 1) - (y.sub ? 0 : 1) || String(x.user.display_name || '').localeCompare(String(y.user.display_name || '')));
     }
     res.render('groups/assignment', {
-      title: a.title + ' — ' + g.name, group: g, ctx, a, toolLabel, mine: myFull, docs, boardCount, roster,
+      title: a.title + ' | ' + g.name, group: g, ctx, a, toolLabel, mine: myFull, docs, boardCount, roster,
       sheet: a.kind === 'worksheet' ? WORKSHEETS[a.tool_key] || null : null,
       board: a.kind === 'board' ? registry.board(a.tool_key) : null,
       msg: req.query.msg || null
@@ -464,7 +464,7 @@ router.post('/:slug/assignments/:aid/submit', async (req, res, next) => {
     } else if (a.kind === 'board') {
       const { data: items } = await req.sb.from('pipeline_items').select('stage, title, value, due_on, data')
         .eq('user_id', req.user.id).eq('board', a.tool_key).order('stage').order('position').limit(300);
-      if (!items || !items.length) return back(res, to, 'Your board is empty — add some cards first.');
+      if (!items || !items.length) return back(res, to, 'Your board is empty. Add some cards first.');
       snapshot = { kind: 'board', tool: a.tool_key, items };
     } else if (a.kind === 'link') {
       link = String(req.body.link_url || '').trim().slice(0, 500);
@@ -491,7 +491,7 @@ router.get('/:slug/assignments/:aid/s/:sid', async (req, res, next) => {
     const pmap = await profilesFor(req, [s.user_id, s.reviewed_by]);
     const snap = s.snapshot || null;
     res.render('groups/submission', {
-      title: (pmap[s.user_id] || {}).display_name + ' — ' + a.title, group: ctx.group, ctx, a, s, pmap, toolLabel,
+      title: (pmap[s.user_id] || {}).display_name + ': ' + a.title, group: ctx.group, ctx, a, s, pmap, toolLabel,
       sheet: snap && snap.kind === 'worksheet' ? WORKSHEETS[snap.tool] || null : null,
       board: snap && snap.kind === 'board' ? registry.board(snap.tool) : null,
       msg: req.query.msg || null

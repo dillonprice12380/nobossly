@@ -6,7 +6,7 @@
   <h3>Start a thread</h3>
   <form method="post" action="/community/c/<%= cat.slug %>/thread">
     <label>Title<input name="title" required maxlength="160"></label>
-    <label>Tags <span class="muted small">(comma separated, up to 5 — e.g. marketing, saas)</span><input name="tags" maxlength="140" placeholder="marketing, growth"></label>
+    <label>Tags <span class="muted small">(comma separated, up to 5, e.g. marketing, saas)</span><input name="tags" maxlength="140" placeholder="marketing, growth"></label>
     <label>Post</label>
     <input type="hidden" name="body_html">
     <div data-rich data-placeholder="Share your thoughts… use the toolbar for formatting, images, and link cards"></div>
@@ -23,6 +23,6 @@
     <div class="thread-meta"><span class="chip">💬 <%= t.reply_count %></span><span class="chip">👁 <%= t.view_count %></span></div>
   </a>
 <% }) %>
-<% if (!threads.length) { %><div class="card center"><p>No threads yet — start the first one!</p></div><% } %>
+<% if (!threads.length) { %><div class="card center"><p>No threads yet. Start the first one!</p></div><% } %>
 <script src="/js/forum.js?v=2"></script>
 <%- include('../partials/foot') %>

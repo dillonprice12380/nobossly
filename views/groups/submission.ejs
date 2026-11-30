@@ -3,7 +3,7 @@
    var STATUS = { submitted: 'Waiting for review', returned: 'Sent back', approved: 'Approved ✓' }; %>
 <a class="muted small" href="/groups/<%= group.slug %>/assignments/<%= a.id %>">← <%= a.title %></a>
 <div class="page-head"><div>
-  <h1 style="margin:.2rem 0 0"><%= who.display_name || who.username || 'A member' %> — <%= a.title %></h1>
+  <h1 style="margin:.2rem 0 0"><%= who.display_name || who.username || 'A member' %>: <%= a.title %></h1>
   <p class="muted small" style="margin:.2rem 0 0"><%= STATUS[s.status] %> · handed in <%= new Date(s.submitted_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) %></p>
 </div></div>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>

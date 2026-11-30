@@ -52,7 +52,7 @@ registry.defineBoard({
 defineWorksheet('shop_product', {
   label: 'Product & unit economics', emoji: '🏷️', layout: 'form',
   blurb: 'One per product: what it really costs to sell one, and what is left. Make one for each channel if fees differ.',
-  titleLabel: 'Product', titlePlaceholder: 'e.g. A5 linen notebook — Etsy',
+  titleLabel: 'Product', titlePlaceholder: 'e.g. A5 linen notebook (Etsy)',
   sections: [
     { key: 'channel', label: 'Channel', type: 'select', options: ['My own site', 'Etsy', 'Amazon', 'eBay', 'TikTok Shop', 'Instagram', 'Wholesale', 'Markets and fairs', 'Other'] },
     { key: 'price', label: 'Selling price', type: 'money' },
@@ -121,7 +121,7 @@ registry.defineChecklist({
     { key: 'damaged', label: 'Decide what happens with damaged or lost parcels' },
     { key: 'times', label: 'State processing and delivery times honestly' },
     { key: 'tracking', label: 'Use tracked shipping above a value you choose' },
-    { key: 'digital', label: 'Digital products: say clearly what the buyer gets and the licence' }
+    { key: 'digital', label: 'Digital products: say clearly what the buyer gets and the license' }
   ]
 });
 
@@ -129,7 +129,7 @@ const SUPPLIED = ['wholesale', 'dropship', 'print'];
 
 module.exports = {
   slug: 'online_store',
-  intro: 'Sell products online — and keep enough of each sale to make it worth it.',
+  intro: 'Sell products online, and keep enough of each sale to make it worth it.',
   stages: [
     { answer: 'Just an idea' },
     { answer: 'Product chosen, nothing listed' },

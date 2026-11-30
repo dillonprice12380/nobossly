@@ -11,9 +11,9 @@
 </div>
 <div class="card">
   <% if (flags.ladder) { %><h2>🏆 Leaderboard</h2>
-  <p class="muted small">Ranked by XP earned during the cohort window — every task completed, trophy earned, and challenge finished counts.</p><% } else { %><h2>👥 Who's in</h2><% } %>
+  <p class="muted small">Ranked by XP earned during the cohort window. Every task completed, trophy earned, and challenge finished counts.</p><% } else { %><h2>👥 Who's in</h2><% } %>
   <% if (!rows.length) { %>
-    <p class="muted">No participants yet — be the first to join.</p>
+    <p class="muted">No participants yet. Be the first to join.</p>
   <% } %>
   <% rows.forEach((r, i) => { %>
     <div style="display:flex;align-items:center;gap:.75rem;padding:.55rem 0;border-bottom:1px solid var(--border);<%= r.user_id === myId ? 'font-weight:700' : '' %>">

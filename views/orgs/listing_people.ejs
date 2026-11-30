@@ -15,7 +15,7 @@
       <p style="margin:0"><strong><a href="/members/<%= p.username || '' %>"><%= p.display_name || p.username || 'A member' %></a></strong>
         <span class="muted small">@<%= p.username || '?' %><%= pd ? ' · ' + pd.label : '' %><%= p.location ? ' · ' + p.location : '' %> · applied <%= when(r.created_at) %></span></p>
       <% (r.answers || []).forEach(function (a) { %>
-        <p class="small muted" style="margin:.6rem 0 .1rem"><%= a.q %></p><p class="pre" style="margin:0"><%= a.a || '—' %></p>
+        <p class="small muted" style="margin:.6rem 0 .1rem"><%= a.q %></p><p class="pre" style="margin:0"><%= a.a || '-' %></p>
       <% }) %>
       <form method="post" action="/orgs/<%= org.slug %>/listings/<%= l.id %>/people/<%= r.id %>" class="pp-decide">
         <input name="note" maxlength="500" placeholder="Optional note to them" aria-label="Note">

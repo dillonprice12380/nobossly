@@ -165,7 +165,7 @@ function present(def, s) {
     def, series: s, summary: sum,
     bars: s.map(p => ({ label: p.label, value: p.value, pct: p.value === null || !max ? 0 : Math.max(4, Math.round(Math.abs(p.value) / max * 100)) })),
     display: {
-      latest: sum.latest ? fmt.byUnit(def.unit, sum.latest.value) : '—',
+      latest: sum.latest ? fmt.byUnit(def.unit, sum.latest.value) : '-',
       latestPeriod: sum.latest ? periodLabel(def, sum.latest.period) : '',
       change: sum.change === null ? '' : fmt.change(def.unit, sum.change),
       changePct: sum.changePct === null ? '' : (sum.changePct > 0 ? '+' : '') + fmt.number(sum.changePct) + '%',

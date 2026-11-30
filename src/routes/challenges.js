@@ -81,7 +81,7 @@ router.get('/verify', async (req, res, next) => {
   try {
     const { data: vr } = await req.sb.from('verification_requests').select('*')
       .eq('user_id', req.user.id).eq('status', 'pending').order('created_at', { ascending: false }).limit(1).maybeSingle();
-    if (!vr) return res.redirect('/quests?msg=' + encodeURIComponent('No verification is pending — keep climbing!'));
+    if (!vr) return res.redirect('/quests?msg=' + encodeURIComponent('No verification is pending. Keep climbing!'));
     res.render('verify_level', { title: 'Verify Level ' + vr.level, vr, msg: req.query.msg || null });
   } catch (e) { next(e); }
 });
@@ -92,14 +92,14 @@ router.post('/verify', async (req, res, next) => {
     const kind = ['public_link', 'redacted_screenshot', 'call', 'note_only'].includes(b.evidence_kind) ? b.evidence_kind : 'note_only';
     const note = String(b.evidence_note || '').trim().slice(0, 2000);
     if (note.length < 30) {
-      return res.redirect('/quests/verify?msg=' + encodeURIComponent('Add a bit more detail — a few sentences on what you did and how it went.'));
+      return res.redirect('/quests/verify?msg=' + encodeURIComponent('Add a bit more detail: a few sentences on what you did and how it went.'));
     }
     const url = String(b.evidence_url || '').trim().slice(0, 500) || null;
     const { error } = await req.sb.from('verification_requests')
       .update({ evidence_kind: kind, evidence_note: note, evidence_url: url })
       .eq('user_id', req.user.id).eq('status', 'pending');
     if (error) throw error;
-    res.redirect('/quests?msg=' + encodeURIComponent('Evidence submitted — your verification is in review. Unlocks open on approval.'));
+    res.redirect('/quests?msg=' + encodeURIComponent('Evidence submitted. Your verification is in review. Unlocks open on approval.'));
   } catch (e) { next(e); }
 });
 
@@ -110,7 +110,7 @@ router.get('/:id/leaderboard', async (req, res, next) => {
     if (!ch) return res.redirect('/quests');
     const { data: rows, error } = await req.sb.rpc('cohort_leaderboard', { p_challenge: ch.id });
     if (error) throw error;
-    res.render('cohort_leaderboard', { title: ch.title + ' — Leaderboard', ch, rows: rows || [], myId: req.user.id });
+    res.render('cohort_leaderboard', { title: ch.title + ': Leaderboard', ch, rows: rows || [], myId: req.user.id });
   } catch (e) { next(e); }
 });
 
@@ -123,7 +123,7 @@ router.post('/:id/accept', async (req, res, next) => {
       let due = new Date(Date.now() + duration * 86400000).toISOString().slice(0, 10);
       if (ch.is_cohort) {
         if (ch.ends_at && new Date(ch.ends_at).getTime() < Date.now()) {
-          return res.redirect('/quests?msg=' + encodeURIComponent('That cohort has already ended — keep an eye out for the next one.'));
+          return res.redirect('/quests?msg=' + encodeURIComponent('That cohort has already ended. Keep an eye out for the next one.'));
         }
         const end = ch.ends_at ? new Date(ch.ends_at) : new Date(Date.now() + 30 * 86400000);
         duration = Math.max(1, Math.ceil((end.getTime() - Date.now()) / 86400000));
@@ -148,7 +148,7 @@ router.post('/cohort/:id/remind', async (req, res, next) => {
   try {
     const { error } = await req.sb.rpc(req.body.off ? 'cohort_waitlist_leave' : 'cohort_waitlist_join', { p_cohort: req.params.id });
     if (error) console.error('[db] cohort waitlist failed:', error.message);
-    res.redirect('/quests?msg=' + encodeURIComponent(req.body.off ? 'Reminder cancelled.' : 'Done — we will let you know when the cohort starts.'));
+    res.redirect('/quests?msg=' + encodeURIComponent(req.body.off ? 'Reminder canceled.' : 'Done. We will let you know when the cohort starts.'));
   } catch (e) { next(e); }
 });
 

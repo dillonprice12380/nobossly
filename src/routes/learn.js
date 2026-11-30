@@ -53,7 +53,7 @@ router.get('/:slug/:lesson', async (req, res, next) => {
     if (!lesson) return res.redirect('/learn/' + c.l.slug);
     const tool = lesson.tool_key && WORKSHEETS[lesson.tool_key] ? { key: lesson.tool_key, def: WORKSHEETS[lesson.tool_key] } : null;
     res.render('learn/lesson', {
-      title: lesson.title + ' — ' + c.l.title, mk, l: c.l, modules: c.modules, done: c.doneSet, lesson,
+      title: lesson.title + ' | ' + c.l.title, mk, l: c.l, modules: c.modules, done: c.doneSet, lesson,
       body: richtext.clean(lesson.body, mk.LIMITS.lesson), embed: mk.embedOf(lesson.video_url), tool,
       prev: c.order[i - 1] || null, next: c.order[i + 1] || null, isDone: c.doneSet.has(lesson.id),
       position: i + 1, total: c.order.length, preview: !c.learner

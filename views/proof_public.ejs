@@ -27,7 +27,7 @@
       <% pg.testimonials.slice().reverse().forEach(t => { %>
         <blockquote style="margin:0 0 1rem;padding-left:1rem;border-left:3px solid var(--accent)">
           <p style="margin:0">“<%= t.quote %>”</p>
-          <p class="muted small" style="margin:.3rem 0 0">— <%= t.name || 'A customer' %><%= t.context ? ', ' + t.context : '' %></p>
+          <p class="muted small" style="margin:.3rem 0 0">- <%= t.name || 'A customer' %><%= t.context ? ', ' + t.context : '' %></p>
         </blockquote>
       <% }) %>
     </div>
@@ -42,6 +42,6 @@
     </div>
   <% } %>
 
-  <p class="muted small center">Built on <a href="/">NoBossly</a> — the free community for working your way out of the 9 to 5.</p>
+  <p class="muted small center">Built on <a href="/">NoBossly</a>, the free community for working your way out of the 9 to 5.</p>
 </div>
 <%- include('partials/foot') %>

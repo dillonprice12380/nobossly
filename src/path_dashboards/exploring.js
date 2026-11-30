@@ -63,7 +63,7 @@ registry.defineChecklist({
 
 module.exports = {
   slug: 'exploring',
-  intro: 'Find the business that fits you — then leave this path for it.',
+  intro: 'Find the business that fits you, then leave this path for it.',
   stages: [
     { answer: 'Just curious' },
     { answer: 'Serious, but no idea yet' },

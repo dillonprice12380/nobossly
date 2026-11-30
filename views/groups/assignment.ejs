@@ -1,5 +1,5 @@
 <%- include('../partials/head') %>
-<% var STATUS = { submitted: 'Handed in — waiting for review', returned: 'Sent back — see the feedback', approved: 'Approved ✓' };
+<% var STATUS = { submitted: 'Handed in, waiting for review', returned: 'Sent back, see the feedback', approved: 'Approved ✓' };
    var when = function (d) { return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }; %>
 <a class="muted small" href="/groups/<%= group.slug %>/assignments">← Assignments</a>
 <div class="page-head"><div>

@@ -13,13 +13,13 @@ registry.defineMetric({ key: 'loc_reviews', label: 'Reviews collected', unit: 'c
 registry.defineMetric({ key: 'loc_repeat', label: 'Repeat customers', unit: 'count', period: 'month',
   help: 'Customers this month who had used you before.' });
 
-const AREA = { key: 'area', label: 'Area', type: 'text', placeholder: 'Town or neighbourhood — not the address' };
+const AREA = { key: 'area', label: 'Area', type: 'text', placeholder: 'Town or neighborhood, not the address' };
 
 registry.defineBoard({
   key: 'loc_jobs', label: 'Jobs', emoji: '🧰', itemLabel: 'job',
-  help: 'Every enquiry through to paid. Give booked jobs a date to see your week on the calendar.',
+  help: 'Every inquiry through to paid. Give booked jobs a date to see your week on the calendar.',
   stages: [
-    { key: 'enquiry', label: 'Enquiry' },
+    { key: 'enquiry', label: 'Inquiry' },
     { key: 'quoted', label: 'Quoted' },
     { key: 'booked', label: 'Booked' },
     { key: 'done', label: 'Done' },
@@ -53,11 +53,11 @@ registry.defineBoard({
 
 defineWorksheet('loc_quote', {
   label: 'Quote builder', emoji: '🧮', layout: 'form',
-  blurb: 'Labour, materials and call-out in one place, with the total worked out. Duplicate it for the next job.',
+  blurb: 'Labor, materials and call-out in one place, with the total worked out. Duplicate it for the next job.',
   titleLabel: 'Job', titlePlaceholder: 'e.g. Fence repair, Oak Park',
   sections: [
     { key: 'job', label: 'What the job is', type: 'longtext' },
-    { key: 'hours', label: 'Labour hours', type: 'number' },
+    { key: 'hours', label: 'Labor hours', type: 'number' },
     { key: 'rate', label: 'Hourly rate', type: 'money' },
     { key: 'materials', label: 'Materials', type: 'money' },
     { key: 'markup', label: 'Markup on materials (%)', type: 'number', help: '10–20% covers your time buying and collecting them.' },
@@ -73,7 +73,7 @@ defineWorksheet('loc_quote', {
     if (!sum) return [];
     const total = Math.max(sum, d.minimum || 0);
     const out = [];
-    if (labour) out.push({ label: 'Labour', value: money(labour) });
+    if (labour) out.push({ label: 'Labor', value: money(labour) });
     if (materials) out.push({ label: 'Materials' + (d.markup ? ' with markup' : ''), value: money(materials) });
     out.push({ label: 'Quote total', value: money(total), tone: 'good' });
     if (d.minimum && sum < d.minimum) out.push({ label: 'Raised to your minimum job', value: money(d.minimum) });
@@ -83,7 +83,7 @@ defineWorksheet('loc_quote', {
 
 defineWorksheet('loc_price_list', {
   label: 'Service area & prices', emoji: '📍', layout: 'form',
-  blurb: 'Where you work, your call-out radius, your minimum job and your standard prices — so quoting takes a minute.',
+  blurb: 'Where you work, your call-out radius, your minimum job and your standard prices, so quoting takes a minute.',
   titleLabel: 'Name', titlePlaceholder: 'e.g. 2027 prices',
   sections: [
     { key: 'area', label: 'Area you cover', type: 'text' },
@@ -91,7 +91,7 @@ defineWorksheet('loc_price_list', {
     { key: 'callout', label: 'Call-out charge', type: 'money' },
     { key: 'minimum', label: 'Minimum job', type: 'money' },
     { key: 'rate', label: 'Standard hourly rate', type: 'money' },
-    { key: 'services', label: 'Services and prices', type: 'list', help: 'One per line, e.g. "Lawn cut, small garden — $40"' },
+    { key: 'services', label: 'Services and prices', type: 'list', help: 'One per line, e.g. "Lawn cut, small garden: $40"' },
     { key: 'extras', label: 'Extras and surcharges', type: 'list', help: 'e.g. weekends +25%, waste removal $30' }
   ]
 });
@@ -105,7 +105,7 @@ defineWorksheet('loc_equipment', {
     { key: 'buy', label: 'Need to buy', type: 'list', help: 'One per line, with a rough price.' },
     { key: 'rent', label: 'Rent or borrow instead', type: 'list' },
     { key: 'buy_total', label: 'Cost to buy', type: 'money' },
-    { key: 'other_startup', label: 'Other start-up costs', type: 'money', help: 'Licences, insurance, website, uniform, signage.' },
+    { key: 'other_startup', label: 'Other start-up costs', type: 'money', help: 'Licenses, insurance, website, uniform, signage.' },
     { key: 'monthly', label: 'Monthly running costs', type: 'money', help: 'Fuel, insurance, phone, subscriptions.' },
     { key: 'avg_job', label: 'Average job value', type: 'money' }
   ],
@@ -120,12 +120,12 @@ defineWorksheet('loc_equipment', {
 });
 
 registry.defineChecklist({
-  key: 'loc_licences', label: 'Licences and insurance',
-  help: 'What you need depends on your trade and where you work — your city or county licensing office is the place to check. Add renewal dates so nothing lapses.',
+  key: 'loc_licences', label: 'Licenses and insurance',
+  help: 'What you need depends on your trade and where you work. Your city or county licensing office is the place to check. Add renewal dates so nothing lapses.',
   items: [
-    { key: 'check', label: 'Check which licences your trade needs where you work' },
-    { key: 'business_licence', label: 'Local business licence or registration', expires: true },
-    { key: 'trade_licence', label: 'Trade licence or certification, if your work needs one', expires: true },
+    { key: 'check', label: 'Check which licenses your trade needs where you work' },
+    { key: 'business_licence', label: 'Local business license or registration', expires: true },
+    { key: 'trade_licence', label: 'Trade license or certification, if your work needs one', expires: true },
     { key: 'liability', label: 'General liability insurance', expires: true },
     { key: 'tools_cover', label: 'Cover for your tools and equipment', expires: true },
     { key: 'background', label: 'Background check, if you work in homes or with children or pets', expires: true },
@@ -137,8 +137,8 @@ registry.defineChecklist({
   key: 'loc_vehicle', label: 'Vehicle and travel',
   items: [
     { key: 'business_use', label: 'Tell your insurer the vehicle is used for business', expires: true },
-    { key: 'mileage', label: 'Log business miles — they are usually deductible', link: '/tools/tax' },
-    { key: 'kit', label: 'A tidy, organised kit so jobs start on time' },
+    { key: 'mileage', label: 'Log business miles (they are usually deductible)', link: '/tools/tax' },
+    { key: 'kit', label: 'A tidy, organized kit so jobs start on time' },
     { key: 'signage', label: 'Your name and number on the vehicle (optional, but it gets calls)' }
   ]
 });
@@ -158,7 +158,7 @@ registry.defineChecklist({
 
 module.exports = {
   slug: 'local_service',
-  intro: 'Do good work for people nearby — and fill the week with it.',
+  intro: 'Do good work for people nearby, and fill the week with it.',
   stages: [
     { answer: 'Not started' },
     { answer: 'A few jobs for people I know' },

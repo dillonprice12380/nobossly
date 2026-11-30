@@ -33,7 +33,7 @@ const DASHBOARDS = {
 const TOOLS = {
   lean_canvas:           { label: 'Lean Canvas',            emoji: '🧭', href: '/workspace/docs/lean_canvas', kind: true, blurb: 'Your idea on one page: problem, customer, solution, and how it makes money.' },
   business_model_canvas: { label: 'Business Model Canvas',  emoji: '🗺️', href: '/workspace/docs/business_model_canvas', kind: true, blurb: 'The nine building blocks of how the business runs, from partners to revenue.' },
-  persona:               { label: 'Customer persona',       emoji: '👤', href: '/workspace/docs/persona', kind: true, blurb: 'Who you are for — their goals, frustrations, and what would make them buy.' },
+  persona:               { label: 'Customer persona',       emoji: '👤', href: '/workspace/docs/persona', kind: true, blurb: 'Who you are for: their goals, frustrations, and what would make them buy.' },
   business_plan:         { label: 'Business plan',          emoji: '📄', href: '/workspace/docs/business_plan', kind: true, blurb: 'A plan a lender, partner or you-in-six-months can read in ten minutes.' },
   idea_refiner:          { label: 'Idea refiner',           emoji: '🔬', href: '/workspace/docs/idea_refiner', kind: true, blurb: 'Score an idea honestly, find the weak spot, and pick the smallest test.' },
   elevator_pitch:        { label: 'Elevator pitch',         emoji: '🎤', href: '/workspace/docs/elevator_pitch', kind: true, blurb: 'Say what you do in 30 seconds, and keep every version as it gets sharper.' },
@@ -194,7 +194,10 @@ function pathItemsFor(profile) {
 // settings (it picks which numbers and boards show), never advice on what to
 // do next.
 function stageOf(d, ctx) {
-  const i = d.stages.findIndex(s => s.answer === ctx.stage);
+  // Answers saved before the copy dropped em dashes ("Not started — no
+  // audience yet") still match the current wording ("Not started, no ...").
+  const saved = typeof ctx.stage === 'string' ? ctx.stage.replace(/ \u2014 /g, ', ') : ctx.stage;
+  const i = d.stages.findIndex(s => s.answer === saved);
   return { list: d.stages.map(s => s.answer), index: i, current: i >= 0 ? d.stages[i].answer : null };
 }
 

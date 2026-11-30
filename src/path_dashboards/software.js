@@ -7,7 +7,7 @@ const { defineWorksheet } = require('../workspace/worksheets');
 registry.defineMetric({ key: 'sw_waitlist', label: 'Waitlist sign-ups', unit: 'count', period: 'month',
   help: 'Total people on the waitlist or beta list at the end of the month.' });
 registry.defineMetric({ key: 'sw_active', label: 'Active users', unit: 'count', period: 'month',
-  help: 'People who used it this month — your own definition, kept the same every month.' });
+  help: 'People who used it this month, by your own definition, kept the same every month.' });
 registry.defineMetric({ key: 'sw_paying', label: 'Paying customers', unit: 'count', period: 'month' });
 registry.defineMetric({ key: 'sw_mrr', label: 'Monthly recurring revenue', unit: 'money', period: 'month', fromIncome: 'recurring',
   help: 'What subscriptions bring in each month, at the end of the month.' });
@@ -63,7 +63,7 @@ registry.defineBoard({
 defineWorksheet('sw_mvp_scope', {
   label: 'MVP scope', emoji: '✂️', layout: 'form',
   blurb: 'Must, should, won\'t. Keeps the first version small enough to ship.',
-  titleLabel: 'Product or version', titlePlaceholder: 'e.g. v1 — invoicing for dog walkers',
+  titleLabel: 'Product or version', titlePlaceholder: 'e.g. v1: invoicing for dog walkers',
   sections: [
     { key: 'problem', label: 'The one problem v1 solves', type: 'longtext' },
     { key: 'user', label: 'For exactly who', type: 'text' },
@@ -125,7 +125,7 @@ const LIVE = ['Live with users', 'Paying customers'];
 
 module.exports = {
   slug: 'software',
-  intro: 'Build software people use — and then pay for.',
+  intro: 'Build software people use, and then pay for.',
   stages: [
     { answer: 'Just an idea' },
     { answer: 'Designing it' },

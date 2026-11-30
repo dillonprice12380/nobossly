@@ -316,7 +316,7 @@ const GROUP = { id: GID, name: 'Spring Cohort', slug: 'spring-cohort', descripti
     const j1 = render('groups/join.ejs', { preview: { name: 'Spring Cohort', org: 'EforAll', is_cohort: true, valid: true, description: 'Pilot' }, code: 'abcdefghijklmnop', notReady: false });
     const j2 = render('groups/join.ejs', { preview: { name: 'Spring Cohort', is_cohort: true, valid: false }, code: 'x', notReady: false });
     const j3 = render('groups/join.ejs', { preview: null, code: 'x', notReady: false });
-    ok('the invite page explains a cohort, an expired link and a dead link', j1.includes('Join the cohort') && j1.includes('nothing here is public') && j2.includes('expired') && j3.includes('does not work'));
+    ok('the invite page explains a cohort, an expired link and a dead link', j1.includes('Join the cohort') && j1.includes('Nothing here is public') && j2.includes('expired') && j3.includes('does not work'));
 
     const tools = { sheets: [{ value: 'worksheet:lean_canvas', label: 'Lean Canvas' }], boards: [{ value: 'board:fl_clients', label: 'Client pipeline' }] };
     const toolLabel = a => (a.kind === 'worksheet' ? 'Lean Canvas' : 'Written answer');

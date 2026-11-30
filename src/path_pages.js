@@ -138,7 +138,7 @@ function indexLocals() {
 }
 function landingLocals(def, people = null) {
   return {
-    title: def.label + ' — your path on NoBossly',
+    title: def.label + ': your path on NoBossly',
     metaDescription: def.marketing.subhead.slice(0, 300),
     canonicalUrl: SITE + '/paths/' + def.slug,
     ogImage: ogImage(def.slug),

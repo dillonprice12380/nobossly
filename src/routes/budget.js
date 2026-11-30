@@ -162,7 +162,7 @@ router.post('/income', async (req, res, next) => {
     const [log, done, rate] = await Promise.all([income.load(req), income.doneTitles(req), setAsideRate(req)]);
     const claims = claimsFor(req.profile.path, income.summary(log.income, log.expenses), done);
     let m = 'Logged ' + money(amount) + '. Put about ' + money(amount * rate / 100) + ' of it aside for tax.';
-    if (claims.length) m += ' Your income log shows “' + claims[0].title + '” — ' + claims[0].how + '.';
+    if (claims.length) m += ' Your income log shows “' + claims[0].title + '”: ' + claims[0].how + '.';
     res.redirect(to + '?msg=' + encodeURIComponent(m));
   } catch (e) { next(e); }
 });

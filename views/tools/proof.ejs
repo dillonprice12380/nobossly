@@ -44,7 +44,7 @@
     <p class="muted small">Only add testimonials people have agreed you can share.</p>
     <% t.slice().reverse().forEach(x => { %>
       <div class="milestone-row">
-        <div style="flex:1"><p style="margin:0">“<%= x.quote %>”</p><p class="muted small" style="margin:.2rem 0 0">— <%= x.name || 'Anonymous' %><%= x.context ? ', ' + x.context : '' %></p></div>
+        <div style="flex:1"><p style="margin:0">“<%= x.quote %>”</p><p class="muted small" style="margin:.2rem 0 0">- <%= x.name || 'Anonymous' %><%= x.context ? ', ' + x.context : '' %></p></div>
         <form method="post" action="/tools/proof/testimonial/<%= x.id %>/delete" onsubmit="return confirm('Remove this testimonial?')"><button class="btn btn-ghost btn-sm" aria-label="Delete">✕</button></form>
       </div>
     <% }) %>

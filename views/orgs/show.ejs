@@ -12,7 +12,7 @@
 </div>
 
 <h2 style="font-size:1.05rem;margin:1rem 0 .5rem">Cohorts</h2>
-<% if (!cohorts.length) { %><div class="card"><p class="muted" style="margin:0">No cohorts yet. Create the first one below — it comes with an invite link to send to your founders.</p></div><% } %>
+<% if (!cohorts.length) { %><div class="card"><p class="muted" style="margin:0">No cohorts yet. Create the first one below. It comes with an invite link to send to your founders.</p></div><% } %>
 <% cohorts.forEach(function (c) { %>
   <div class="card" style="display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap">
     <div><strong><a href="/groups/<%= c.slug %>"><%= c.name %></a></strong><p class="muted small" style="margin:.15rem 0 0"><%= counts[c.id] || 0 %> member<%= (counts[c.id] || 0) === 1 ? '' : 's' %> · started <%= new Date(c.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) %></p></div>

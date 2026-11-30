@@ -3,7 +3,7 @@
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 <% if (err) { %><p class="notice" style="border-color:var(--danger)"><%= err %></p><% } %>
 <div class="card" style="max-width:760px">
-  <p class="muted small" style="margin:0"><%= s.cancelled_at ? 'Cancelled' : (s.over ? 'Finished' : (s.live ? '🟢 On now' : 'Co-working')) %><%= s.pathLabel ? ' · for ' + s.pathLabel.toLowerCase() + ' members' : '' %></p>
+  <p class="muted small" style="margin:0"><%= s.cancelled_at ? 'Canceled' : (s.over ? 'Finished' : (s.live ? '🟢 On now' : 'Co-working')) %><%= s.pathLabel ? ' · for ' + s.pathLabel.toLowerCase() + ' members' : '' %></p>
   <h1 style="margin:.2rem 0"><%= s.title %></h1>
   <p style="margin:0"><strong><time datetime="<%= s.starts_at %>" data-local><%= s.when %></time></strong> · <%= s.minutes %> minutes</p>
   <p class="muted small" style="margin:.2rem 0 0">Hosted by <% if (s.host) { %><a href="/members/<%= s.host.username %>"><%= s.host.display_name || s.host.username %></a><% } else { %>a member<% } %></p>

@@ -1,11 +1,11 @@
 <%- include('../partials/head') %>
 <div class="page-head"><div>
   <h1>🧰 Tools</h1>
-  <p class="muted"><%= flags.premium && !isPremium ? 'Tools for the practical side of building a business — included with NoBossly Premium.' : 'Free tools for the practical side of building a business. Pricing and tax also live under Money.' %></p>
+  <p class="muted"><%= flags.premium && !isPremium ? 'Tools for the practical side of building a business, included with NoBossly Premium.' : 'Free tools for the practical side of building a business. Pricing and tax also live under Money.' %></p>
 </div>
-<% if (flags.premium && !isPremium) { %><a class="btn btn-primary" href="/pricing">Get Premium — $5/mo</a><% } %>
+<% if (flags.premium && !isPremium) { %><a class="btn btn-primary" href="/pricing">Get Premium · $5/mo</a><% } %>
 </div>
-<% if (flags.premium && welcome) { %><p class="notice">🎉 Welcome to Premium — everything below is unlocked. It can take a minute for a payment to confirm; if a tool still shows as locked, refresh shortly.</p><% } %>
+<% if (flags.premium && welcome) { %><p class="notice">🎉 Welcome to Premium. Everything below is unlocked. It can take a minute for a payment to confirm; if a tool still shows as locked, refresh shortly.</p><% } %>
 <div class="grid">
   <% premiumTools.forEach(t => { %>
     <a class="card" href="<%= t.href %>" style="display:block;color:inherit;text-decoration:none">

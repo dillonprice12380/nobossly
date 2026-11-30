@@ -23,10 +23,10 @@ const WORKSHEETS = {
         'costs costs costs costs costs revenue revenue revenue revenue revenue'
       ]
     },
-    blurb: 'Your idea on one page. Best for something new and untested — fill it fast, then test the riskiest box first.',
+    blurb: 'Your idea on one page. Best for something new and untested. Fill it fast, then test the riskiest box first.',
     sections: [
       { key: 'problem',        label: 'Problem',                 type: 'rich',     help: 'The top three problems your customer has.' },
-      { key: 'alternatives',   label: 'Existing alternatives',   type: 'rich',     help: 'How they solve it today — including "a spreadsheet" or "nothing".' },
+      { key: 'alternatives',   label: 'Existing alternatives',   type: 'rich',     help: 'How they solve it today, including "a spreadsheet" or "nothing".' },
       { key: 'segments',       label: 'Customer segments',       type: 'rich',     help: 'Who has the problem.' },
       { key: 'early_adopters', label: 'Early adopters',          type: 'rich', help: 'The people who feel it most and would try you first.' },
       { key: 'uvp',            label: 'Unique value proposition', type: 'rich', help: 'One clear sentence: why you, and why it matters to them.' },
@@ -83,7 +83,7 @@ const WORKSHEETS = {
 
   business_plan: {
     label: 'Business plan', emoji: '📄', layout: 'form', multiple: true,
-    blurb: 'A plan someone can read in ten minutes — a lender, a partner, or you in six months.',
+    blurb: 'A plan someone can read in ten minutes: a lender, a partner, or you in six months.',
     titleLabel: 'Business name', titlePlaceholder: 'Working name is fine',
     sections: [
       { key: 'summary',      label: 'Summary',                type: 'longtext', help: 'What the business is, who it serves, and why now. Write it last.' },
@@ -128,7 +128,7 @@ const WORKSHEETS = {
       { key: 's_deliver',  label: 'Can you deliver it?',            type: 'score', help: '1 = you would need skills or money you do not have, 5 = you could start this week.' },
       { key: 's_pay',      label: 'Will they pay?',                 type: 'score', help: '1 = they expect it free, 5 = someone has already paid for something like it.' },
       { key: 's_fit',      label: 'Does it fit your life?',         type: 'score', help: '1 = needs full days you do not have, 5 = works in your evenings and weekends.' },
-      { key: 'evidence',   label: 'Evidence so far',                type: 'list',     help: 'Conversations, pre-orders, sign-ups — facts, not hopes.' },
+      { key: 'evidence',   label: 'Evidence so far',                type: 'list',     help: 'Conversations, pre-orders, sign-ups: facts, not hopes.' },
       { key: 'test',       label: 'Smallest test',                  type: 'longtext', help: 'The cheapest thing you could do in two weeks to check the weakest score.' },
       { key: 'verdict',    label: 'Verdict',                        type: 'select', options: ['Keep going', 'Change it', 'Park it'] }
     ]
@@ -136,7 +136,7 @@ const WORKSHEETS = {
 
   elevator_pitch: {
     label: 'Elevator pitch', emoji: '🎤', layout: 'pitch', multiple: true,
-    blurb: 'What you do, for whom, and why it matters — in about 30 seconds. Every saved version is kept.',
+    blurb: 'What you do, for whom, and why it matters, in about 30 seconds. Every saved version is kept.',
     titleLabel: 'Who is this version for?', titlePlaceholder: 'e.g. Networking events, a lender, a brand',
     sections: [
       { key: 'audience', label: 'Who you are talking to', type: 'text' },

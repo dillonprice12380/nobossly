@@ -73,7 +73,7 @@ router.get('/:slug', async (req, res, next) => {
     const l = await page(req);
     if (!l) return res.status(404).render('error', { title: 'Not found', message: 'That program or course is not listed.' });
     res.render('programs/show', {
-      title: l.title + ' — ' + l.org.name, mk, l, msg: req.query.msg || null,
+      title: l.title + ' | ' + l.org.name, mk, l, msg: req.query.msg || null,
       desc: richtext.clean(l.description, mk.LIMITS.description), signedIn: !!req.user,
       canonicalUrl: 'https://nobossly.com/programs/' + l.slug, metaDescription: l.summary
     });
@@ -92,7 +92,7 @@ router.post('/:slug/join', async (req, res, next) => {
       return res.redirect(to + '?err=' + enc('Answer each question to apply.') + '#join');
     }
     const { data: status, error } = await req.sb.rpc('listing_join', { p_listing: l.id, p_answers: answers.slice(0, 5) });
-    if (error) return res.redirect(to + '?err=' + enc(noFn(error) ? 'Programs are being set up — try again shortly.' : 'Could not do that. Please try again.'));
+    if (error) return res.redirect(to + '?err=' + enc(noFn(error) ? 'Programs are being set up. Try again shortly.' : 'Could not do that. Please try again.'));
     if (status === 'enrolled' && l.kind === 'course') return res.redirect('/learn/' + l.slug + '?msg=' + enc(JOIN_MSG.enrolled));
     const msg = JOIN_MSG[status] || JOIN_MSG.invalid;
     res.redirect(to + (['applied', 'enrolled'].includes(status) ? '?msg=' : '?err=') + enc(msg));

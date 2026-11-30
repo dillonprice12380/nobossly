@@ -1,10 +1,10 @@
 <%- include('partials/head') %>
 <div class="page-head">
   <div><h1>Hey <%= profile.display_name || 'there' %> <svg class="icon icon-lg"><use href="#i-wave"/></svg></h1>
-  <% if (flags.ladder) { %><p class="muted"><%= levelInfo.current.emoji %> Level <%= profile.current_level || 1 %> — <%= levelInfo.current.title %>
+  <% if (flags.ladder) { %><p class="muted"><%= levelInfo.current.emoji %> Level <%= profile.current_level || 1 %>: <%= levelInfo.current.title %>
   <% if (typeof ladder !== 'undefined' && ladder) { %>
     <% if (ladder.xpNeeded > 0) { %> · <%= ladder.xpNeeded %> XP to <%= ladder.next.title %>
-    <% } else if (!ladder.questsMet) { %> · XP ready for <%= ladder.next.title %> — <%= ladder.needMin - ladder.doneCount %> quest<%= (ladder.needMin - ladder.doneCount) === 1 ? '' : 's' %> to go
+    <% } else if (!ladder.questsMet) { %> · XP ready for <%= ladder.next.title %>, <%= ladder.needMin - ladder.doneCount %> quest<%= (ladder.needMin - ladder.doneCount) === 1 ? '' : 's' %> to go
     <% } %>
   <% } else if (levelInfo.next) { %> · <%= Math.max(0, levelInfo.next.xp_required - (profile.xp_total||0)) %> XP to <%= levelInfo.next.title %><% } %></p><% } %>
   <% if (typeof yourPath !== 'undefined' && yourPath) { %>

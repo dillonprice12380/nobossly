@@ -128,7 +128,7 @@ router.post('/verifications/:id', async (req, res, next) => {
       reviewed_at: new Date().toISOString()
     }).eq('id', vr.id);
     const msg = action === 'approve'
-      ? '✅ Level ' + vr.level + ' verified — your real-world unlocks are open. ' + (note || '')
+      ? '✅ Level ' + vr.level + ' verified. Your real-world unlocks are open. ' + (note || '')
       : 'Your Level ' + vr.level + ' verification needs another look. ' + (note || 'Add more detail or a public link and resubmit from /challenges/verify.');
     await req.sb.rpc('push_notification', { target_user: vr.user_id, ntype: 'levels', nmessage: msg.slice(0, 500), nentity_type: null, nentity_id: null }).then(...quiet('push_notification:levels'));
     if (action === 'reject') {

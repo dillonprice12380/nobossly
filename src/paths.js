@@ -23,7 +23,7 @@
 
 const HOURS = ['<5', '5-10', '10-20', '20-40', '40+'];
 const BUDGET = ['$0', 'Under $500', '$500-2,000', '$2,000-10,000', '$10,000+'];
-const RUNWAY = ['None — need income now', '1-3 months', '3-6 months', '6-12 months', '12+ months'];
+const RUNWAY = ['None, need income now', '1-3 months', '3-6 months', '6-12 months', '12+ months'];
 const INCOME = ['Side income ($500+/mo)', 'Replace part of salary', 'Replace full salary', 'Build something big'];
 const WORK_STATUS = ['Employed full-time', 'Employed part-time', 'Freelancing', 'Between jobs', 'Student', 'Parent / caregiver'];
 const SCALE = ['1', '2', '3', '4', '5'];
@@ -37,7 +37,7 @@ const UNIVERSAL_CORE = [
   { name: 'launch_budget', col: 'launch_budget', label: 'Money you can put in to start', type: 'select', options: BUDGET, required: true },
   { name: 'runway', col: 'runway', label: 'How long you could go without this earning', type: 'select', options: RUNWAY, required: true },
   { name: 'income_year1', col: 'income_year1', label: 'What it needs to earn to be worth it', type: 'select', options: INCOME, required: true },
-  { name: 'deal_breakers', col: 'deal_breakers', label: 'Deal breakers — things you will not do', type: 'csv',
+  { name: 'deal_breakers', col: 'deal_breakers', label: 'Deal breakers: things you will not do', type: 'csv',
     placeholder: 'e.g. cold calling, being on camera, holding stock',
     hint: 'These become hard rules in your fit test, so be honest rather than brave.' }
 ];
@@ -47,7 +47,7 @@ const UNIVERSAL_DEPTH = [
   { name: 'work_status', col: 'work_status', label: 'Current work status', type: 'select', options: WORK_STATUS },
   { name: 'location', col: 'location', label: 'Where are you based?', type: 'text', placeholder: 'City, country' },
   { name: 'credentials', col: 'credentials', label: 'Credentials or qualifications', type: 'text',
-    placeholder: 'degrees, licences, certifications', hint: 'An idea that uses one of these starts ahead of an idea that does not.' },
+    placeholder: 'degrees, licenses, certifications', hint: 'An idea that uses one of these starts ahead of an idea that does not.' },
   { name: 'tech_level', col: 'tech_level', label: 'Comfort with technical tools (1–5)', type: 'select', options: SCALE },
   { name: 'sales_comfort', col: 'sales_comfort', label: 'Comfort with selling (1–5)', type: 'select', options: SCALE },
   { name: 'unfair_advantage', col: 'unfair_advantage', label: 'Your unfair advantage', type: 'textarea',
@@ -123,7 +123,7 @@ const SUBPATHS = {
     OTHER
   ],
   local_service: [
-    { slug: 'trades',   label: 'Trades — plumbing, electrical, carpentry' },
+    { slug: 'trades',   label: 'Trades: plumbing, electrical, carpentry' },
     { slug: 'cleaning', label: 'Cleaning' },
     { slug: 'garden',   label: 'Garden and outdoor' },
     { slug: 'auto',     label: 'Vehicle and mobile repair' },
@@ -283,26 +283,26 @@ const PATHS = [
     slug: 'creator',
     label: 'Content creator',
     emoji: '🎬',
-    blurb: 'You build an audience first — video, writing, podcasting, streaming — and money follows attention.',
+    blurb: 'You build an audience first (video, writing, podcasting, streaming) and money follows attention.',
     marketing: {
       headline: 'You are not short of ideas. You are short of a plan that survives week three.',
       subhead: 'A workspace set up for creators: your audience number each month, a content pipeline with a publish calendar, brand deals, and what each income source brings in. Plus a community of people fitting it around a job too.',
       pains: [
         'You have posted before and stopped, and you are not sure why it did not stick.',
         'Everyone says "be consistent" without asking what time you get home.',
-        'The advice is written for people who already have an audience — and it measures a blogger and an influencer with the same ruler.'
+        'The advice is written for people who already have an audience, and it measures a blogger and an influencer with the same ruler.'
       ],
       truth: 'Your numbers, your content plan and your deals in one place. What you post, and when, is up to you.'
     },
     core: [
       stageQuestion('Where are you with it?', [
-        'Not started — no audience yet', 'Posting occasionally', 'Posting consistently, no income',
+        'Not started, no audience yet', 'Posting occasionally', 'Posting consistently, no income',
         'Earning something', 'This is my main income'
       ]),
       { name: 'platform', label: 'Main platform', type: 'select', required: true,
         options: ['YouTube', 'TikTok', 'Instagram', 'X / Twitter', 'LinkedIn', 'Twitch', 'Newsletter', 'Podcast', 'Blog', 'Undecided'] },
       { name: 'niche', label: 'What is it about?', type: 'text', required: true,
-        placeholder: 'the narrower the better — "budget van builds", not "lifestyle"' },
+        placeholder: 'the narrower the better: "budget van builds", not "lifestyle"' },
       // A follower count and a monthly visitor count are not the same number and
       // do not become money at the same scale, so the question asked depends on
       // which kind of creator this is. showIf hides the one that does not apply.
@@ -320,7 +320,7 @@ const PATHS = [
     depth: [
       { name: 'cadence', label: 'Posting rhythm you could hold for a year', type: 'select',
         options: ['Daily', 'A few times a week', 'Weekly', 'Every other week', 'Monthly'] },
-      { name: 'on_camera', label: 'Are you willing to be on camera?', type: 'select', options: ['Yes', 'Voice only', 'No — faceless'] },
+      { name: 'on_camera', label: 'Are you willing to be on camera?', type: 'select', options: ['Yes', 'Voice only', 'No, faceless'] },
       { name: 'back_catalogue', label: 'What you already have', type: 'textarea', placeholder: 'existing posts, an email list, a following elsewhere' },
       { name: 'differentiator', label: 'Why someone follows you instead of the others', type: 'textarea' }
     ]
@@ -330,7 +330,7 @@ const PATHS = [
     slug: 'freelancer',
     label: 'Freelancer',
     emoji: '💻',
-    blurb: 'You sell a skill and do the work yourself — design, writing, development, editing, admin.',
+    blurb: 'You sell a skill and do the work yourself: design, writing, development, editing, admin.',
     marketing: {
       headline: 'Freelancing is a business. Most freelancing advice treats it like a hobby with invoices.',
       subhead: 'A workspace set up for freelancing: billable income and hours, a client pipeline, proposals and invoices, and a pricing calculator that works with the hours you actually have.',
@@ -367,7 +367,7 @@ const PATHS = [
     slug: 'consultant',
     label: 'Coach or consultant',
     emoji: '🧠',
-    blurb: 'You sell judgement rather than hours — advising, coaching, or fixing a problem others cannot.',
+    blurb: 'You sell judgment rather than hours: advising, coaching, or fixing a problem others cannot.',
     marketing: {
       headline: 'You already know things people pay for. The hard part is charging for the outcome.',
       subhead: 'A workspace for coaches and consultants: your clients and engagements, proposals, a pipeline of conversations, and a proof page for the results you have delivered.',
@@ -401,7 +401,7 @@ const PATHS = [
     ],
     depth: [
       { name: 'delivery', label: 'How you would deliver it', type: 'checks',
-        options: ['1:1 coaching', 'Group programme', 'Course', 'Done-with-you', 'Done-for-you', 'Retainer advisory'] },
+        options: ['1:1 coaching', 'Group program', 'Course', 'Done-with-you', 'Done-for-you', 'Retainer advisory'] },
       { name: 'case_studies', label: 'Results you could point to', type: 'textarea' },
       { name: 'referral_source', label: 'Who could send you clients', type: 'textarea' }
     ]
@@ -411,7 +411,7 @@ const PATHS = [
     slug: 'local_service',
     label: 'Local service',
     emoji: '🚚',
-    blurb: 'You go to the customer — trades, cleaning, landscaping, mobile grooming, repairs.',
+    blurb: 'You go to the customer: trades, cleaning, landscaping, mobile grooming, repairs.',
     marketing: {
       headline: 'The work is local. Almost none of the advice is.',
       subhead: 'A workspace for local trades and services: a jobs board, regular customers on a repeat cycle with next-visit dates on one calendar, and quotes in a minute.',
@@ -440,7 +440,7 @@ const PATHS = [
     ],
     depth: [
       { name: 'trade_skill', label: 'Can you do the work yourself?', type: 'select',
-        options: ['Yes, it is my trade', 'Yes, self-taught', 'Partly', 'No — I would hire'] },
+        options: ['Yes, it is my trade', 'Yes, self-taught', 'Partly', 'No, I would hire'] },
       { name: 'seasonality', label: 'Is the work seasonal?', type: 'select',
         options: ['Steady all year', 'Busier in summer', 'Busier in winter', 'Very seasonal'] },
       { name: 'local_competition', label: 'Who already does this locally', type: 'textarea' },
@@ -453,7 +453,7 @@ const PATHS = [
     slug: 'brick_mortar',
     label: 'Brick and mortar',
     emoji: '🏪',
-    blurb: 'A place people come to — a shop, café, salon, studio, gym or bar.',
+    blurb: 'A place people come to: a shop, café, salon, studio, gym or bar.',
     marketing: {
       headline: 'The lease is the point of no return. Everything useful happens before you sign it.',
       subhead: 'A workspace for shops, cafés and studios: compare premises side by side, plan opening day, track funding, and run break-even with your own numbers before you sign anything.',
@@ -480,9 +480,9 @@ const PATHS = [
         options: ['Under $5,000', '$5,000–20,000', '$20,000–50,000', '$50,000–150,000', '$150,000+', 'Would need finance'] }
     ],
     depth: [
-      { name: 'permits', label: 'Licences and permits you will need', type: 'checks',
-        options: ['Food hygiene', 'Alcohol licence', 'Health department', 'Change of use / planning',
-                  'Fire safety', 'Music licence', 'None that I know of', 'Not sure'] },
+      { name: 'permits', label: 'Licenses and permits you will need', type: 'checks',
+        options: ['Food hygiene', 'Alcohol license', 'Health department', 'Change of use / planning',
+                  'Fire safety', 'Music license', 'None that I know of', 'Not sure'] },
       { name: 'staffing', label: 'Staff from day one', type: 'select',
         options: ['Just me', 'Me plus part-time help', '2–5 staff', '6+ staff'] },
       { name: 'footfall_or_destination', label: 'Will people pass it, or come for it?', type: 'select',
@@ -495,7 +495,7 @@ const PATHS = [
     slug: 'online_store',
     label: 'Online store',
     emoji: '📦',
-    blurb: 'You run the shop — sourcing, curating or reselling products rather than inventing them.',
+    blurb: 'You run the shop: sourcing, curating or reselling products rather than inventing them.',
     marketing: {
       headline: 'Selling is easy. Selling at a margin that survives advertising is the business.',
       subhead: 'A workspace for online stores: real margin after fees, shipping and returns, landed cost, suppliers side by side, and your orders each month.',
@@ -527,9 +527,9 @@ const PATHS = [
     ],
     depth: [
       { name: 'inventory_capital', label: 'Money you could tie up in stock', type: 'select',
-        options: ['None — it must be made to order', 'Under $500', '$500–2,000', '$2,000–10,000', '$10,000+'] },
+        options: ['None, it must be made to order', 'Under $500', '$500–2,000', '$2,000–10,000', '$10,000+'] },
       { name: 'fulfilment', label: 'Who packs and ships', type: 'select',
-        options: ['Me, from home', 'A fulfilment service', 'The supplier', 'Nothing to ship — digital'] },
+        options: ['Me, from home', 'A fulfillment service', 'The supplier', 'Nothing to ship (digital)'] },
       { name: 'margin_known', label: 'Do you know your margin per unit?', type: 'select',
         options: ['Yes, to the penny', 'Roughly', 'No'] },
       { name: 'brand_or_commodity', label: 'Is it a brand or a commodity?', type: 'textarea',
@@ -545,7 +545,7 @@ const PATHS = [
     marketing: false,
     label: 'Physical product',
     emoji: '🔧',
-    blurb: 'You make the thing itself — designing, prototyping and manufacturing something that did not exist.',
+    blurb: 'You make the thing itself: designing, prototyping and manufacturing something that did not exist.',
     core: [
       stageQuestion('Where are you with it?', [
         'Just an idea', 'Sketches or a concept', 'Prototype made',
@@ -573,7 +573,7 @@ const PATHS = [
                   "Children's toy safety", 'Cosmetics regulations', 'Not sure'] },
       { name: 'ip_position', label: 'Protection you have or want', type: 'checks',
         options: ['Patent filed', 'Patent considered', 'Design registration', 'Trademark',
-                  'None — being first is the plan'] }
+                  'None, being first is the plan'] }
     ]
   },
 
@@ -581,7 +581,7 @@ const PATHS = [
     slug: 'software',
     label: 'Apps & Software',
     emoji: '⌨️',
-    blurb: 'You build a product people use — a web app, mobile app, tool or plugin.',
+    blurb: 'You build a product people use: a web app, mobile app, tool or plugin.',
     marketing: {
       headline: 'Building it was never the hard part.',
       subhead: 'A workspace for apps and software: scope the first version, log sign-ups and paying customers, run a beta list, and keep a board of what users ask for.',
@@ -599,7 +599,7 @@ const PATHS = [
       { name: 'problem', label: 'The problem it solves', type: 'textarea', required: true,
         placeholder: 'Whose problem, and what they do about it today.' },
       { name: 'can_build', label: 'Can you build it?', type: 'select', required: true,
-        options: ['Yes, I code', 'Partly — with no-code tools', 'Partly — with AI help', 'No, I would need someone'] },
+        options: ['Yes, I code', 'Partly, with no-code tools', 'Partly, with AI help', 'No, I would need someone'] },
       { name: 'platform_target', label: 'Where it runs', type: 'select', required: true,
         options: ['Web app', 'iOS', 'Android', 'Both mobile platforms', 'Browser extension', 'Desktop', 'API or integration'] },
       { name: 'who_pays', label: 'Who pays for it', type: 'checks',
@@ -616,7 +616,7 @@ const PATHS = [
       { name: 'build_budget', label: 'If you had to pay someone to build it', type: 'select',
         options: ['I would build it myself', 'Under $2,000', '$2,000–10,000', '$10,000–50,000', 'I would need a co-founder'] },
       { name: 'existing_tools', label: 'What people use instead today', type: 'textarea',
-        hint: '"Nothing" is usually wrong and always worth checking — a spreadsheet counts.' }
+        hint: '"Nothing" is usually wrong and always worth checking. A spreadsheet counts.' }
     ]
   },
 

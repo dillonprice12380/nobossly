@@ -84,7 +84,7 @@ router.post('/claim/:id', async (req, res, next) => {
     // trophy. It travels inside the note, where claim_trophy_for() looks for it.
     const proofUrl = String(req.body.proof_url || '').trim().slice(0, 500);
     if (!/^https?:\/\/\S+\.\S+/i.test(proofUrl)) {
-      return back('Add a proof link — something another member could check: your live site, a public listing, a registry lookup, or a shared screenshot.');
+      return back('Add a proof link, something another member could check: your live site, a public listing, a registry lookup, or a shared screenshot.');
     }
     const note = (String(req.body.proof_note || '').trim().slice(0, 1400) + '\n\nProof: ' + proofUrl).slice(0, 2000);
     const { data: def, error: claimErr } = await req.sb.rpc('claim_trophy_for', {
@@ -93,12 +93,12 @@ router.post('/claim/:id', async (req, res, next) => {
     if (claimErr) { console.error('[db] claim_trophy_for failed:', claimErr.message); return res.redirect('/trophies'); }
     if (!def || !def.ok) {
       if (def && def.reason === 'needs_note') {
-        return back('Add a bit more detail to “' + def.title + '” — a few honest sentences on what you actually did.');
+        return back('Add a bit more detail to “' + def.title + '”: a few honest sentences on what you actually did.');
       }
       if (def && def.reason === 'already') return back('You have already logged “' + def.title + '”.');
-      if (def && def.reason === 'needs_proof_link') return back('Add a proof link for “' + def.title + '” — something another member could check.');
+      if (def && def.reason === 'needs_proof_link') return back('Add a proof link for “' + def.title + '”. Use something another member could check.');
       if (def && def.reason === 'pending_confirmation') {
-        return back('“' + def.title + '” is waiting for another member to confirm it. Big trophies unlock once someone has checked your proof — you will get a notification.');
+        return back('“' + def.title + '” is waiting for another member to confirm it. Big trophies unlock once someone has checked your proof. You will get a notification.');
       }
       return res.redirect('/trophies');
     }
@@ -106,7 +106,7 @@ router.post('/claim/:id', async (req, res, next) => {
     await awardXP(req.sb, req.user.id, req.profile, 'milestone_claim', 'Trophy: ' + def.title, 'predefined_milestones', req.params.id);
     await notifySocial(req.sb, req.user.id, (req.profile.display_name || req.profile.username || 'A member') + ' earned the trophy ' + (def.emoji || '🏆') + ' “' + def.title + '”', 'predefined_milestones', req.params.id);
     await activity.record(req.sb, req.user.id, 'milestone', 'reached “' + def.title + '”', { emoji: def.emoji || '🏆', entityType: 'predefined_milestones', entityId: req.params.id });
-    back(def.emoji + ' ' + def.title + ' logged — +' + (def.xp_reward || 50) + ' XP. That is a real one.');
+    back(def.emoji + ' ' + def.title + ' logged: +' + (def.xp_reward || 50) + ' XP. That is a real one.');
   } catch (e) { next(e); }
 });
 
@@ -118,7 +118,7 @@ router.post('/claims/:id/:verdict', async (req, res, next) => {
     const confirm = req.params.verdict === 'confirm';
     const { data: r, error } = await req.sb.rpc('confirm_trophy_claim', { p_claim: req.params.id, p_confirm: confirm });
     if (error) console.error('[db] confirm_trophy_claim failed:', error.message);
-    const msg = r && r.ok ? (confirm ? 'Confirmed “' + r.title + '”. Thanks for keeping the ladder honest.' : 'Declined — they will be asked for clearer proof.')
+    const msg = r && r.ok ? (confirm ? 'Confirmed “' + r.title + '”. Thanks for keeping the ladder honest.' : 'Declined. They will be asked for clearer proof.')
       : r && r.reason === 'level_too_low' ? 'Confirming trophies opens at Level 3.'
       : 'That claim has already been handled.';
     res.redirect('/reviews?msg=' + encodeURIComponent(msg) + '#confirm');

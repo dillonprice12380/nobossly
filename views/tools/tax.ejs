@@ -3,7 +3,7 @@
    const del = (list, id) => '/tools/tax/' + list + '/' + id + '/delete?year=' + year; %>
 <div class="page-head"><div>
   <h1>🧾 Tax Set-Aside</h1>
-  <p class="muted">Built from your income log and the business expenses on your <a href="/budget">Money</a> page — nothing to type twice. It tells you how much to put aside from every payment and tracks your quarterly estimated taxes.</p>
+  <p class="muted">Built from your income log and the business expenses on your <a href="/budget">Money</a> page, so there is nothing to type twice. It tells you how much to put aside from every payment and tracks your quarterly estimated taxes.</p>
 </div><a class="btn btn-ghost btn-sm" href="/tools">Tools</a></div>
 <% if (m) { %><p class="notice"><%= m %></p><% } %>
 
@@ -17,11 +17,11 @@
   <div class="card stat"><span class="stat-num"><%= sum.rate %>%</span><span class="muted small">Set aside from each payment</span></div>
   <div class="card stat"><span class="stat-num"><%= $(sum.owed) %></span><span class="muted small">Estimated tax for <%= year %></span></div>
   <div class="card stat"><span class="stat-num"><%= $(sum.paid) %></span><span class="muted small">Paid so far</span></div>
-  <div class="card stat"><span class="stat-num"><%= sum.next ? sum.next.due : '—' %></span><span class="muted small"><%= sum.next ? 'Next deadline · ' + $(sum.next.left) + ' due' : 'All deadlines passed' %></span></div>
+  <div class="card stat"><span class="stat-num"><%= sum.next ? sum.next.due : '-' %></span><span class="muted small"><%= sum.next ? 'Next deadline · ' + $(sum.next.left) + ' due' : 'All deadlines passed' %></span></div>
 </div>
 
 <div class="card table-wrap">
-  <h3 style="margin:.2rem .4rem .6rem">Quarterly estimates — <%= year %></h3>
+  <h3 style="margin:.2rem .4rem .6rem">Quarterly estimates, <%= year %></h3>
   <table class="table">
     <tr><th>Quarter</th><th>Due</th><th>Income</th><th>Deductions</th><th>Estimated tax</th><th>Paid</th><th>Left</th></tr>
     <% sum.quarters.forEach(q => { %>
@@ -105,5 +105,5 @@
   </form>
   <p class="muted small">The set-aside rate is self-employment tax (about 14.1%) plus your federal bracket and state rate, applied to income minus expenses and mileage. Check the IRS standard mileage rate each year.</p>
 </div>
-<p class="muted small">A planning estimate for US side income, not tax advice. Your actual bill depends on your full return — a tax professional can confirm your numbers.</p>
+<p class="muted small">A planning estimate for US side income, not tax advice. Your actual bill depends on your full return. A tax professional can confirm your numbers.</p>
 <%- include('../partials/foot') %>

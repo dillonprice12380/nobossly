@@ -5,7 +5,7 @@
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 <p class="muted">Group lessons into modules (weeks, stages or topics). Each lesson can have formatted text, a video, and a worksheet task from the member's workspace.</p>
 
-<% if (!modules.length) { %><div class="card center"><p class="muted" style="margin:0">No modules yet. Add the first one below — for example “Week 1” or “Getting started”.</p></div><% } %>
+<% if (!modules.length) { %><div class="card center"><p class="muted" style="margin:0">No modules yet. Add the first one below, for example “Week 1” or “Getting started”.</p></div><% } %>
 <% modules.forEach(function (m, i) { %>
   <div class="card cu-mod">
     <div class="cu-mod-head">

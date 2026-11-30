@@ -57,7 +57,7 @@ router.post('/signup', async (req, res) => {
   }
   const sb = anonClient();
   const { data: taken } = await sb.from('profiles').select('id').eq('username', username).maybeSingle();
-  if (taken) return res.render('signup', { title: 'Sign up', error: 'That username is taken — try another.', path: keepPath(req), pathDef: pathDefOf(req) });
+  if (taken) return res.render('signup', { title: 'Sign up', error: 'That username is taken. Try another.', path: keepPath(req), pathDef: pathDefOf(req) });
   // A password from a known data breach is refused (src/pwned.js).
   const leaked = await pwned.refusal(password);
   if (leaked) return res.render('signup', { title: 'Sign up', error: leaked, path: keepPath(req), pathDef: pathDefOf(req) });
@@ -187,7 +187,7 @@ router.get('/auth/callback', async (req, res) => {
     if (!code || !verifier) {
       if (code) console.error('[auth] OAuth callback had a code but no pkce_verifier cookie (host ' + req.hostname + ')');
       const why = req.query.error_description ? 'Social sign-in failed: ' + req.query.error_description
-        : 'Sign-in was cancelled or expired. Please try again.';
+        : 'Sign-in was canceled or expired. Please try again.';
       return res.redirect('/login?m=' + encodeURIComponent(why));
     }
     const base = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
@@ -279,7 +279,7 @@ router.post('/choose-username', async (req, res) => {
     return rerender('Username must be 3–24 characters: letters, numbers, or underscores.');
   }
   const { data: taken } = await sb.from('profiles').select('id').eq('username', username).neq('id', req.user.id).maybeSingle();
-  if (taken) return rerender('That username is taken — try another.');
+  if (taken) return rerender('That username is taken. Try another.');
   const { error } = await sb.from('profiles')
     .update({ username, display_name: displayName || username, needs_username: false })
     .eq('id', req.user.id);
