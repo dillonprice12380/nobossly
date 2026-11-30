@@ -16,6 +16,9 @@ const checklists = require('../engines/checklists');
 const fmt = require('../engines/format');
 const dates = require('../engines/dates');
 const { missing } = require('../engines/errors');
+// The workspace whose rows this page shows (src/workspaces.attach), or the
+// member alone where it is not attached.
+const ownerOf = req => req.owner || req.user.id;
 
 const enc = encodeURIComponent;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -58,7 +61,7 @@ router.get('/boards/:board', async (req, res, next) => {
   const def = req.boardDef, root = rootOf(req);
   const view = { title: def.label, def, root, fmt, msg: msgOf(req), notReady: false };
   try {
-    const b = await pipeline.list(req.sb, req.user.id, def.key);
+    const b = await pipeline.list(req.sb, ownerOf(req), def.key);
     res.render('workspace/board', Object.assign(view, { columns: b.columns, totals: b.totals }));
   } catch (e) {
     if (!missing(e)) return next(e);
@@ -71,7 +74,7 @@ router.get('/boards/:board', async (req, res, next) => {
 router.post('/boards/:board', async (req, res) => {
   const def = req.boardDef, to = rootOf(req) + '/boards/' + def.key;
   try {
-    const item = await pipeline.create(req.sb, req.user.id, def.key, req.body || {});
+    const item = await pipeline.create(req.sb, ownerOf(req), def.key, req.body || {});
     res.redirect(to + '?msg=' + enc('Added "' + item.title.slice(0, 60) + '".') + '#item-' + item.id);
   } catch (e) { bounce(res, to, e); }
 });
@@ -79,7 +82,7 @@ router.post('/boards/:board', async (req, res) => {
 router.get('/boards/:board/:id', async (req, res, next) => {
   const def = req.boardDef, root = rootOf(req);
   try {
-    const { item } = await pipeline.get(req.sb, req.user.id, def.key, req.params.id);
+    const { item } = await pipeline.get(req.sb, ownerOf(req), def.key, req.params.id);
     res.render('workspace/board_item', { title: item.title + ' · ' + def.label, def, item, root, fmt, msg: msgOf(req) });
   } catch (e) {
     if (missing(e)) return res.redirect(root + '/boards/' + def.key);
@@ -91,7 +94,7 @@ router.get('/boards/:board/:id', async (req, res, next) => {
 router.post('/boards/:board/:id', async (req, res) => {
   const def = req.boardDef, root = rootOf(req);
   try {
-    const item = await pipeline.update(req.sb, req.user.id, def.key, req.params.id, req.body || {});
+    const item = await pipeline.update(req.sb, ownerOf(req), def.key, req.params.id, req.body || {});
     res.redirect(root + '/boards/' + def.key + '?msg=' + enc('Saved "' + item.title.slice(0, 60) + '".') + '#item-' + item.id);
   } catch (e) { bounce(res, root + '/boards/' + def.key + '/' + req.params.id, e); }
 });
@@ -99,7 +102,7 @@ router.post('/boards/:board/:id', async (req, res) => {
 router.post('/boards/:board/:id/move', async (req, res) => {
   const def = req.boardDef, to = rootOf(req) + '/boards/' + def.key;
   try {
-    const item = await pipeline.move(req.sb, req.user.id, def.key, req.params.id, String((req.body || {}).stage || ''));
+    const item = await pipeline.move(req.sb, ownerOf(req), def.key, req.params.id, String((req.body || {}).stage || ''));
     res.redirect(to + '#item-' + item.id);
   } catch (e) { bounce(res, to, e); }
 });
@@ -107,7 +110,7 @@ router.post('/boards/:board/:id/move', async (req, res) => {
 router.post('/boards/:board/:id/delete', async (req, res) => {
   const def = req.boardDef, to = rootOf(req) + '/boards/' + def.key;
   try {
-    await pipeline.remove(req.sb, req.user.id, def.key, req.params.id);
+    await pipeline.remove(req.sb, ownerOf(req), def.key, req.params.id);
     res.redirect(to + '?msg=' + enc('Deleted.'));
   } catch (e) { bounce(res, to, e); }
 });
@@ -128,7 +131,7 @@ router.get('/calendar', async (req, res, next) => {
     byDate: {}, count: 0, weeks: pipeline.monthGrid(month).map(w => w.map(c => Object.assign(c, { items: [] })))
   });
   try {
-    const cal = keys.length ? await pipeline.calendar(req.sb, req.user.id, keys, month) : empty();
+    const cal = keys.length ? await pipeline.calendar(req.sb, ownerOf(req), keys, month) : empty();
     res.render('workspace/calendar', Object.assign(view, { cal }));
   } catch (e) {
     if (!missing(e)) return next(e);
@@ -162,8 +165,8 @@ router.get('/metrics/:metric', async (req, res, next) => {
   };
   try {
     const [s, history] = await Promise.all([
-      metrics.series(req.sb, req.user.id, def.key, 12),
-      metrics.entries(req.sb, req.user.id, def.key, 120)
+      metrics.series(req.sb, ownerOf(req), def.key, 12),
+      metrics.entries(req.sb, ownerOf(req), def.key, 120)
     ]);
     // Months the income log filled in show in the history too, marked as such.
     const typed = new Set(history.map(h => h.period));
@@ -183,7 +186,7 @@ router.post('/metrics/:metric', async (req, res) => {
   const def = req.metricDef, to = rootOf(req) + '/metrics/' + def.key;
   const b = req.body || {};
   try {
-    const saved = await metrics.log(req.sb, req.user.id, def.key, b.period, b.value, b.note);
+    const saved = await metrics.log(req.sb, ownerOf(req), def.key, b.period, b.value, b.note);
     res.redirect(to + '?msg=' + enc('Logged ' + fmt.byUnit(def.unit, saved.value) + ' for ' + metrics.periodLabel(def, String(saved.period).slice(0, 10)) + '.'));
   } catch (e) { bounce(res, to, e); }
 });
@@ -191,7 +194,7 @@ router.post('/metrics/:metric', async (req, res) => {
 router.post('/metrics/:metric/:id/delete', async (req, res) => {
   const def = req.metricDef, to = rootOf(req) + '/metrics/' + def.key;
   try {
-    await metrics.remove(req.sb, req.user.id, def.key, req.params.id);
+    await metrics.remove(req.sb, ownerOf(req), def.key, req.params.id);
     res.redirect(to + '?msg=' + enc('Entry deleted.'));
   } catch (e) { bounce(res, to, e); }
 });
@@ -210,7 +213,7 @@ router.get('/checklists/:checklist', async (req, res, next) => {
   const def = req.checklistDef, root = rootOf(req);
   const view = { title: def.label, def, root, fmt, msg: msgOf(req), notReady: false };
   try {
-    res.render('workspace/checklist', Object.assign(view, { progress: await checklists.progress(req.sb, req.user.id, def.key) }));
+    res.render('workspace/checklist', Object.assign(view, { progress: await checklists.progress(req.sb, ownerOf(req), def.key) }));
   } catch (e) {
     if (!missing(e)) return next(e);
     res.render('workspace/checklist', Object.assign(view, { notReady: true, progress: checklists.merge(def, []) }));
@@ -222,7 +225,7 @@ router.post('/checklists/:checklist/:item/toggle', async (req, res) => {
   const def = req.checklistDef, to = rootOf(req) + '/checklists/' + def.key;
   const d = (req.body || {}).done;
   try {
-    await checklists.toggle(req.sb, req.user.id, def.key, req.params.item, d === '1' ? true : d === '0' ? false : undefined);
+    await checklists.toggle(req.sb, ownerOf(req), def.key, req.params.item, d === '1' ? true : d === '0' ? false : undefined);
     res.redirect(to + '#' + enc('item-' + req.params.item));
   } catch (e) { bounce(res, to, e); }
 });
@@ -230,7 +233,7 @@ router.post('/checklists/:checklist/:item/toggle', async (req, res) => {
 router.post('/checklists/:checklist/:item/due', async (req, res) => {
   const def = req.checklistDef, to = rootOf(req) + '/checklists/' + def.key;
   try {
-    const d = await checklists.setDue(req.sb, req.user.id, def.key, req.params.item, (req.body || {}).due_on);
+    const d = await checklists.setDue(req.sb, ownerOf(req), def.key, req.params.item, (req.body || {}).due_on);
     res.redirect(to + '?msg=' + enc(d ? 'Renew-by date set to ' + fmt.date(d) + '.' : 'Renew-by date cleared.') + '#' + enc('item-' + req.params.item));
   } catch (e) { bounce(res, to, e); }
 });
@@ -238,7 +241,7 @@ router.post('/checklists/:checklist/:item/due', async (req, res) => {
 router.post('/checklists/:checklist/:item/note', async (req, res) => {
   const def = req.checklistDef, to = rootOf(req) + '/checklists/' + def.key;
   try {
-    await checklists.setNote(req.sb, req.user.id, def.key, req.params.item, (req.body || {}).note);
+    await checklists.setNote(req.sb, ownerOf(req), def.key, req.params.item, (req.body || {}).note);
     res.redirect(to + '?msg=' + enc('Note saved.') + '#' + enc('item-' + req.params.item));
   } catch (e) { bounce(res, to, e); }
 });

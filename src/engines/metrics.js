@@ -9,6 +9,7 @@ const registry = require('./registry');
 const dates = require('./dates');
 const fmt = require('./format');
 const { EngineError, NotFound, must } = require('./errors');
+const { scope, stamp, idOf } = require('./owner');
 
 const VALUE_MAX = 1000000000;   // metric_entries.value check
 
@@ -56,13 +57,13 @@ function toValue(def, v) {
   return Math.round(n * 10000) / 10000;
 }
 
-async function log(sb, userId, key, periodInputValue, value, note, now = new Date()) {
+async function log(sb, owner, key, periodInputValue, value, note, now = new Date()) {
   const def = metricOrThrow(key);
   const period = periodOf(def, periodInputValue, now);
   const v = toValue(def, value);
   const n = String(note || '').trim().replace(/\s+/g, ' ').slice(0, 200) || null;
   const saved = must(await sb.from('metric_entries').upsert({
-    user_id: userId, metric: def.key, period, value: v, note: n
+    ...stamp(owner), metric: def.key, period, value: v, note: n
   }, { onConflict: 'user_id,metric,period' }).select('id, metric, period, value, note, created_at').maybeSingle());
   return saved || { metric: def.key, period, value: v, note: n };
 }
@@ -73,9 +74,9 @@ async function log(sb, userId, key, periodInputValue, value, note, now = new Dat
  * Before migrations/2026-11-08_recurring_income.sql has run there is no
  * is_recurring column: 'all' still works, 'recurring' finds nothing.
  */
-async function fromIncomeLog(sb, userId, def, first, current) {
+async function fromIncomeLog(sb, owner, def, first, current) {
   const until = step(def, current, 1);
-  const read = cols => sb.from('revenue_entries').select(cols).eq('user_id', userId).eq('entry_type', 'revenue')
+  const read = cols => sb.from('revenue_entries').select(cols).eq('user_id', idOf(owner)).eq('entry_type', 'revenue')
     .gte('entry_date', first).lt('entry_date', until).limit(5000);
   let r = await read('amount, entry_date, is_recurring');
   if (r.error && def.fromIncome === 'all') r = await read('amount, entry_date');
@@ -95,17 +96,17 @@ async function fromIncomeLog(sb, userId, def, first, current) {
  * number that fills in from the income log, a month with nothing typed takes
  * the log's total (source 'income'); a typed number always wins ('typed').
  */
-async function series(sb, userId, key, n = 12, now = new Date()) {
+async function series(sb, owner, key, n = 12, now = new Date()) {
   const def = metricOrThrow(key);
   n = Math.max(1, Math.min(104, Number(n) || 12));
   const current = periodOf(def, '', now);
   const first = step(def, current, -(n - 1));
-  const rows = must(await sb.from('metric_entries').select('id, period, value, note')
-    .eq('user_id', userId).eq('metric', def.key).gte('period', first).lte('period', current)
+  const rows = must(await scope(sb.from('metric_entries').select('id, period, value, note'), owner)
+    .eq('metric', def.key).gte('period', first).lte('period', current)
     .order('period', { ascending: true })) || [];
   const by = {};
   rows.forEach(r => { by[String(r.period).slice(0, 10)] = r; });
-  const log = def.fromIncome ? await fromIncomeLog(sb, userId, def, first, current) : {};
+  const log = def.fromIncome ? await fromIncomeLog(sb, owner, def, first, current) : {};
   const out = [];
   for (let i = 0, p = first; i < n; i++, p = step(def, p, 1)) {
     const r = by[p];
@@ -117,10 +118,10 @@ async function series(sb, userId, key, n = 12, now = new Date()) {
 }
 
 // Every entry, newest first, for the history table.
-async function entries(sb, userId, key, limit = 120) {
+async function entries(sb, owner, key, limit = 120) {
   const def = metricOrThrow(key);
-  const rows = must(await sb.from('metric_entries').select('id, period, value, note, created_at')
-    .eq('user_id', userId).eq('metric', def.key).order('period', { ascending: false }).limit(limit)) || [];
+  const rows = must(await scope(sb.from('metric_entries').select('id, period, value, note, created_at'), owner)
+    .eq('metric', def.key).order('period', { ascending: false }).limit(limit)) || [];
   return rows.map(r => Object.assign({}, r, { period: String(r.period).slice(0, 10), value: Number(r.value), label: periodLabel(def, String(r.period).slice(0, 10)) }));
 }
 
@@ -152,9 +153,9 @@ function summary(s, def) {
 }
 
 // Everything the metric_card partial shows, formatted.
-async function card(sb, userId, key, n = 8, now = new Date()) {
+async function card(sb, owner, key, n = 8, now = new Date()) {
   const def = metricOrThrow(key);
-  const s = await series(sb, userId, key, n, now);
+  const s = await series(sb, owner, key, n, now);
   return present(def, s);
 }
 
@@ -174,9 +175,9 @@ function present(def, s) {
   };
 }
 
-async function remove(sb, userId, key, id) {
+async function remove(sb, owner, key, id) {
   const def = metricOrThrow(key);
-  must(await sb.from('metric_entries').delete().eq('user_id', userId).eq('metric', def.key).eq('id', id));
+  must(await scope(sb.from('metric_entries').delete(), owner).eq('metric', def.key).eq('id', id));
   return true;
 }
 

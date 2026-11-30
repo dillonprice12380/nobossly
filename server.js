@@ -22,6 +22,7 @@ app.use((req, res, next) => {
 
 // Stripe posts the raw body; it must be read before the JSON parser below.
 const billing = require('./src/routes/billing');
+const workspaces = require('./src/workspaces'); // req.workspace and req.owner for pages with workspace rows
 app.post('/billing/webhook', express.raw({ type: '*/*' }), billing.webhook);
 // PayPal's signature also covers the exact bytes, so it needs the raw body too.
 app.post('/billing/paypal/webhook', express.raw({ type: '*/*' }), billing.paypalWebhook);
@@ -129,8 +130,8 @@ app.use('/tools', requireAuth, require('./src/routes/tools')); // the five tools
 app.get('/proof/:username', require('./src/routes/tools').publicProof); // a member's public Proof Page
 // Onboarding: pick a path, land straight in the product. Replaces the old
 // AI-driven questionnaire + Compass.
-app.use('/choose-path', requireAuth, require('./src/routes/choose_path'));
-app.use('/dashboard', requireAuth, require('./src/routes/dashboard'));
+app.use('/choose-path', requireAuth, workspaces.attach, require('./src/routes/choose_path'));
+app.use('/dashboard', requireAuth, workspaces.attach, require('./src/routes/dashboard'));
 app.use('/tasks', requireAuth, require('./src/routes/tasks'));
 // The quest board and the trophy case. Both answer to their old names too:
 // /challenges and /milestones are in the wild — in notifications already sent,
@@ -158,9 +159,9 @@ app.use('/learn', requireAuth, requireFlag('marketplace'), require('./src/routes
 app.use('/providers', requireFlag('marketplace'), require('./src/routes/providers')); // for people who run programs or teach
 app.use('/shared', require('./src/routes/shared_link')); // a worksheet opened from an emailed link — no account needed
 app.use('/news', requireAuth, require('./src/routes/news')); // headlines for the member's path (supabase/functions/path-news)
-app.use('/workspace', requireAuth, require('./src/routes/workspace')); // planning worksheets, goals, milestones — ordered per path
-app.use('/workspace', requireAuth, require('./src/routes/boards')); // boards, calendar, metrics, checklists (path dashboards)
-app.use('/surveys', requireAuth, require('./src/routes/surveys').router); // survey maker: build, share, results, CSV
+app.use('/workspace', requireAuth, workspaces.attach, require('./src/routes/workspace')); // planning worksheets, goals, milestones — ordered per path
+app.use('/workspace', requireAuth, require('./src/routes/boards'));  // req.workspace is attached by the line above // boards, calendar, metrics, checklists (path dashboards)
+app.use('/surveys', requireAuth, workspaces.attach, require('./src/routes/surveys').router); // survey maker: build, share, results, CSV
 app.use('/s', require('./src/routes/surveys').publicRouter);              // public survey links — anyone, no account
 app.use('/groups', requireAuth, require('./src/routes/groups')); // public, private and hidden groups; cohorts, assignments, submissions
 app.use('/orgs', requireAuth, requireFlag('orgs'), require('./src/routes/org_listings')); // a provider's programs, courses, applicants and lessons

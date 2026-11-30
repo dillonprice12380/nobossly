@@ -62,3 +62,16 @@ alter table expenses enable row level security;
 create policy expenses_own on expenses for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 grant select, insert, update, delete on expenses to authenticated;
 alter table profiles add column if not exists path text;
+-- The workspace building blocks, as live before migrations/2026-11-30_workspaces.sql.
+alter table profiles add column if not exists subpath text;
+alter table profiles add column if not exists path_answers jsonb not null default '{}'::jsonb;
+create table pipeline_items(id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles on delete cascade, board text not null, stage text not null, title text not null, value numeric, due_on date, data jsonb not null default '{}', position integer not null default 0, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+create table metric_entries(id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles on delete cascade, metric text not null, period date not null, value numeric not null, note text, created_at timestamptz not null default now(), unique (user_id, metric, period));
+create table checklist_progress(user_id uuid not null references profiles on delete cascade, checklist text not null, item text not null, done_at timestamptz, due_on date, note text, primary key (user_id, checklist, item));
+create table surveys(id uuid primary key default gen_random_uuid(), creator_id uuid not null references profiles on delete cascade, title text not null, questions jsonb not null default '[]', status text default 'draft', created_at timestamptz default now(), updated_at timestamptz default now());
+alter table pipeline_items enable row level security; alter table metric_entries enable row level security; alter table checklist_progress enable row level security; alter table surveys enable row level security;
+create policy pipeline_items_own on pipeline_items for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy metric_entries_own on metric_entries for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy checklist_progress_own on checklist_progress for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy surveys_own on surveys for all to authenticated using (creator_id = auth.uid()) with check (creator_id = auth.uid());
+grant select, insert, update, delete on pipeline_items, metric_entries, checklist_progress, surveys to authenticated;

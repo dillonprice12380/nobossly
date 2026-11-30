@@ -208,7 +208,7 @@ const northBoardOf = (d, ctx) => (typeof d.northStarBoard === 'function' ? d.nor
 // Everything the dashboard panel shows, loaded in one go. Any one piece that
 // fails on a missing table marks the panel "being set up" instead of failing
 // the whole dashboard; any other error is logged and that piece is skipped.
-async function panelFor(sb, userId, profile, now = new Date()) {
+async function panelFor(sb, owner, profile, now = new Date()) {
   const d = dashboardFor(profile && profile.path);
   if (!d) return null;
   const ctx = contextOf(profile);
@@ -222,10 +222,10 @@ async function panelFor(sb, userId, profile, now = new Date()) {
   // Checklists are optional templates in the workspace, so the dashboard shows
   // only the member's own numbers and boards.
   const [northCard, supporting, northBoard, boards] = await Promise.all([
-    north ? safe(metrics.card(sb, userId, north, 6, now)) : null,
-    Promise.all(d.supporting(ctx).map(k => safe(metrics.card(sb, userId, k, 6, now)))),
-    northBoardKey ? safe(pipeline.summary(sb, userId, northBoardKey)) : null,
-    Promise.all(d.boards(ctx).filter(k => k !== northBoardKey).map(k => safe(pipeline.summary(sb, userId, k))))
+    north ? safe(metrics.card(sb, owner, north, 6, now)) : null,
+    Promise.all(d.supporting(ctx).map(k => safe(metrics.card(sb, owner, k, 6, now)))),
+    northBoardKey ? safe(pipeline.summary(sb, owner, northBoardKey)) : null,
+    Promise.all(d.boards(ctx).filter(k => k !== northBoardKey).map(k => safe(pipeline.summary(sb, owner, k))))
   ]);
   return {
     slug: d.slug, intro: d.intro, stage: stageOf(d, ctx),

@@ -7,6 +7,7 @@ const registry = require('./registry');
 const dates = require('./dates');
 const fmt = require('./format');
 const { EngineError, NotFound, must } = require('./errors');
+const { scope, stamp } = require('./owner');
 
 const SOON_DAYS = 30;
 
@@ -50,30 +51,30 @@ function merge(def, rows, now = new Date()) {
   };
 }
 
-async function progress(sb, userId, key, now = new Date()) {
+async function progress(sb, owner, key, now = new Date()) {
   const def = checklistOrThrow(key);
-  const rows = must(await sb.from('checklist_progress').select('item, done_at, due_on, note')
-    .eq('user_id', userId).eq('checklist', def.key));
+  const rows = must(await scope(sb.from('checklist_progress').select('item, done_at, due_on, note'), owner)
+    .eq('checklist', def.key));
   return merge(def, rows, now);
 }
 
 // `done` true/false sets it (a double-submitted form stays put); left out, it flips.
-async function toggle(sb, userId, key, item, done, now = new Date()) {
+async function toggle(sb, owner, key, item, done, now = new Date()) {
   const def = checklistOrThrow(key);
   itemOrThrow(def, item);
   if (done === undefined || done === null) {
-    const row = must(await sb.from('checklist_progress').select('done_at')
-      .eq('user_id', userId).eq('checklist', def.key).eq('item', item).maybeSingle());
+    const row = must(await scope(sb.from('checklist_progress').select('done_at'), owner)
+      .eq('checklist', def.key).eq('item', item).maybeSingle());
     done = !(row && row.done_at);
   }
   // Upsert with only these columns leaves due_on and note as they were.
   must(await sb.from('checklist_progress').upsert({
-    user_id: userId, checklist: def.key, item, done_at: done ? now.toISOString() : null
+    ...stamp(owner), checklist: def.key, item, done_at: done ? now.toISOString() : null
   }, { onConflict: 'user_id,checklist,item' }));
   return !!done;
 }
 
-async function setDue(sb, userId, key, item, due) {
+async function setDue(sb, owner, key, item, due) {
   const def = checklistOrThrow(key);
   const it = itemOrThrow(def, item);
   if (!it.expires) throw new EngineError('That item does not need a renewal date.');
@@ -81,17 +82,17 @@ async function setDue(sb, userId, key, item, due) {
   const d = blank ? null : dates.parseDate(due);
   if (!blank && !d) throw new EngineError('The renew-by date must be a date.');
   must(await sb.from('checklist_progress').upsert({
-    user_id: userId, checklist: def.key, item, due_on: d
+    ...stamp(owner), checklist: def.key, item, due_on: d
   }, { onConflict: 'user_id,checklist,item' }));
   return d;
 }
 
-async function setNote(sb, userId, key, item, note) {
+async function setNote(sb, owner, key, item, note) {
   const def = checklistOrThrow(key);
   itemOrThrow(def, item);
   const n = String(note || '').trim().replace(/\s+/g, ' ').slice(0, 200) || null;
   must(await sb.from('checklist_progress').upsert({
-    user_id: userId, checklist: def.key, item, note: n
+    ...stamp(owner), checklist: def.key, item, note: n
   }, { onConflict: 'user_id,checklist,item' }));
   return n;
 }

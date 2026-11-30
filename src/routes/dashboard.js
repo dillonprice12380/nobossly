@@ -99,7 +99,7 @@ router.get('/', async (req, res, next) => {
     const feed = await activity.feedFor(req.sb, req.user.id, { limit: 5 });
     const checklist = await firstWeek(req.sb, req.user, p).catch(() => null);
     // The path's own dashboard: stage, number, boards, checklists.
-    const pathPanel = await dashboards.panelFor(req.sb, req.user.id, p).catch(e => { console.error('[path panel]', e.message || e); return null; });
+    const pathPanel = await dashboards.panelFor(req.sb, req.owner || req.user.id, p).catch(e => { console.error('[path panel]', e.message || e); return null; });
     // The latest headlines for the member's path (src/news.js).
     const pathNews = await news.forMember(req.sb, p, { limit: 4 }).then(r => r.items, () => []);
     // The cards across the top: this month's money and the week ahead.

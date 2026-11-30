@@ -376,6 +376,28 @@ it is most of the work and the data move should be reviewed on its own.
 - What members see: no change except the URL. That is the point: every
   existing doc, board, metric and tick is proven to survive before any new UI.
 
+**As built (2026-11-30):** three changes from the outline above.
+
+1. `/w/:id/...` URLs move to PR 1b. With one workspace per member they
+   change nothing, and they belong with the screens that let a member have
+   more than one.
+2. The old one-per-member unique keys stay until PR 1b
+   (`metric_entries (user_id, metric, period)`, `checklist_progress` primary
+   key). New per-workspace unique keys sit beside them. The swap happens when
+   a second workspace becomes possible, so this migration is purely additive.
+3. A database trigger files any row written without a `workspace_id` into the
+   member's current workspace (making one if needed). Code and migration can
+   therefore ship in either order, and nothing that still writes the old way
+   breaks.
+
+The dashboard's "week ahead" and the first-week checklist stay member-wide:
+they summarize everything a member has on, whichever workspace it is in.
+
+Dry run against the live database on 2026-11-30 (inside a transaction that
+was then aborted, so nothing was kept): 16 workspaces made (blank 10, startup
+2, freelance 2, creator 1, ecommerce 1), all 2 worksheets and 4 metric entries
+attached to their owner's workspace, none mismatched.
+
 ### PR 1b: Template gallery, build your own, quiz
 
 - `src/templates/` registry with all 15 templates; the first five polished.
