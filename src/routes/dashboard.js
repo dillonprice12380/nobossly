@@ -159,7 +159,7 @@ router.post('/goal', async (req, res, next) => {
     const { error } = await req.sb.from('workspaces').update({ revenue_goal: amount })
       .eq('id', req.workspace.id).eq('owner_id', req.user.id);
     if (error) throw new Error('workspaces.revenue_goal: ' + error.message);
-    back('Your goal is now $' + Math.round(amount).toLocaleString('en-US') + ' a year.');
+    back('Your goal is now $' + Math.round(amount).toLocaleString('en-US') + ' in total revenue.');
   } catch (e) { next(e); }
 });
 

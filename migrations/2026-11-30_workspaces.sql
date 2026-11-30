@@ -32,7 +32,7 @@ create table if not exists public.workspaces (
   finish_line   text check (finish_line in ('fit', 'floor')),
   settings      jsonb not null default '{}'::jsonb
                 check (jsonb_typeof(settings) = 'object' and pg_column_size(settings) < 50000),
-  -- The revenue the member is aiming for over a year (last 12 months).
+  -- The total (all-time) revenue the member is aiming for.
   -- $1 million unless they change it.
   revenue_goal  numeric(14,2) not null default 1000000,   -- range checked below
   archived_at   timestamptz,
@@ -52,7 +52,7 @@ do $$ begin
 end $$;
 
 comment on table public.workspaces is
-  'A member''s workspace, started from a template (src/templates). settings: answers (setup questions, incl. stage), layout (blocks: order, pinned, hidden, added, labels), saved_paths. finish_line null = not chosen yet (blank). revenue_goal: yearly revenue aimed for, $1M by default.';
+  'A member''s workspace, started from a template (src/templates). settings: answers (setup questions, incl. stage), layout (blocks: order, pinned, hidden, added, labels), saved_paths. finish_line null = not chosen yet (blank). revenue_goal: total (all-time) revenue aimed for, $1M by default.';
 
 create index if not exists workspaces_owner_recent on public.workspaces (owner_id, archived_at, opened_at desc);
 

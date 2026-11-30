@@ -1,5 +1,5 @@
-// The revenue goal: $1,000,000 a year unless the member changes it, measured
-// over the last 12 months of the income log (src/goal.js).
+// The revenue goal: $1,000,000 in total (all-time) revenue unless the member
+// changes it (src/goal.js).
 //
 //   node test/goal.js
 
@@ -27,30 +27,34 @@ ok('typed goals are read the way people write them',
 ok('nonsense, zero, negatives and huge numbers are refused',
   [null, '', 'lots', '0', '-5', '1e6', '2000b', '1,2,3x'].every(v => goal.parseGoal(v) === null));
 
-console.log('\nProgress over the last 12 months:');
+console.log('\nProgress, all-time:');
 {
   const p = goal.progress([], undefined, NOW);
-  ok('nothing logged: $0 of $1,000,000, all of it to go', p.earned === 0 && p.pct === 0 && p.left === 1000000 && !p.reached && p.pace === null);
-  ok('the goal spread over a year', p.perMonth === 83333.33);
-  ok('the window starts a year ago tomorrow', p.from === '2025-12-01', p.from);
+  ok('nothing logged: $0 of $1,000,000, all of it to go', p.earned === 0 && p.pct === 0 && p.left === 1000000 && !p.reached && p.perMonth === null && p.toGo === null && p.first === null);
 }
 {
   const rows = [
-    pay('2025-11-30', 9999),    // a year and a day ago: outside
-    pay('2025-12-01', 1000),    // first day counted
+    pay('2019-04-02', 50000),   // years ago: still counts
+    pay('2025-11-30', 9999),
     pay('2026-08-15', 20000), pay('2026-09-10', 30000), pay('2026-10-05', 40000),
     pay('2026-11-29', 9000),
     pay('2026-12-02', 5000),    // dated in the future: not yet income
     { entry_date: '2026-10-01', amount: -50 }
   ];
   const p = goal.progress(rows, 1000000, NOW);
-  ok('only the last 12 months count', p.earned === 100000, p.earned);
-  ok('10% of a million', p.pct === 10 && p.left === 900000, p.pct);
-  ok('pace: the last 3 complete months, as a year', p.pace === (20000 + 30000 + 40000) / 3 * 12, p.pace);
+  ok('every payment ever counts, up to today', p.earned === 158999, p.earned);
+  ok('15% of a million', p.pct === 15 && p.left === 841001, p.pct);
+  ok('the pace is the last 3 complete months', p.perMonth === 30000, p.perMonth);
+  ok('time to go at that pace, in plain words', p.toGo.months === 29 && p.toGo.label === '2 years 5 months', JSON.stringify(p.toGo));
+  ok('it knows when the member started', p.first === '2019-04');
   const small = goal.progress([pay('2026-11-01', 1234)], 1000000, NOW);
   ok('small progress still shows (one decimal under 10%)', small.pct === 0.1, small.pct);
-  const hit = goal.progress(rows, 50000, NOW);
-  ok('a smaller goal can be reached, capped at 100%', hit.reached && hit.pct === 100 && hit.left === 0);
+  ok('no pace in the last 3 months, no time estimate', small.perMonth === null && small.toGo === null);
+  const hit = goal.progress(rows, 150000, NOW);
+  ok('a smaller goal can be reached, capped at 100%', hit.reached && hit.pct === 100 && hit.left === 0 && hit.toGo === null);
+  const slow = goal.progress([pay('2026-10-10', 10)], 1000000, NOW);
+  ok('a pace that would take over 100 years gives no estimate', slow.toGo === null);
+  ok('spans read naturally', goal.spanLabel(1) === '1 month' && goal.spanLabel(12) === '1 year' && goal.spanLabel(14) === '1 year 2 months');
 }
 
 console.log('\nOn the dashboard:');
@@ -60,10 +64,10 @@ console.log('\nOn the dashboard:');
   const render = locals => ejs.render(fs.readFileSync(path.join(ROOT, 'views/dashboard/sections/goal.ejs'), 'utf8'), locals,
     { filename: path.join(ROOT, 'views/dashboard/sections/goal.ejs') });
   let h = render({ goal: Object.assign(goal.progress([], 1000000, NOW), { canChange: true }) });
-  ok('a new member sees $1,000,000 a year, and how to fill it in', h.includes('$1,000,000 a year') && h.includes('the starting goal') && h.includes('href="/budget/import"'));
+  ok('a new member sees $1,000,000 in revenue, and how to fill it in', h.includes('$1,000,000 in revenue') && h.includes('the starting goal') && h.includes('href="/budget/import"'));
   ok('...and can change it', h.includes('action="/dashboard/goal"') && h.includes('name="goal"') && !h.includes('Back to $1,000,000'));
   h = render({ goal: Object.assign(goal.progress([pay('2026-10-01', 60000)], 250000, NOW), { canChange: true }) });
-  ok('a changed goal shows its own number and a way back', h.includes('$250,000 a year') && h.includes('$60,000') && h.includes('24%') && h.includes('Back to $1,000,000'));
+  ok('a changed goal shows its own number and a way back', h.includes('$250,000 in revenue') && h.includes('$60,000') && h.includes('24%') && h.includes('to go at that pace') && h.includes('Back to $1,000,000'));
   h = render({ goal: Object.assign(goal.progress([], 1000000, NOW), { canChange: false }) });
   ok('before the workspace exists there is nothing to change', !h.includes('action="/dashboard/goal"'));
   ok('no goal data, no card', render({ goal: null }).trim() === '');

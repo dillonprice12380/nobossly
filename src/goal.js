@@ -1,9 +1,10 @@
-// The revenue goal (2026-11-30): every workspace aims at a yearly revenue
+// The revenue goal (2026-11-30): every workspace aims at a total revenue
 // figure, $1,000,000 unless the member changes it (workspaces.revenue_goal).
 //
-// "A year" is the last 12 months, counted back from today, so the number moves
-// every week instead of resetting each January. Revenue is the income log
-// (revenue_entries), which connectors, CSV imports and hand entries all fill.
+// It counts all-time revenue: everything in the income log (revenue_entries)
+// up to today, which connectors, CSV imports and hand entries all fill. The
+// pace is the last 3 complete months; "time to go at this pace" is plain
+// arithmetic on that, not a forecast.
 //
 // Pure arithmetic: no database, no advice. Tested in test/goal.js.
 
@@ -17,12 +18,6 @@ function addMonths(m, i) {
   const [y, mo] = m.split('-').map(Number);
   const d = new Date(Date.UTC(y, mo - 1 + i, 1));
   return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
-}
-
-// The first day counted: the same date a year ago, plus one day.
-function windowStart(now = new Date()) {
-  const d = new Date(Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), now.getUTCDate() + 1));
-  return day(d);
 }
 
 // What the member typed ("250,000", "$1.5m", "750k") as dollars, or null.
@@ -40,32 +35,43 @@ const goalOf = ws => {
   return n > 0 ? n : DEFAULT_GOAL;
 };
 
+// "4 months", "2 years", "2 years 3 months".
+function spanLabel(months) {
+  const y = Math.floor(months / 12), m = months % 12;
+  const part = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  return [y ? part(y, 'year') : '', m ? part(m, 'month') : ''].filter(Boolean).join(' ') || 'under a month';
+}
+
 /**
  * Where the member stands against their goal.
- *  - earned: revenue in the last 12 months
- *  - pct: share of the goal, 0 to 100 (shown with one decimal under 10%)
+ *  - earned: all revenue ever logged, up to today
+ *  - pct: share of the goal, 0 to 100 (one decimal under 10%)
  *  - left: what is still to come in, 0 once reached
- *  - perMonth: the goal spread over 12 months, the monthly figure it implies
- *  - pace: the last 3 complete months, as a yearly figure, or null with
- *    nothing in them. Arithmetic, not a forecast.
+ *  - perMonth: the average of the last 3 complete months, or null with
+ *    nothing in them
+ *  - toGo: { months, label } to cover what is left at that pace, or null
+ *    when there is no pace or it would take over 100 years
+ *  - first: the month of the first payment
  */
 function progress(rows, goal = DEFAULT_GOAL, now = new Date()) {
-  const from = windowStart(now);
   const today = day(now);
   const g = goal > 0 ? goal : DEFAULT_GOAL;
-  let earned = 0;
+  let earned = 0, first = null;
   const byMonth = {};
   (rows || []).forEach(r => {
     const d = String(r.entry_date || '').slice(0, 10);
     const amt = Number(r.amount) || 0;
     if (!d || amt <= 0 || d > today) return;
-    if (d >= from) earned += amt;
+    earned += amt;
+    if (!first || d < first) first = d;
     byMonth[ym(d)] = (byMonth[ym(d)] || 0) + amt;
   });
   earned = round2(earned);
   const cur = ym(today);
-  const last3 = [1, 2, 3].map(i => byMonth[addMonths(cur, -i)] || 0);
-  const sum3 = last3.reduce((a, b) => a + b, 0);
+  const sum3 = [1, 2, 3].reduce((a, i) => a + (byMonth[addMonths(cur, -i)] || 0), 0);
+  const perMonth = sum3 > 0 ? round2(sum3 / 3) : null;
+  const left = round2(Math.max(0, g - earned));
+  const months = perMonth && left > 0 ? Math.ceil(left / perMonth) : null;
   const rawPct = 100 * earned / g;
   return {
     goal: g,
@@ -73,11 +79,11 @@ function progress(rows, goal = DEFAULT_GOAL, now = new Date()) {
     earned,
     pct: rawPct >= 100 ? 100 : rawPct >= 10 ? Math.floor(rawPct) : Math.floor(rawPct * 10) / 10,
     reached: earned >= g,
-    left: round2(Math.max(0, g - earned)),
-    perMonth: round2(g / 12),
-    pace: sum3 > 0 ? round2(sum3 / 3 * 12) : null,
-    from
+    left,
+    perMonth,
+    toGo: months !== null && months <= 1200 ? { months, label: spanLabel(months) } : null,
+    first: first ? ym(first) : null
   };
 }
 
-module.exports = { DEFAULT_GOAL, MAX_GOAL, parseGoal, goalOf, progress, windowStart };
+module.exports = { DEFAULT_GOAL, MAX_GOAL, parseGoal, goalOf, progress, spanLabel };

@@ -111,17 +111,16 @@ function whenLabel(day, now = new Date()) {
   return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ' ' + d.getUTCDate();
 }
 
-// The revenue goal card (src/goal.js): the last 12 months of income, read in
+// The revenue goal card (src/goal.js): every payment ever logged, read in
 // pages because PostgREST returns at most 1,000 rows a request and a busy
-// store has more payments than that in a year.
+// store has thousands.
 async function goalGlance(req, now = new Date()) {
   const goal = require('./goal');
-  const since = goal.windowStart(now);
   const rows = [];
-  for (let page = 0; page < 50; page++) {
+  for (let page = 0; page < 100; page++) {
     const { data, error } = await req.sb.from('revenue_entries').select('amount, entry_date')
-      .eq('user_id', req.user.id).eq('entry_type', 'revenue').gte('entry_date', since)
-      .order('entry_date', { ascending: true }).range(page * 1000, page * 1000 + 999);
+      .eq('user_id', req.user.id).eq('entry_type', 'revenue')
+      .order('entry_date', { ascending: true }).order('id', { ascending: true }).range(page * 1000, page * 1000 + 999);
     if (error) throw new Error('revenue_entries: ' + error.message);
     rows.push(...(data || []));
     if (!data || data.length < 1000) break;
