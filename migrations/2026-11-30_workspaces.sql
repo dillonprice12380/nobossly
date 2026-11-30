@@ -32,6 +32,9 @@ create table if not exists public.workspaces (
   finish_line   text check (finish_line in ('fit', 'floor')),
   settings      jsonb not null default '{}'::jsonb
                 check (jsonb_typeof(settings) = 'object' and pg_column_size(settings) < 50000),
+  -- The revenue the member is aiming for over a year (last 12 months).
+  -- $1 million unless they change it.
+  revenue_goal  numeric(14,2) not null default 1000000,   -- range checked below
   archived_at   timestamptz,
   opened_at     timestamptz not null default now(),
   created_at    timestamptz not null default now(),
@@ -39,8 +42,17 @@ create table if not exists public.workspaces (
   -- lets child tables check that a row's workspace belongs to the row's owner
   constraint workspaces_id_owner unique (id, owner_id)
 );
+-- The goal's range (and the column, for a table made before it existed).
+alter table public.workspaces add column if not exists revenue_goal numeric(14,2) not null default 1000000;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'workspaces_revenue_goal_range') then
+    alter table public.workspaces add constraint workspaces_revenue_goal_range
+      check (revenue_goal > 0 and revenue_goal <= 1000000000000);
+  end if;
+end $$;
+
 comment on table public.workspaces is
-  'A member''s workspace, started from a template (src/templates). settings: answers (setup questions, incl. stage), layout (blocks: order, pinned, hidden, added, labels), saved_paths. finish_line null = not chosen yet (blank).';
+  'A member''s workspace, started from a template (src/templates). settings: answers (setup questions, incl. stage), layout (blocks: order, pinned, hidden, added, labels), saved_paths. finish_line null = not chosen yet (blank). revenue_goal: yearly revenue aimed for, $1M by default.';
 
 create index if not exists workspaces_owner_recent on public.workspaces (owner_id, archived_at, opened_at desc);
 

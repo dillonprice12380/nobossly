@@ -88,6 +88,10 @@ select t('my_workspace() gives the member their current one', public.my_workspac
 select t('a member cannot make a workspace for someone else', refused($q$insert into workspaces(owner_id, template_key, name) values ('00000000-0000-0000-0000-00000000000b', 'blank', 'x')$q$));
 insert into workspaces(owner_id, template_key, name, finish_line) values ('00000000-0000-0000-0000-00000000000a', 'creator', 'Side channel', 'floor');
 select t('a member can make a second workspace', (select count(*) from workspaces) = 2);
+select t('every workspace aims at $1,000,000 a year to start', (select bool_and(revenue_goal = 1000000) from workspaces));
+update workspaces set revenue_goal = 250000 where name = 'Side channel';
+select t('a member can set their own goal', (select revenue_goal from workspaces where name = 'Side channel') = 250000);
+select t('a goal of zero is refused', refused($q$update workspaces set revenue_goal = 0 where name = 'Side channel'$q$));
 select t('a bad finish line is refused', refused($q$insert into workspaces(owner_id, template_key, name, finish_line) values ('00000000-0000-0000-0000-00000000000a', 'blank', 'x', 'maybe')$q$));
 select t('a member cannot call ensure_workspace for anyone', refused($q$select public.ensure_workspace('00000000-0000-0000-0000-00000000000b')$q$));
 reset role;

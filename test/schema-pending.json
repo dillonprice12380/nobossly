@@ -5,5 +5,37 @@
     "a reminder. Once a migration is applied, regenerate schema-snapshot.json and",
     "remove its entries here."
   ],
-  "migrations": {}
+  "migrations": {
+    "2026-11-30_workspaces.sql": {
+      "workspaces": [
+        "id",
+        "owner_id",
+        "template_key",
+        "subpath",
+        "name",
+        "finish_line",
+        "settings",
+        "revenue_goal",
+        "archived_at",
+        "opened_at",
+        "created_at",
+        "updated_at"
+      ],
+      "workspace_docs": [
+        "workspace_id"
+      ],
+      "pipeline_items": [
+        "workspace_id"
+      ],
+      "metric_entries": [
+        "workspace_id"
+      ],
+      "checklist_progress": [
+        "workspace_id"
+      ],
+      "surveys": [
+        "workspace_id"
+      ]
+    }
+  }
 }

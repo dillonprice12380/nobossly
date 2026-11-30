@@ -35,7 +35,7 @@ function templateOf(path, subpath) {
     || BLANK;
 }
 
-const COLS = 'id, owner_id, template_key, subpath, name, finish_line, settings, archived_at, opened_at, created_at, updated_at';
+const COLS = 'id, owner_id, template_key, subpath, name, finish_line, settings, revenue_goal, archived_at, opened_at, created_at, updated_at';
 
 // The member's current workspace: the most recently opened one that is not
 // archived, made from their path if they have none. null if the table is not

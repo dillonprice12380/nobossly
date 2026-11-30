@@ -127,6 +127,21 @@ account. A workspace chooses which income counts toward it
 The default is all income, which is right for almost everyone; a member with
 two businesses can split them. (Question 4.)
 
+### The revenue goal (added 2026-11-30, at Dillon's request)
+
+Every workspace aims at **$1,000,000 in revenue a year** by default
+(`workspaces.revenue_goal`), and the member can change it to any amount. It
+is measured over the last 12 months of the income log, so it moves every week
+rather than resetting each January. Fit and Floor are the milestones on the
+way: Fit proves people want it, Floor makes the income steady, and the goal
+is where it is headed (the "growing toward the maximum" side of Floor).
+
+The dashboard's first card shows the goal, revenue in the last 12 months
+with a progress bar, what is left, the monthly figure the goal implies, and
+the yearly pace of the last 3 months. "Change goal" accepts amounts the way
+people write them (250,000, 750k, 1.5m) and can go back to $1,000,000.
+Pure math in `src/goal.js`, tested in `test/goal.js`. It ships with PR 1a.
+
 ### Templates
 
 `src/templates/` becomes the registry. Each template is one file that
