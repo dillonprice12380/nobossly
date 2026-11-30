@@ -11,6 +11,7 @@ const registry = require('./registry');
 const dates = require('./dates');
 const fmt = require('./format');
 const { EngineError, NotFound, must } = require('./errors');
+const { scope, stamp } = require('./owner');
 
 const COLS = 'id, board, stage, title, value, due_on, data, position, created_at, updated_at';
 const VALUE_MAX = 100000000;            // pipeline_items.value check
@@ -112,9 +113,9 @@ function clean(def, input, existing) {
 const shape = r => Object.assign({}, r, { value: r.value === null || r.value === undefined ? null : Number(r.value), data: r.data || {} });
 
 // Where a card lands at the bottom of a stage.
-async function nextPosition(sb, userId, board, stage) {
-  const rows = must(await sb.from('pipeline_items').select('position')
-    .eq('user_id', userId).eq('board', board).eq('stage', stage)
+async function nextPosition(sb, owner, board, stage) {
+  const rows = must(await scope(sb.from('pipeline_items').select('position'), owner)
+    .eq('board', board).eq('stage', stage)
     .order('position', { ascending: false }).limit(1));
   const top = rows && rows[0] ? Number(rows[0].position) || 0 : 0;
   return Math.min(top + 1, 2147483647);
@@ -145,10 +146,10 @@ function totalsOf(def, items) {
  * A board with its cards in columns, in stage order. A card whose stage the
  * config has since dropped shows in the first column rather than vanishing.
  */
-async function list(sb, userId, boardKey) {
+async function list(sb, owner, boardKey) {
   const def = boardOrThrow(boardKey);
-  const rows = (must(await sb.from('pipeline_items').select(COLS)
-    .eq('user_id', userId).eq('board', def.key)
+  const rows = (must(await scope(sb.from('pipeline_items').select(COLS), owner)
+    .eq('board', def.key)
     .order('position', { ascending: true }).order('created_at', { ascending: true }).limit(500)) || []).map(shape);
   const byKey = {};
   def.stages.forEach(s => { byKey[s.key] = []; });
@@ -161,29 +162,29 @@ async function list(sb, userId, boardKey) {
 }
 
 // Just the numbers, for a dashboard's board_summary partial.
-async function summary(sb, userId, boardKey) {
+async function summary(sb, owner, boardKey) {
   const def = boardOrThrow(boardKey);
-  const rows = must(await sb.from('pipeline_items').select('stage, value')
-    .eq('user_id', userId).eq('board', def.key).limit(2000)) || [];
+  const rows = must(await scope(sb.from('pipeline_items').select('stage, value'), owner)
+    .eq('board', def.key).limit(2000)) || [];
   return { def, totals: totalsOf(def, rows) };
 }
 
-async function get(sb, userId, boardKey, id) {
+async function get(sb, owner, boardKey, id) {
   const def = boardOrThrow(boardKey);
-  const row = must(await sb.from('pipeline_items').select(COLS)
-    .eq('user_id', userId).eq('board', def.key).eq('id', id).maybeSingle());
+  const row = must(await scope(sb.from('pipeline_items').select(COLS), owner)
+    .eq('board', def.key).eq('id', id).maybeSingle());
   if (!row) throw new NotFound('That ' + def.itemLabel + ' is gone.');
   return { def, item: shape(row) };
 }
 
-async function create(sb, userId, boardKey, input) {
+async function create(sb, owner, boardKey, input) {
   const def = boardOrThrow(boardKey);
   const fields = Object.assign({}, input || {});
   if (!fields.stage) fields.stage = def.stages[0].key;     // new cards start in the first stage
   const row = clean(def, fields, null);
-  const position = await nextPosition(sb, userId, def.key, row.stage);
+  const position = await nextPosition(sb, owner, def.key, row.stage);
   const saved = must(await sb.from('pipeline_items').insert({
-    user_id: userId, board: def.key, stage: row.stage, title: row.title,
+    ...stamp(owner), board: def.key, stage: row.stage, title: row.title,
     value: row.value === undefined ? null : row.value,
     due_on: row.due_on === undefined ? null : row.due_on,
     data: row.data, position
@@ -191,30 +192,30 @@ async function create(sb, userId, boardKey, input) {
   return shape(saved);
 }
 
-async function update(sb, userId, boardKey, id, input) {
-  const { def, item } = await get(sb, userId, boardKey, id);
+async function update(sb, owner, boardKey, id, input) {
+  const { def, item } = await get(sb, owner, boardKey, id);
   const patch = clean(def, input || {}, item);
-  if (patch.stage && patch.stage !== item.stage) patch.position = await nextPosition(sb, userId, def.key, patch.stage);
+  if (patch.stage && patch.stage !== item.stage) patch.position = await nextPosition(sb, owner, def.key, patch.stage);
   if (!Object.keys(patch).length) return item;
-  const saved = must(await sb.from('pipeline_items').update(patch)
-    .eq('user_id', userId).eq('board', def.key).eq('id', id).select(COLS).maybeSingle());
+  const saved = must(await scope(sb.from('pipeline_items').update(patch), owner)
+    .eq('board', def.key).eq('id', id).select(COLS).maybeSingle());
   if (!saved) throw new NotFound('That ' + def.itemLabel + ' is gone.');
   return shape(saved);
 }
 
-async function move(sb, userId, boardKey, id, stage) {
+async function move(sb, owner, boardKey, id, stage) {
   const def = boardOrThrow(boardKey);
   if (!def.stages.some(s => s.key === stage)) throw new EngineError('That stage is not on this board.');
-  const position = await nextPosition(sb, userId, def.key, stage);
-  const saved = must(await sb.from('pipeline_items').update({ stage, position })
-    .eq('user_id', userId).eq('board', def.key).eq('id', id).select(COLS).maybeSingle());
+  const position = await nextPosition(sb, owner, def.key, stage);
+  const saved = must(await scope(sb.from('pipeline_items').update({ stage, position }), owner)
+    .eq('board', def.key).eq('id', id).select(COLS).maybeSingle());
   if (!saved) throw new NotFound('That ' + def.itemLabel + ' is gone.');
   return shape(saved);
 }
 
-async function remove(sb, userId, boardKey, id) {
+async function remove(sb, owner, boardKey, id) {
   const def = boardOrThrow(boardKey);
-  must(await sb.from('pipeline_items').delete().eq('user_id', userId).eq('board', def.key).eq('id', id));
+  must(await scope(sb.from('pipeline_items').delete(), owner).eq('board', def.key).eq('id', id));
   return true;
 }
 
@@ -242,15 +243,15 @@ function monthGrid(month, now = new Date()) {
  * laid on the month grid (each cell gets its `items`). Unknown board keys are
  * skipped; if none are known it is a NotFound.
  */
-async function calendar(sb, userId, boardKeys, month, now = new Date()) {
+async function calendar(sb, owner, boardKeys, month, now = new Date()) {
   const ym = dates.parseMonth(month) || dates.today(now).slice(0, 7);
   const keys = [...new Set((boardKeys || []).filter(k => registry.board(k)))];
   if (!keys.length) throw new NotFound('None of those boards exist.');
   const boards = {};
   keys.forEach(k => { boards[k] = registry.board(k); });
   const from = ym + '-01', to = dates.addMonths(ym, 1) + '-01';
-  const rows = (must(await sb.from('pipeline_items').select(COLS)
-    .eq('user_id', userId).in('board', keys).gte('due_on', from).lt('due_on', to)
+  const rows = (must(await scope(sb.from('pipeline_items').select(COLS), owner)
+    .in('board', keys).gte('due_on', from).lt('due_on', to)
     .order('due_on', { ascending: true }).order('position', { ascending: true }).limit(1000)) || []).map(shape);
   const byDate = {};
   rows.forEach(r => {

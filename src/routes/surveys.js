@@ -14,6 +14,7 @@ const express = require('express');
 const supa = require('../supabase');
 const { cookieOpts } = require('../middleware/auth');
 const S = require('../surveys');
+const { inWorkspace } = require('../workspaces');
 
 const router = express.Router();
 const publicRouter = express.Router();
@@ -91,7 +92,7 @@ router.post('/', async (req, res, next) => {
     // Start with one question so the builder is never a blank page. Written
     // inline so test/schema-drift.js can check these columns and the status.
     const { data, error } = await req.sb.from('surveys').insert({
-      creator_id: req.user.id, title, description: description || null, status: 'draft',
+      ...inWorkspace(req), creator_id: req.user.id, title, description: description || null, status: 'draft',
       questions: [S.newQuestion('short_text')], max_responses: S.LIMITS.maxResponses.default
     }).select('id').maybeSingle();
     if (notReady(error)) return res.redirect('/surveys');
@@ -386,7 +387,7 @@ publicRouter.post('/:code', async (req, res, next) => {
 
 const DONE = {
   ok: { head: 'Thank you!', body: 'Your answers were sent.' },
-  duplicate: { head: 'You have already answered', body: 'Thanks — your earlier answers are in. Each person can answer once.' },
+  duplicate: { head: 'You have already answered', body: 'Thanks, your earlier answers are in. Each person can answer once.' },
   closed: { head: 'This survey has closed', body: 'It is no longer taking answers.' },
   full: { head: 'This survey is full', body: 'It has all the answers it was looking for.' }
 };

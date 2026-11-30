@@ -2,10 +2,10 @@
 <a class="muted small" href="/groups/<%= group.slug %>">← <%= group.name %></a>
 <div class="page-head"><div>
   <h1 style="margin:.2rem 0 0">Assignments</h1>
-  <p class="muted small" style="margin:.2rem 0 0"><%= ctx.isLeader ? 'What you ask the cohort to work on, and what has come in.' : 'Work your program has asked for. Hand in a copy — your workspace stays private.' %></p>
+  <p class="muted small" style="margin:.2rem 0 0"><%= ctx.isLeader ? 'What you ask the cohort to work on, and what has come in.' : 'Work your program has asked for. Hand in a copy. Your workspace stays private.' %></p>
 </div></div>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
-<% if (notReady) { %><div class="card"><p class="muted" style="margin:0">Assignments are being set up — they open shortly.</p></div><% } %>
+<% if (notReady) { %><div class="card"><p class="muted" style="margin:0">Assignments are being set up. They open shortly.</p></div><% } %>
 
 <% if (!notReady && !list.length) { %><div class="card"><p class="muted" style="margin:0"><%= ctx.isLeader ? 'No assignments yet. Set the first one below.' : 'Nothing has been set yet.' %></p></div><% } %>
 <% var STATUS = { submitted: 'Handed in', returned: 'Sent back', approved: 'Approved ✓' }; %>

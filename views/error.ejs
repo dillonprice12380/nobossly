@@ -3,7 +3,7 @@
   <%# The reference is the whole point: it is what turns "it broke" into a row
       in app_errors with the route and the stack attached. %>
   <% if (typeof ref !== 'undefined' && ref) { %>
-    <p class="muted small">Reference <code><%= ref %></code> — quote this and we can look up exactly what happened.</p>
+    <p class="muted small">Reference <code><%= ref %></code>. Quote this and we can look up exactly what happened.</p>
   <% } %>
   <a class="btn btn-primary" href="/dashboard">Back to dashboard</a></div>
 <%- include('partials/foot') %>

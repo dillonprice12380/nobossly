@@ -174,7 +174,7 @@ const out = {};
   {
     const sb = cwSb();
     const r = await run(cwr, 'POST', '/' + sessions[1].id + '/cancel', { sb });
-    ok('the host cancels and nobody else needs telling here', sb.writes.some(w => w.table === 'coworking_sessions' && w.op === 'update' && w.payload.cancelled_at) && /Cancelled/.test(decodeURIComponent(r.redirect)));
+    ok('the host cancels and nobody else needs telling here', sb.writes.some(w => w.table === 'coworking_sessions' && w.op === 'update' && w.payload.cancelled_at) && /Canceled/.test(decodeURIComponent(r.redirect)));
     const notMine = cwSb();
     await run(cwr, 'POST', '/' + sessions[0].id + '/cancel', { sb: notMine });
     ok('...and nobody else can', !notMine.writes.length);

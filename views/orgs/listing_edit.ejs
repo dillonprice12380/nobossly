@@ -15,8 +15,8 @@
 <% var qs = Array.isArray(l.questions) ? l.questions : []; %>
 <form class="card lc-form" method="post" action="/orgs/<%= org.slug %>/listings/<%= l.id %>">
   <label>Title<input name="title" maxlength="120" required value="<%= l.title %>"></label>
-  <label>One-line summary <span class="muted small">— shown on the marketplace card</span><input name="summary" maxlength="280" required value="<%= l.summary %>"></label>
-  <div><div class="ws-rich-head"><strong>Description</strong> <span class="muted small">— what people get, who it's for, how it runs</span></div>
+  <label>One-line summary <span class="muted small">(shown on the marketplace card)</span><input name="summary" maxlength="280" required value="<%= l.summary %>"></label>
+  <div><div class="ws-rich-head"><strong>Description</strong> <span class="muted small">(what people get, who it's for, how it runs)</span></div>
     <div class="rt" data-rt data-rt-links><textarea name="description" rows="10" aria-label="Description"><%= l.description ? richHtml(l.description, mk.LIMITS.description) : '' %></textarea></div></div>
 
   <h2 class="lc-section">Who it's for</h2>
@@ -41,14 +41,14 @@
 
   <h2 class="lc-section">How people join</h2>
   <div class="lc-row">
-    <label class="lc-radio"><input type="radio" name="join_mode" value="apply"<%= l.join_mode === 'apply' ? ' checked' : '' %>> <strong>Apply</strong> <span class="muted small">— you review each application</span></label>
-    <label class="lc-radio"><input type="radio" name="join_mode" value="enroll"<%= l.join_mode === 'enroll' ? ' checked' : '' %>> <strong>Enroll</strong> <span class="muted small">— anyone can join straight away</span></label>
+    <label class="lc-radio"><input type="radio" name="join_mode" value="apply"<%= l.join_mode === 'apply' ? ' checked' : '' %>> <strong>Apply</strong> <span class="muted small">(you review each application)</span></label>
+    <label class="lc-radio"><input type="radio" name="join_mode" value="enroll"<%= l.join_mode === 'enroll' ? ' checked' : '' %>> <strong>Enroll</strong> <span class="muted small">(anyone can join right away)</span></label>
   </div>
   <div class="lc-row" style="margin-top:.8rem">
     <label>Places <span class="muted small">(blank = no limit)</span><input name="capacity" inputmode="numeric" value="<%= l.capacity || '' %>"></label>
     <label>Apply or enroll by<input type="date" name="apply_by" value="<%= l.apply_by || '' %>"></label>
   </div>
-  <p class="small" style="margin:.8rem 0 .3rem"><strong>Application questions</strong> <span class="muted">— up to five, used when people apply</span></p>
+  <p class="small" style="margin:.8rem 0 .3rem"><strong>Application questions</strong> <span class="muted">(up to five, used when people apply)</span></p>
   <% for (var i = 0; i < 5; i++) { %><input name="questions" maxlength="300" value="<%= qs[i] || '' %>" placeholder="<%= ['What are you building?', 'How many hours a week can you give this?', 'What do you most want help with?', '', ''][i] %>" style="margin-bottom:.4rem"><% } %>
 
   <h2 class="lc-section">Private cohort</h2>

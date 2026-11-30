@@ -18,7 +18,7 @@ router.get('/:token', async (req, res, next) => {
     const def = d && WORKSHEETS[d.kind];
     if (error || !def) return gone();
     res.render('workspace/view', {
-      title: (d.title || def.label) + ' — shared on NoBossly', def, kind: d.kind,
+      title: (d.title || def.label) + ' (shared on NoBossly)', def, kind: d.kind,
       doc: { id: d.share_id, title: d.title, updated_at: d.updated_at }, data: d.data || {},
       mode: 'link', ownerName: d.owner, note: d.note || null, canShare: false
     });

@@ -33,7 +33,7 @@ const DASHBOARDS = {
 const TOOLS = {
   lean_canvas:           { label: 'Lean Canvas',            emoji: '🧭', href: '/workspace/docs/lean_canvas', kind: true, blurb: 'Your idea on one page: problem, customer, solution, and how it makes money.' },
   business_model_canvas: { label: 'Business Model Canvas',  emoji: '🗺️', href: '/workspace/docs/business_model_canvas', kind: true, blurb: 'The nine building blocks of how the business runs, from partners to revenue.' },
-  persona:               { label: 'Customer persona',       emoji: '👤', href: '/workspace/docs/persona', kind: true, blurb: 'Who you are for — their goals, frustrations, and what would make them buy.' },
+  persona:               { label: 'Customer persona',       emoji: '👤', href: '/workspace/docs/persona', kind: true, blurb: 'Who you are for: their goals, frustrations, and what would make them buy.' },
   business_plan:         { label: 'Business plan',          emoji: '📄', href: '/workspace/docs/business_plan', kind: true, blurb: 'A plan a lender, partner or you-in-six-months can read in ten minutes.' },
   idea_refiner:          { label: 'Idea refiner',           emoji: '🔬', href: '/workspace/docs/idea_refiner', kind: true, blurb: 'Score an idea honestly, find the weak spot, and pick the smallest test.' },
   elevator_pitch:        { label: 'Elevator pitch',         emoji: '🎤', href: '/workspace/docs/elevator_pitch', kind: true, blurb: 'Say what you do in 30 seconds, and keep every version as it gets sharper.' },
@@ -194,7 +194,10 @@ function pathItemsFor(profile) {
 // settings (it picks which numbers and boards show), never advice on what to
 // do next.
 function stageOf(d, ctx) {
-  const i = d.stages.findIndex(s => s.answer === ctx.stage);
+  // Answers saved before the copy dropped em dashes ("Not started — no
+  // audience yet") still match the current wording ("Not started, no ...").
+  const saved = typeof ctx.stage === 'string' ? ctx.stage.replace(/ \u2014 /g, ', ') : ctx.stage;
+  const i = d.stages.findIndex(s => s.answer === saved);
   return { list: d.stages.map(s => s.answer), index: i, current: i >= 0 ? d.stages[i].answer : null };
 }
 
@@ -205,7 +208,7 @@ const northBoardOf = (d, ctx) => (typeof d.northStarBoard === 'function' ? d.nor
 // Everything the dashboard panel shows, loaded in one go. Any one piece that
 // fails on a missing table marks the panel "being set up" instead of failing
 // the whole dashboard; any other error is logged and that piece is skipped.
-async function panelFor(sb, userId, profile, now = new Date()) {
+async function panelFor(sb, owner, profile, now = new Date()) {
   const d = dashboardFor(profile && profile.path);
   if (!d) return null;
   const ctx = contextOf(profile);
@@ -219,10 +222,10 @@ async function panelFor(sb, userId, profile, now = new Date()) {
   // Checklists are optional templates in the workspace, so the dashboard shows
   // only the member's own numbers and boards.
   const [northCard, supporting, northBoard, boards] = await Promise.all([
-    north ? safe(metrics.card(sb, userId, north, 6, now)) : null,
-    Promise.all(d.supporting(ctx).map(k => safe(metrics.card(sb, userId, k, 6, now)))),
-    northBoardKey ? safe(pipeline.summary(sb, userId, northBoardKey)) : null,
-    Promise.all(d.boards(ctx).filter(k => k !== northBoardKey).map(k => safe(pipeline.summary(sb, userId, k))))
+    north ? safe(metrics.card(sb, owner, north, 6, now)) : null,
+    Promise.all(d.supporting(ctx).map(k => safe(metrics.card(sb, owner, k, 6, now)))),
+    northBoardKey ? safe(pipeline.summary(sb, owner, northBoardKey)) : null,
+    Promise.all(d.boards(ctx).filter(k => k !== northBoardKey).map(k => safe(pipeline.summary(sb, owner, k))))
   ]);
   return {
     slug: d.slug, intro: d.intro, stage: stageOf(d, ctx),

@@ -1,7 +1,7 @@
 <%- include('partials/head') %>
 <%# A member's own app databases and what NoBossly counts in them (src/routes/app_data.js). %>
 <% locals.when = function (t) { return t ? new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'not yet'; };
-   locals.num = function (n) { return n == null ? '—' : Number(n).toLocaleString('en-US'); };
+   locals.num = function (n) { return n == null ? '-' : Number(n).toLocaleString('en-US'); };
    locals.byKey = {}; presets.forEach(function (p) { byKey[p.key] = p; }); %>
 <div class="page-head">
   <div>

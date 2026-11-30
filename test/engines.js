@@ -526,7 +526,7 @@ const NOW = new Date('2026-11-15T12:00:00Z');
     h = ejs.render(read('views/partials/metric_card.ejs'), { card: mc }, { filename: V('partials/metric_card.ejs') });
     ok('metric_card: renders with only its own local (root defaults)', h.includes('$1,200') && h.includes('+$400') && h.includes('href="/workspace/metrics/billable"') && (h.match(/title="/g) || []).length === 8);
     h = ejs.render(read('views/partials/checklist_card.ejs'), { progress: prog, root: '/ws' }, { filename: V('partials/checklist_card.ejs') });
-    ok('checklist_card: done/total, next open items, next expiry, link', h.includes('1/4') && h.includes('Trade licence') && h.includes('Renew Public liability insurance — 1 Dec 2026') && h.includes('href="/ws/checklists/licences"'));
+    ok('checklist_card: done/total, next open items, next expiry, link', h.includes('1/4') && h.includes('Trade licence') && h.includes('Renew Public liability insurance · 1 Dec 2026') && h.includes('href="/ws/checklists/licences"'));
   }
 
   // -------------------------------------------------------------------------

@@ -11,6 +11,7 @@
 const registry = require('./engines/registry');
 const pipeline = require('./engines/pipeline');
 const metrics = require('./engines/metrics');
+const { scope, idOf } = require('./engines/owner');
 const { WORKSHEETS } = require('./workspace/worksheets');
 const richtext = require('./workspace/richtext');
 
@@ -106,7 +107,7 @@ function apply(stored, change, tiles) {
  * { 'board:fl_clients': '3 open · $1,700', 'metric:fl_hours': '32 · ▲ +4', 'tool:persona': '2 saved · Nov 5' }.
  * `docs` are the member's workspace_docs rows (kind, updated_at).
  */
-async function liveOf(sb, userId, tiles, docs, now = new Date()) {
+async function liveOf(sb, owner, tiles, docs, now = new Date()) {
   const out = {};
   const byKind = {};
   (docs || []).forEach(d => { (byKind[d.kind] = byKind[d.kind] || []).push(d); });
@@ -116,8 +117,8 @@ async function liveOf(sb, userId, tiles, docs, now = new Date()) {
   });
   const boards = tiles.filter(t => t.board), nums = tiles.filter(t => t.metric);
   const [b, m] = await Promise.all([
-    Promise.all(boards.map(t => safe(pipeline.summary(sb, userId, t.board)))),
-    Promise.all(nums.map(t => safe(metrics.card(sb, userId, t.metric, 6, now))))
+    Promise.all(boards.map(t => safe(pipeline.summary(sb, owner, t.board)))),
+    Promise.all(nums.map(t => safe(metrics.card(sb, owner, t.metric, 6, now))))
   ]);
   boards.forEach((t, i) => {
     const s = b[i];
@@ -154,9 +155,9 @@ const boardLabel = key => { const b = registry.board(key); return b ? (b.emoji ?
  * What the member touched last: docs and board cards, newest first.
  * `docs` are the hub's workspace_docs rows (id, kind, title, updated_at).
  */
-async function recent(sb, userId, docs, max = 6) {
-  const cards = rowsOf(await safe(sb.from('pipeline_items').select('id, board, title, updated_at')
-    .eq('user_id', userId).order('updated_at', { ascending: false }).limit(max)));
+async function recent(sb, owner, docs, max = 6) {
+  const cards = rowsOf(await safe(scope(sb.from('pipeline_items').select('id, board, title, updated_at'), owner)
+    .order('updated_at', { ascending: false }).limit(max)));
   const items = (docs || []).slice(0, max).map(d => ({ title: d.title || labelOfKind(d.kind), kind: labelOfKind(d.kind), href: docHref(d), at: d.updated_at }))
     .concat(cards.filter(c => registry.board(c.board)).map(c => ({ title: c.title, kind: boardLabel(c.board), href: cardHref(c), at: c.updated_at })));
   return items.filter(i => i.at).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, max)
@@ -191,13 +192,13 @@ const likeOf = q => '%' + q.replace(/[\\%_]/g, m => '\\' + m) + '%';
  * Search the member's docs (titles and contents), board cards and tasks.
  * Returns { q, results: [{ title, kind, href, snippet }], count, tooShort }.
  */
-async function search(sb, userId, raw, max = 40) {
+async function search(sb, owner, raw, max = 40) {
   const q = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   if (q.length < 2) return { q, results: [], count: 0, tooShort: !!q };
   const [docs, cards, tasks] = await Promise.all([
-    safe(sb.from('workspace_docs').select('id, kind, title, data, updated_at').eq('user_id', userId).order('updated_at', { ascending: false }).limit(400)),
-    safe(sb.from('pipeline_items').select('id, board, title, data, updated_at').eq('user_id', userId).ilike('title', likeOf(q)).order('updated_at', { ascending: false }).limit(30)),
-    safe(sb.from('tasks').select('id, title, status, due_date').eq('user_id', userId).ilike('title', likeOf(q)).limit(30))
+    safe(scope(sb.from('workspace_docs').select('id, kind, title, data, updated_at'), owner).order('updated_at', { ascending: false }).limit(400)),
+    safe(scope(sb.from('pipeline_items').select('id, board, title, data, updated_at'), owner).ilike('title', likeOf(q)).order('updated_at', { ascending: false }).limit(30)),
+    safe(sb.from('tasks').select('id, title, status, due_date').eq('user_id', idOf(owner)).ilike('title', likeOf(q)).limit(30))
   ]);
   const lower = q.toLowerCase();
   const results = [];

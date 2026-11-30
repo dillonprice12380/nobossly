@@ -1,7 +1,7 @@
 <%- include('../partials/head') %>
 <div class="page-head">
   <div><h1>✅ Level verifications</h1>
-  <p class="muted">Privacy rule: whatever evidence is attached is for your eyes only, and the link is wiped automatically when you decide — approve or reject, it does not stay stored.</p></div>
+  <p class="muted">Privacy rule: whatever evidence is attached is for your eyes only, and the link is wiped automatically when you decide (approve or reject). It does not stay stored.</p></div>
   <a class="btn btn-ghost" href="/admin">Back to admin</a>
 </div>
 
@@ -28,10 +28,10 @@
 
 <% if (flagged.length) { %>
   <h2 style="margin-top:1.5rem">⚠️ Flagged quest completions</h2>
-  <p class="muted small">Big quests finished less than 24h after acceptance. Flags are a prompt to look, not a verdict — sometimes people accept after the work is done.</p>
+  <p class="muted small">Big quests finished less than 24h after acceptance. Flags are a prompt to look, not a verdict. Sometimes people accept after the work is done.</p>
   <% flagged.forEach(function (f) { var u = pmap[f.user_id] || {}; var c = cmap[f.challenge_id] || {}; %>
     <div class="card">
-      <strong>@<%= u.username || f.user_id %></strong> — <%= c.title || 'quest' %>
+      <strong>@<%= u.username || f.user_id %></strong>: <%= c.title || 'quest' %>
       <p class="muted small" style="margin:.2rem 0">completed <%= f.completed_at ? new Date(f.completed_at).toLocaleString() : '' %></p>
       <% if (f.proof_note) { %><p class="small" style="margin:.2rem 0"><%= f.proof_note %></p><% } %>
     </div>

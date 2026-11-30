@@ -7,7 +7,7 @@
   <h1 class="mk-h1"><%= l.title %></h1>
   <p class="mk-lead"><%= l.summary %></p>
   <% if (l.status === 'closed') { %><p class="notice">This is closed to new applications.</p><% } %>
-  <% if (l.status === 'draft') { %><p class="notice">Draft — only your team can see this page.</p><% } %>
+  <% if (l.status === 'draft') { %><p class="notice">Draft: only your team can see this page.</p><% } %>
 </header>
 <div class="mk-show">
   <div class="mk-main">
@@ -57,7 +57,7 @@
         <% } else if (l.has_cohort) { %><a class="btn btn-primary btn-block" href="/groups">Open your cohort</a><% } %>
         <form method="post" action="/programs/<%= l.slug %>/withdraw" onsubmit="return confirm('Leave this <%= l.kind %>?')"><button class="btn btn-ghost btn-sm btn-block" style="margin-top:.5rem">Leave</button></form>
       <% } else if (mine === 'applied') { %>
-        <p class="mk-state">⏳ Applied — the team will let you know.</p>
+        <p class="mk-state">⏳ Applied. The team will let you know.</p>
         <form method="post" action="/programs/<%= l.slug %>/withdraw" onsubmit="return confirm('Withdraw your application?')"><button class="btn btn-ghost btn-sm btn-block">Withdraw application</button></form>
       <% } else if (mine === 'declined' || mine === 'removed') { %>
         <p class="mk-state"><%= mk.MEMBER_STATUS[mine] %>.</p>
@@ -74,7 +74,7 @@
             <button class="btn btn-primary btn-block">Apply</button>
             <p class="muted small" style="margin:.5rem 0 0">The team sees your answers and your NoBossly profile.</p>
           <% } else { %>
-            <button class="btn btn-primary btn-block">Enroll<%= l.price_cents ? '' : ' — free' %></button>
+            <button class="btn btn-primary btn-block">Enroll<%= l.price_cents ? '' : ' (free)' %></button>
           <% } %>
         </form>
       <% } %>

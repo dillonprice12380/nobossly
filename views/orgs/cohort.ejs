@@ -1,8 +1,8 @@
 <%- include('../partials/head') %>
-<% var day = function (d) { return d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'; }; %>
+<% var day = function (d) { return d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '-'; }; %>
 <a class="muted small" href="/orgs/<%= org.slug %>">← <%= org.name %></a>
 <div class="page-head"><div>
-  <h1 style="margin:.2rem 0 0"><%= group.name %> — activity</h1>
+  <h1 style="margin:.2rem 0 0"><%= group.name %>: activity</h1>
   <p class="muted small" style="margin:.2rem 0 0">Counts and dates only. Posts and messages are not shown here.</p>
 </div><a class="btn btn-ghost btn-sm" href="/orgs/<%= org.slug %>/cohorts/<%= group.slug %>?format=csv">Download CSV</a></div>
 

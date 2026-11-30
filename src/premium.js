@@ -12,7 +12,7 @@ const TOOLS = [
   { key: 'pricing',    href: '/tools/pricing',    emoji: '🏷️', name: 'Pricing & Margin Calculator',
     blurb: 'The rate you need to charge for the income you want, and the true margin on every product after every fee.' },
   { key: 'proof',      href: '/tools/proof',      emoji: '🌟', name: 'Proof Page',
-    blurb: 'A public page for your business — testimonials, wins and your verified level — to link from your bio, proposals and emails.' },
+    blurb: 'A public page for your business (testimonials, wins and your verified level) to link from your bio, proposals and emails.' },
   { key: 'interviews', href: '/tools/interviews', emoji: '🎙️', name: 'Customer Interview Tracker',
     blurb: 'Log every validation conversation, tag the problems people raise, and see which ones keep coming up and who would pay.' }
 ];
@@ -62,8 +62,8 @@ async function save(req, tool, data) {
   if (error) {
     const e = new Error('premium_save: ' + error.message);
     e.userMessage = /premium_required/.test(error.message)
-      ? 'Your Premium access has ended — renew from the pricing page to keep saving.'
-      : /too_large/.test(error.message) ? 'That is more than this tool can store — remove some older entries first.'
+      ? 'Your Premium access has ended. Renew from the pricing page to keep saving.'
+      : /too_large/.test(error.message) ? 'That is more than this tool can store. Remove some older entries first.'
       : 'Could not save. Please try again.';
     throw e;
   }

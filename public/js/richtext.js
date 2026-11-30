@@ -182,8 +182,8 @@
         method: 'POST', body: new URLSearchParams(new FormData(form)), credentials: 'same-origin',
         headers: { 'X-Autosave': '1' }
       }).then(function (r) {
-        say(r.ok ? 'Saved ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Not saved — press Save');
-      }).catch(function () { say('Not saved — check your connection'); });
+        say(r.ok ? 'Saved ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Not saved. Press Save.');
+      }).catch(function () { say('Not saved. Check your connection.'); });
     }
     form.addEventListener('input', function () {
       dirty = true;

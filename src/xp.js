@@ -161,15 +161,15 @@ async function awardXP(sb, userId, profile, code, reason, entityType, entityId) 
     if (level > current) {
       profile.current_level = level;
       const info = levels.find(l => l.level === level) || {};
-      const msg = 'LEVEL UP! ' + (info.emoji || '\u2b06\ufe0f') + ' You are now Level ' + level + ' \u2014 ' + (info.title || '') + '. ' + ladders.unlockText(info);
+      const msg = 'LEVEL UP! ' + (info.emoji || '\u2b06\ufe0f') + ' You are now Level ' + level + ': ' + (info.title || '') + '. ' + ladders.unlockText(info);
       await sb.rpc('push_notification', { target_user: userId, ntype: 'levels', nmessage: msg.slice(0, 500), nentity_type: null, nentity_id: null }).then(...quiet('push_notification:levels'));
       // Out to the people following them, in both forms: the notification is a
       // nudge they clear, the activity row is a thing that stays. The rung is
       // named for their own path, so a follower on a different ladder reads
       // "reached Level 5 — First Invoice" and learns something about them.
       const who = profile.display_name || profile.username || 'A member';
-      await notifySocial(sb, userId, who + ' reached Level ' + level + ' \u2014 ' + (info.title || '') + ' ' + (info.emoji || '\ud83c\udf89'), 'profiles', null);
-      await activity.record(sb, userId, 'level', 'reached Level ' + level + ' \u2014 ' + (info.title || ''), { emoji: info.emoji, level });
+      await notifySocial(sb, userId, who + ' reached Level ' + level + ': ' + (info.title || '') + ' ' + (info.emoji || '\ud83c\udf89'), 'profiles', null);
+      await activity.record(sb, userId, 'level', 'reached Level ' + level + ': ' + (info.title || ''), { emoji: info.emoji, level });
 
       // Say what the rung just gave them. The dashboard previews the unlocks of
       // the level you are climbing toward, so the moment you arrive they drop
@@ -187,7 +187,7 @@ async function awardXP(sb, userId, profile, code, reason, entityType, entityId) 
         // worked out. It used to be inserted here, under the member's own
         // credentials — which meant one could be filed by hand, at any rung,
         // and approving it set verified_level to whatever it claimed.
-        await sb.rpc('push_notification', { target_user: userId, ntype: 'levels', nmessage: 'Level ' + level + ' unlocks touch the real world, so they open after a quick verification. Add your evidence \u2014 a public link, a REDACTED screenshot, or book a call. Never upload full financial documents.', nentity_type: null, nentity_id: null }).then(...quiet('push_notification:levels'));
+        await sb.rpc('push_notification', { target_user: userId, ntype: 'levels', nmessage: 'Level ' + level + ' unlocks touch the real world, so they open after a quick verification. Add your evidence: a public link, a REDACTED screenshot, or book a call. Never upload full financial documents.', nentity_type: null, nentity_id: null }).then(...quiet('push_notification:levels'));
       }
     }
     // The level's own title and emoji ride along so the celebration can name

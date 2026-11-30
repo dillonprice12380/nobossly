@@ -39,7 +39,7 @@
       <% if (summary.numbers.length) { %>
         <div class="pl-nums">
           <% summary.numbers.forEach(function (n, i) { %>
-            <div class="pl-num<%= i === 0 ? ' lead-num' : '' %>"><span><%= n %></span><b>—</b><em><%= i === 0 ? 'Your main number' : 'Log it as you go' %></em></div>
+            <div class="pl-num<%= i === 0 ? ' lead-num' : '' %>"><span><%= n %></span><b>-</b><em><%= i === 0 ? 'Your main number' : 'Log it as you go' %></em></div>
           <% }) %>
         </div>
       <% } %>
@@ -146,7 +146,7 @@
   .pl-familiar h2 { margin: 0 0 .4rem; }
   .pain-list { list-style: none; padding: 0; margin: .6rem 0 0; display: flex; flex-direction: column; gap: .55rem; }
   .pain-list li { padding-left: 1.5rem; position: relative; }
-  .pain-list li::before { content: "—"; position: absolute; left: 0; color: var(--muted); }
+  .pain-list li::before { content: "–"; position: absolute; left: 0; color: var(--muted); }
   .pl-truth { margin: 0; padding: 1rem 1.1rem; border-left: 3px solid var(--accent); background: rgba(16,185,129,.08); border-radius: 0 12px 12px 0; font-weight: 500; }
   .pl-head h2 { margin: 0 0 .3rem; }
   .pl-dash, .pl-also { margin: 2.4rem 0; scroll-margin-top: 5rem; }

@@ -1,5 +1,5 @@
 <%- include('partials/head') %>
-<% if (flags.trophies) { %><div class="page-head"><div><h1><svg class="icon icon-lg"><use href="#i-milestone"/></svg> Trophies</h1><p class="muted">Your trophy case. Most of it unlocks itself while you play. The real-world trophies below — the ones no metric can see — you log yourself, with a written account.</p></div><div><span class="chip">🏆 <%= earnedCount %> earned</span></div></div><% } else { %><div class="page-head"><div><h1><svg class="icon icon-lg"><use href="#i-milestone"/></svg> Your goals</h1></div></div><% } %>
+<% if (flags.trophies) { %><div class="page-head"><div><h1><svg class="icon icon-lg"><use href="#i-milestone"/></svg> Trophies</h1><p class="muted">Your trophy case. Most of it unlocks itself while you play. The real-world trophies below (the ones no metric can see) you log yourself, with a written account.</p></div><div><span class="chip">🏆 <%= earnedCount %> earned</span></div></div><% } else { %><div class="page-head"><div><h1><svg class="icon icon-lg"><use href="#i-milestone"/></svg> Your goals</h1></div></div><% } %>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 
 <% if (flags.trophies) { %>
@@ -15,7 +15,7 @@
 <% if (typeof claimable !== 'undefined' && claimable.length) { %>
   <div class="card">
     <h2>🌍 Real-world trophies</h2>
-    <p class="muted small" style="margin-top:-.3rem">The trophies below unlock themselves. These ones can't — nothing inside the app can see that you registered a company or hit $1k MRR. You log them yourself, with a short honest account and a proof link. The biggest ones are confirmed by another member before they unlock<% if (flags.ladder) { %>, because they carry the top rungs of the Ladder<% } %>.</p>
+    <p class="muted small" style="margin-top:-.3rem">The trophies below unlock themselves. These ones can't. Nothing inside the app can see that you registered a company or hit $1k MRR. You log them yourself, with a short honest account and a proof link. The biggest ones are confirmed by another member before they unlock<% if (flags.ladder) { %>, because they carry the top rungs of the Ladder<% } %>.</p>
     <% claimable.forEach(function (m) {
          var got = earned[m.id];
          var gate = gatesLevel[String(m.title).trim().toLowerCase()]; %>
@@ -24,17 +24,17 @@
           <strong><%= got ? m.emoji : '🔒' %> <%= m.title %></strong>
           <p class="muted small"><%= m.description %></p>
           <% if (flags.ladder) { %><span class="chip">⚡ <%= m.xp_reward %> XP</span><% } %>
-          <% if (flags.ladder && gate) { %><span class="chip"><%= gate.emoji %> unlocks Level <%= gate.level %> — <%= gate.title %></span><% } %>
+          <% if (flags.ladder && gate) { %><span class="chip"><%= gate.emoji %> unlocks Level <%= gate.level %>: <%= gate.title %></span><% } %>
           <% var cs = (typeof claimState !== 'undefined' && claimState) ? claimState[m.id] : null; %>
           <% if (!got && cs === 'pending') { %>
             <p class="small" style="margin:.4rem 0 0"><span class="chip">⏳ Waiting for a member to confirm your proof</span></p>
           <% } else if (!got) { %>
             <%- include('partials/affiliate_picks', { picks: affiliates.forTitle(m.title), from: 'trophy', compact: true }) %>
-            <% if (cs === 'declined') { %><p class="error small" style="margin:.4rem 0 0">Your last claim wasn't confirmed — add clearer proof and try again.</p><% } %>
+            <% if (cs === 'declined') { %><p class="error small" style="margin:.4rem 0 0">Your last claim wasn't confirmed. Add clearer proof and try again.</p><% } %>
             <form method="post" action="/trophies/claim/<%= m.id %>" style="margin:.5rem 0 0">
               <textarea name="proof_note" rows="2" required minlength="30"
-                placeholder="What actually happened? A few sentences — when, where, the specifics."></textarea>
-              <label class="small" style="margin-top:.35rem">Proof link <span class="muted">— something another member could check: your live site, a public listing, a registry lookup, a shared screenshot</span>
+                placeholder="What actually happened? A few sentences: when, where, the specifics."></textarea>
+              <label class="small" style="margin-top:.35rem">Proof link <span class="muted">(something another member could check: your live site, a public listing, a registry lookup, a shared screenshot</span>
                 <input name="proof_url" type="url" required maxlength="500" placeholder="https://"></label>
               <% if (m.xp_reward >= 300) { %><p class="muted small" style="margin:.3rem 0 0"><% if (flags.ladder) { %>Worth <%= m.xp_reward %> XP, so another<% } else { %>Another<% } %> member checks your proof before it unlocks.</p><% } %>
               <button class="btn btn-primary btn-sm" style="margin-top:.35rem">I did this</button>
@@ -77,7 +77,7 @@
 <% if (legacy && legacy.length) { %>
   <div class="card">
     <h2>🏆 Trophies from the old days</h2>
-    <p class="muted small">Earned before the trophy case went automatic. They're yours — they stay.</p>
+    <p class="muted small">Earned before the trophy case went automatic. They're yours, and they stay.</p>
     <% legacy.forEach(m => { const got = earned[m.id]; %>
       <div class="milestone-row">
         <div><strong><%= m.emoji %> <%= m.title %></strong><p class="muted small"><%= m.description %></p></div>
@@ -91,7 +91,7 @@
 <% if (custom && custom.length) { %>
   <div class="card">
     <h2>🎯 Your personal goals</h2>
-    <p class="muted small">Your own targets — you check them off yourself<% if (flags.trophies) { %>; trophies above are earned only by playing<% } %>.</p>
+    <p class="muted small">Your own targets. You check them off yourself<% if (flags.trophies) { %>; trophies above are earned only by playing<% } %>.</p>
     <% custom.forEach(m => { %>
       <div class="milestone-row">
         <div>

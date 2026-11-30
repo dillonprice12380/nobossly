@@ -7,7 +7,7 @@
 <% if (typeof starterTasks !== 'undefined' && starterTasks.length) { %>
   <div class="card" style="border-left:3px solid var(--accent)">
     <h2 style="margin-top:0">🚀 Start with a few first moves</h2>
-    <p class="muted small">Picked for your path. Untick anything that doesn't fit, then add the rest — you can edit or delete them any time.</p>
+    <p class="muted small">Picked for your path. Untick anything that doesn't fit, then add the rest. You can edit or delete them any time.</p>
     <form method="post" action="/tasks/starter">
       <% starterTasks.forEach(function (t) { %>
         <label class="check" style="display:flex;gap:.5rem;align-items:flex-start;margin:.3rem 0"><input type="checkbox" name="task" value="<%= t %>" checked> <span><%= t %></span></label>

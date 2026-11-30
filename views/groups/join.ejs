@@ -11,7 +11,7 @@
     <p class="muted small" style="margin:0"><%= preview.is_cohort ? '🔒 Private cohort' + (preview.org ? ' · ' + preview.org : '') : 'You have been invited to a group' %></p>
     <h1 style="margin:.3rem 0"><%= preview.name %></h1>
     <% if (preview.description) { %><p class="muted"><%= preview.description %></p><% } %>
-    <% if (preview.is_cohort) { %><p class="small">Posts, members and work handed in stay inside the cohort — nothing here is public.</p><% } %>
+    <% if (preview.is_cohort) { %><p class="small">Posts, members and work handed in stay inside the cohort. Nothing here is public.</p><% } %>
     <% if (preview.valid) { %>
       <form method="post" action="/groups/join/<%= code %>"><button class="btn btn-primary">Join <%= preview.is_cohort ? 'the cohort' : 'the group' %></button></form>
     <% } else { %>

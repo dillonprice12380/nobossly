@@ -68,7 +68,7 @@ defineWorksheet('fl_proposal', {
 
 registry.defineChecklist({
   key: 'fl_contract', label: 'Contract essentials',
-  help: 'A short written agreement for every job — an email both sides reply "agreed" to is better than nothing.',
+  help: 'A short written agreement for every job. An email both sides reply "agreed" to is better than nothing.',
   items: [
     { key: 'scope', label: 'Scope and deliverables, and what is not included' },
     { key: 'timeline', label: 'Timeline and what happens if the client is late with feedback' },
@@ -107,7 +107,7 @@ registry.defineChecklist({
 
 module.exports = {
   slug: 'freelancer',
-  intro: 'Sell a skill to clients — and keep the calendar full at a rate worth working for.',
+  intro: 'Sell a skill to clients, and keep the calendar full at a rate worth working for.',
   stages: [
     { answer: 'Not started' },
     { answer: 'A few one-off jobs' },

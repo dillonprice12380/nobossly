@@ -8,7 +8,7 @@
   <a class="btn btn-ghost btn-sm" href="/orgs/<%= org.slug %>/listings/new?kind=program">New program</a>
 </div></div>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
-<% if (notReady) { %><div class="card"><p class="muted" style="margin:0">Programs and courses open shortly — this part is being set up.</p></div><% } %>
+<% if (notReady) { %><div class="card"><p class="muted" style="margin:0">Programs and courses open shortly. This part is being set up.</p></div><% } %>
 <% if (!org.provider) { %>
   <div class="card" style="border-left:3px solid #f59e0b"><p style="margin:0"><strong>You can draft, but not publish yet.</strong> Publishing is for approved providers. <a href="/providers/apply">Apply</a>, or if we already work with you, ask us to turn on listings for <%= org.name %>.</p></div>
 <% } %>
@@ -32,7 +32,7 @@
 <% }) %>
 
 <% if (['owner', 'admin'].includes(myRole)) { %>
-<details class="card" style="margin-top:1.2rem"><summary><strong>Public profile</strong> <span class="muted small">— shown on every listing</span></summary>
+<details class="card" style="margin-top:1.2rem"><summary><strong>Public profile</strong> <span class="muted small">(shown on every listing)</span></summary>
   <form method="post" action="/orgs/<%= org.slug %>/profile" style="margin-top:.6rem">
     <label>Tagline<input name="tagline" maxlength="160" value="<%= org.tagline || '' %>" placeholder="One line about who you help"></label>
     <label>About<textarea name="about" rows="4" maxlength="2000"><%= org.about || '' %></textarea></label>

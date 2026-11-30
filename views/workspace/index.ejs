@@ -1,7 +1,7 @@
 <%- include('../partials/head') %>
 <div class="page-head"><div>
   <h1>🧰 Workspace</h1>
-  <p class="muted"><% if (pathDef) { %>Arranged for your path — <%= pathDef.emoji %> <%= pathDef.label %>. <% } %>Everything here is private to you.</p>
+  <p class="muted"><% if (pathDef) { %>Arranged for your path: <%= pathDef.emoji %> <%= pathDef.label %>. <% } %>Everything here is private to you.</p>
 </div><div class="ws-actions" style="display:flex;gap:.4rem;flex-wrap:wrap"><a class="btn btn-ghost btn-sm" href="/workspace/shared">📥 Shared with you</a><% if (pathDef) { %><a class="btn btn-ghost btn-sm" href="/choose-path/setup">Path settings</a><% } %></div></div>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 <nav class="ws-quick" aria-label="Workspace tools">
@@ -19,7 +19,7 @@
 <% } else if (!pathDef) { %>
   <div class="card" style="border-left:3px solid var(--accent)"><p style="margin:0">Pick your path and this workspace puts the tools that matter for it first. <a href="/choose-path">Pick your path →</a></p></div>
 <% } %>
-<% if (notReady) { %><div class="card"><p class="muted" style="margin:0">Your workspace is being set up — saving documents opens shortly.</p></div><% } %>
+<% if (notReady) { %><div class="card"><p class="muted" style="margin:0">Your workspace is being set up. Saving documents opens shortly.</p></div><% } %>
 
 <form class="ws-search" method="get" action="/workspace/search" role="search">
   <input type="search" name="q" maxlength="80" placeholder="Search your docs, notes, board cards and tasks…" aria-label="Search your workspace">

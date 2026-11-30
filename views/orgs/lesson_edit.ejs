@@ -12,9 +12,9 @@
     <label>Minutes <span class="muted small">(about)</span><input name="minutes" inputmode="numeric" value="<%= lesson.minutes || '' %>"></label>
   </div>
   <% if (lesson.video_url && !embed) { %><p class="muted small">That link can't be shown inside the lesson, so members get a "Watch the video" link instead.</p><% } %>
-  <div style="margin-top:.8rem"><div class="ws-rich-head"><strong>Lesson</strong> <span class="muted small">— select words and use 🔗 to add a link</span></div>
+  <div style="margin-top:.8rem"><div class="ws-rich-head"><strong>Lesson</strong> <span class="muted small">(select words and use 🔗 to add a link)</span></div>
     <div class="rt" data-rt data-rt-links><textarea name="body" rows="16" aria-label="Lesson"><%= lesson.body ? richHtml(lesson.body, mk.LIMITS.lesson) : '' %></textarea></div></div>
-  <label style="margin-top:.8rem">Task <span class="muted small">— a worksheet from the member's own workspace</span>
+  <label style="margin-top:.8rem">Task <span class="muted small">(a worksheet from the member's own workspace)</span>
     <select name="tool_key"><option value="">No task</option>
       <% tools.forEach(function (t) { %><option value="<%= t.key %>"<%= lesson.tool_key === t.key ? ' selected' : '' %>><%= t.emoji %> <%= t.label %></option><% }) %>
     </select></label>

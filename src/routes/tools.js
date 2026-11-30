@@ -200,7 +200,7 @@ router.post('/proof', premium.requirePremium('proof'), async (req, res, next) =>
       show_level: req.body.show_level === 'on'
     });
     await premium.save(req, 'proof', data);
-    back(res, '/tools/proof', data.published ? 'Saved — your page is live.' : 'Saved. Your page is not published yet.');
+    back(res, '/tools/proof', data.published ? 'Saved. Your page is live.' : 'Saved. Your page is not published yet.');
   } catch (e) { next(e); }
 });
 
@@ -236,7 +236,7 @@ async function publicProof(req, res, next) {
     if (!p) return res.status(404).render('error', { title: 'Not found', message: 'This page is not available.' });
     const def = p.path ? paths.get(p.path) : null;
     res.render('proof_public', {
-      title: (p.display_name || p.username) + (p.page.headline ? ' — ' + p.page.headline : ''),
+      title: (p.display_name || p.username) + (p.page.headline ? ' | ' + p.page.headline : ''),
       metaDescription: String(p.page.about || p.page.headline || '').slice(0, 280),
       p, pathLabel: def ? def.label : null
     });

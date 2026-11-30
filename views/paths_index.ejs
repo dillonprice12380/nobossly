@@ -39,11 +39,11 @@
         <tr><th scope="row" class="cmp-row-h">Your numbers</th>
           <% compare.forEach(function (p) { %><td class="c-<%= p.slug %>"><ul><% p.numbers.forEach(function (n) { %><li><%= n %></li><% }) %></ul></td><% }) %></tr>
         <tr><th scope="row" class="cmp-row-h">Boards</th>
-          <% compare.forEach(function (p) { %><td class="c-<%= p.slug %>"><% if (p.boards.length) { %><ul><% p.boards.forEach(function (b) { %><li><%= b.emoji %> <%= b.label %></li><% }) %></ul><% } else { %><span class="muted">—</span><% } %></td><% }) %></tr>
+          <% compare.forEach(function (p) { %><td class="c-<%= p.slug %>"><% if (p.boards.length) { %><ul><% p.boards.forEach(function (b) { %><li><%= b.emoji %> <%= b.label %></li><% }) %></ul><% } else { %><span class="muted">-</span><% } %></td><% }) %></tr>
         <tr><th scope="row" class="cmp-row-h">Tools up front</th>
           <% compare.forEach(function (p) { %><td class="c-<%= p.slug %>"><ul><% p.tools.forEach(function (t) { %><li><%= t.emoji %> <%= t.label %></li><% }) %></ul></td><% }) %></tr>
         <tr><th scope="row" class="cmp-row-h">Covers</th>
-          <% compare.forEach(function (p) { %><td class="c-<%= p.slug %> muted small"><%= p.kinds.join(' · ') || '—' %></td><% }) %></tr>
+          <% compare.forEach(function (p) { %><td class="c-<%= p.slug %> muted small"><%= p.kinds.join(' · ') || '-' %></td><% }) %></tr>
         <tr><th scope="row" class="cmp-row-h"><span class="sr-only">Links</span></th>
           <% compare.forEach(function (p) { %><td class="c-<%= p.slug %>"><a class="btn btn-primary btn-sm" href="/signup?path=<%= p.slug %>">Start free</a> <a class="small" href="/paths/<%= p.slug %>">More</a></td><% }) %></tr>
       </tbody>

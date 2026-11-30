@@ -1,6 +1,6 @@
 <%- include('../partials/head') %>
 <a class="muted small" href="/learn/<%= l.slug %>">← <%= l.title %></a>
-<% if (preview) { %><p class="notice">Team preview — progress is not recorded for you.</p><% } %>
+<% if (preview) { %><p class="notice">Team preview: progress is not recorded for you.</p><% } %>
 <div class="lr-wrap">
   <article class="lr-main">
     <p class="muted small" style="margin:.4rem 0 0">Lesson <%= position %> of <%= total %><% if (lesson.minutes) { %> · <%= lesson.minutes %> min<% } %></p>
@@ -25,7 +25,7 @@
           <span class="lr-actions"><form method="post" action="/learn/<%= l.slug %>/<%= lesson.id %>/done"><input type="hidden" name="undo" value="1"><button class="btn btn-ghost btn-sm">Mark not done</button></form>
           <% if (next) { %><a class="btn btn-primary btn-sm" href="/learn/<%= l.slug %>/<%= next.id %>">Next: <%= next.title %> →</a><% } %></span>
         <% } else { %>
-          <form method="post" action="/learn/<%= l.slug %>/<%= lesson.id %>/done"><button class="btn btn-primary btn-sm"><%= next ? 'Done — next lesson →' : 'Done — finish the course' %></button></form>
+          <form method="post" action="/learn/<%= l.slug %>/<%= lesson.id %>/done"><button class="btn btn-primary btn-sm"><%= next ? 'Done, next lesson →' : 'Done, finish the course' %></button></form>
         <% } %>
       <% } else if (next) { %><a class="btn btn-primary btn-sm" href="/learn/<%= l.slug %>/<%= next.id %>">Next →</a><% } %>
     </div>

@@ -24,12 +24,12 @@
 <% if (canReview && !alreadyReviewed) { %>
   <div class="card">
     <h2>Your review</h2>
-    <p class="muted small">Be the reviewer you would want. Say what you would change and why — that is worth more than a score.</p>
+    <p class="muted small">Be the reviewer you would want. Say what you would change and why. That is worth more than a score.</p>
     <form method="post" action="/reviews/<%= request.id %>/review">
       <% rubric.forEach(function (r) { %>
         <label class="small"><%= r.label %>
           <select name="rubric_<%= r.key %>" required>
-            <option value="">—</option>
+            <option value="">-</option>
             <option value="1">1 · not at all</option>
             <option value="2">2</option>
             <option value="3">3 · partly</option>
@@ -43,11 +43,11 @@
         <textarea name="feedback" rows="6" minlength="<%= minFeedback %>" maxlength="4000" required
                   placeholder="The specific thing you would change, and the reason. At least <%= minFeedback %> characters."></textarea>
       </label>
-      <p class="muted small" style="margin:-.3rem 0 .6rem">Minimum <%= minFeedback %> characters — short reviews help nobody, so they are refused.</p>
+      <p class="muted small" style="margin:-.3rem 0 .6rem">Minimum <%= minFeedback %> characters. Short reviews help nobody, so they are refused.</p>
 
       <label class="small">Overall
         <select name="rating" required>
-          <option value="">—</option>
+          <option value="">-</option>
           <option value="1">1 · would not pursue this</option>
           <option value="2">2 · needs a rethink</option>
           <option value="3">3 · promising, with work</option>
@@ -61,12 +61,12 @@
 <% } else if (alreadyReviewed) { %>
   <p class="notice">You have already reviewed this one. Your review is below.</p>
 <% } else if (isMine) { %>
-  <p class="muted small">You cannot review your own request — that is enforced by the database, not just this page.</p>
+  <p class="muted small">You cannot review your own request. That is enforced by the database, not just this page.</p>
 <% } %>
 
 <h2 style="margin:1.3rem 0 .5rem">Reviews</h2>
 <% if (!reviews.length) { %>
-  <div class="card center"><p class="muted">No reviews yet.<%= isMine ? ' Yours is in the queue — reviewers see the oldest requests first.' : '' %></p></div>
+  <div class="card center"><p class="muted">No reviews yet.<%= isMine ? ' Yours is in the queue. Reviewers see the oldest requests first.' : '' %></p></div>
 <% } %>
 
 <% reviews.forEach(function (r) { %>

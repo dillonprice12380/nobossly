@@ -31,7 +31,7 @@ router.post('/alerts', async (req, res, next) => {
   try {
     const on = req.body.on === '1';
     const { error } = await req.sb.from('profiles').update({ news_alerts: on }).eq('id', req.user.id);
-    res.redirect(returnTo(req) + enc(error ? 'Could not change that yet — news alerts are being set up.' : on ? 'News notifications are on: at most one a day, when something big happens for your path.' : 'News notifications are off. The news is still here whenever you look.'));
+    res.redirect(returnTo(req) + enc(error ? 'Could not change that yet. News alerts are being set up.' : on ? 'News notifications are on: at most one a day, when something big happens for your path.' : 'News notifications are off. The news is still here whenever you look.'));
   } catch (e) { next(e); }
 });
 

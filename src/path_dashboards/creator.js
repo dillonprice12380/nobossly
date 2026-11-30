@@ -9,7 +9,7 @@ registry.defineMetric({ key: 'creator_followers', label: 'Followers', unit: 'cou
 registry.defineMetric({ key: 'creator_subscribers', label: 'Subscribers', unit: 'count', period: 'month',
   help: 'Channel or list subscribers on the same day each month.' });
 registry.defineMetric({ key: 'creator_downloads', label: 'Downloads per episode', unit: 'count', period: 'month',
-  help: 'Average downloads per episode in its first 30 days — the number sponsors ask for.' });
+  help: 'Average downloads per episode in its first 30 days: the number sponsors ask for.' });
 registry.defineMetric({ key: 'creator_visits', label: 'Monthly visits', unit: 'count', period: 'month',
   help: 'Visits to the blog in the month, from your analytics.' });
 registry.defineMetric({ key: 'creator_income', label: 'Creator income', unit: 'money', period: 'month', fromIncome: 'all',
@@ -22,7 +22,7 @@ registry.defineMetric({ key: 'creator_live_hours', label: 'Hours streamed', unit
 
 registry.defineBoard({
   key: 'creator_content', label: 'Content pipeline', emoji: '🎬', itemLabel: 'piece',
-  help: 'Every idea starts in the first column — that is your idea bank. Move it along as it gets made, and give it a publish date to see it on the calendar.',
+  help: 'Every idea starts in the first column. That is your idea bank. Move it along as it gets made, and give it a publish date to see it on the calendar.',
   stages: [
     { key: 'idea', label: 'Idea' },
     { key: 'scripted', label: 'Scripted' },
@@ -65,17 +65,17 @@ registry.defineChecklist({
     { key: 'link_page', label: 'One link page (your Proof Page works)', link: '/tools/proof' },
     { key: 'cadence', label: 'Write down your posting cadence and stick to it for four weeks' },
     { key: 'batch', label: 'Batch-make a week of content in one sitting' },
-    { key: 'business_email', label: 'A separate email address for brand enquiries' }
+    { key: 'business_email', label: 'A separate email address for brand inquiries' }
   ]
 });
 
 registry.defineChecklist({
   key: 'creator_money', label: 'Getting paid',
-  help: 'Monetisation thresholds change often — check each platform\'s current rules before you plan around them.',
+  help: 'Monetization thresholds change often. Check each platform\'s current rules before you plan around them.',
   items: [
     { key: 'yt_partner', label: 'Check YouTube Partner Program requirements', link: 'https://support.google.com/youtube/answer/72851' },
-    { key: 'tiktok_rewards', label: 'Check the current monetisation rules on your other platforms', help: 'Usually under Creator tools or Monetisation in the app.' },
-    { key: 'affiliate', label: 'Join one affiliate programme for something you already use' },
+    { key: 'tiktok_rewards', label: 'Check the current monetization rules on your other platforms', help: 'Usually under Creator tools or Monetization in the app.' },
+    { key: 'affiliate', label: 'Join one affiliate program for something you already use' },
     { key: 'own_product', label: 'Decide what your own product could be (guide, template, course, membership)' },
     { key: 'payouts', label: 'Set up payouts to a separate bank account' },
     { key: 'tax_aside', label: 'Put tax aside from every payment', link: '/tools/tax' }
@@ -116,7 +116,7 @@ module.exports = {
   slug: 'creator',
   intro: 'Make things people come back for, then turn that attention into income.',
   stages: [
-    { answer: 'Not started — no audience yet' },
+    { answer: 'Not started, no audience yet' },
     { answer: 'Posting occasionally' },
     { answer: 'Posting consistently, no income' },
     { answer: 'Earning something' },

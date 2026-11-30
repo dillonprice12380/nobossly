@@ -1,6 +1,6 @@
 <%- include('partials/head') %>
 <div class="page-head">
-  <div><h1>💰 Money</h1><p class="muted"><%= monthLabel %> — what came in, what went out, what to keep aside, and the tools for prices and costs.</p></div>
+  <div><h1>💰 Money</h1><p class="muted"><%= monthLabel %>: what came in, what went out, what to keep aside, and the tools for prices and costs.</p></div>
   <div class="cta-row" style="margin:0"><a class="btn btn-ghost btn-sm" href="/budget/history">History</a><a class="btn btn-ghost btn-sm" href="/budget/export">Export for tax time</a></div>
 </div>
 
@@ -9,7 +9,7 @@
 <% const $m = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); %>
 <% claims.forEach(c => { if (c.kind !== 'quest' && !flags.trophies) return; %>
   <div class="card" style="border-left:3px solid var(--accent-2)">
-    <p style="margin:0">🏆 Your income log shows <strong><%= c.title %></strong><% if (flags.ladder) { %> — Level <%= c.level %>, <%= c.rung %> on your path<% } %>. <a href="<%= c.href %>"><%= c.kind === 'quest' ? 'Complete the quest' : 'Claim the trophy' %></a>: <%= c.how %>.</p>
+    <p style="margin:0">🏆 Your income log shows <strong><%= c.title %></strong><% if (flags.ladder) { %> (Level <%= c.level %>, <%= c.rung %> on your path)<% } %>. <a href="<%= c.href %>"><%= c.kind === 'quest' ? 'Complete the quest' : 'Claim the trophy' %></a>: <%= c.how %>.</p>
   </div>
 <% }) %>
 
@@ -32,11 +32,11 @@
       <p class="small" style="margin:.5rem 0 0"><a href="/budget/import">📥 Import payments from a CSV</a> <span class="muted">(bank, Stripe, PayPal, Etsy, Shopify…)</span></p>
       <p class="small" style="margin:.3rem 0 0">🔌 <a href="/budget/connect">Connect Stripe, Shopify, Gumroad, Square, affiliate networks or your bank</a> <span class="muted">to log payments by themselves</span><% if (typeof stripeConn !== 'undefined' && stripeConn) { %> <span class="muted">· Stripe <%= stripeConn.status === 'error' ? 'needs attention' : 'connected' %></span><% } %></p>
       <% if (typeof bankWaiting !== 'undefined' && bankWaiting) { %><p class="small" style="margin:.3rem 0 0">🏦 <a href="/budget/review"><strong><%= bankWaiting %></strong> bank transaction<%= bankWaiting === 1 ? '' : 's' %> to sort</a></p><% } %>
-      <p class="muted small">Put about <strong><%= setAsideRate %>%</strong> of each payment aside for tax<%= isPremium ? '' : ' — a rough US figure' %>. <% if (isPremium) { %><a href="/tools/tax">Your quarterly estimates →</a><% } else if (flags.premium) { %><a href="/pricing">Premium</a> turns this into quarterly estimates.<% } %></p>
+      <p class="muted small">Put about <strong><%= setAsideRate %>%</strong> of each payment aside for tax<%= isPremium ? '' : ' (a rough US figure)' %>. <% if (isPremium) { %><a href="/tools/tax">Your quarterly estimates →</a><% } else if (flags.premium) { %><a href="/pricing">Premium</a> turns this into quarterly estimates.<% } %></p>
     </div>
     <div>
       <h3 style="margin-top:0">Recent payments <a class="muted small" style="font-weight:400;margin-left:.4rem" href="/budget/history?type=in">All →</a></h3>
-      <% if (!incomeLog.length) { %><p class="muted small">Nothing logged yet. Every payment counts<% if (flags.ladder) { %> — the first sale is a rung on every path<% } %>.</p><% } %>
+      <% if (!incomeLog.length) { %><p class="muted small">Nothing logged yet. Every payment counts<% if (flags.ladder) { %>. The first sale is a rung on every path<% } %>.</p><% } %>
       <table class="table small" style="width:100%">
         <% incomeLog.slice(0, 8).forEach(e => { %>
           <tr>
@@ -53,9 +53,9 @@
 <% if (typeof suggestion !== 'undefined' && suggestion.length) { %>
   <div class="card" style="border-left:3px solid var(--accent)">
     <h3 style="margin-top:0">Start from what you already told us</h3>
-    <p class="muted">You said you could put in <strong><%= launchBudget %></strong> to start. Here is that spread over your first <%= starterMonths %> months, in the categories your path actually spends on. Nothing is locked in — change or delete any of it.</p>
+    <p class="muted">You said you could put in <strong><%= launchBudget %></strong> to start. Here is that spread over your first <%= starterMonths %> months, in the categories your path actually spends on. Nothing is locked in. Change or delete any of it.</p>
     <ul class="feature-list" style="margin:.4rem 0 .8rem">
-      <% suggestion.forEach(r => { %><li><%= r.category %> — $<%= r.monthly_limit %>/mo</li><% }) %>
+      <% suggestion.forEach(r => { %><li><%= r.category %>: $<%= r.monthly_limit %>/mo</li><% }) %>
     </ul>
     <form method="post" action="/budget/start" class="inline"><button class="btn btn-primary btn-sm">Use this as my starting budget</button></form>
     <span class="muted small" style="margin-left:.5rem">or set your own below</span>
@@ -71,12 +71,12 @@
       <p class="muted small"><%= pct %>% of monthly budget used</p>
     <% } %>
     <% if (typeof launchBudgetUsd !== 'undefined' && launchBudgetUsd) { %>
-      <p class="muted small" style="margin-top:.35rem">Your launch budget: <strong>$<%= launchBudgetUsd.toLocaleString() %></strong> — the <%= launchBudget %> you said you could put in to start.</p>
+      <p class="muted small" style="margin-top:.35rem">Your launch budget: <strong>$<%= launchBudgetUsd.toLocaleString() %></strong>, the <%= launchBudget %> you said you could put in to start.</p>
     <% } %>
     <h3 style="margin-top:1rem">Categories</h3>
     <% if (!cats.length) { %>
       <% if (typeof suggestion !== 'undefined' && suggestion.length) { %>
-        <p class="muted small">Nothing set yet — take the starting budget above, or add your own category below.</p>
+        <p class="muted small">Nothing set yet. Take the starting budget above, or add your own category below.</p>
       <% } else if (typeof launchBudget !== 'undefined' && launchBudget) { %>
         <p class="muted small">You said you could put in <strong><%= launchBudget %></strong> to start. Add the categories you will actually spend it on below.</p>
       <% } else { %>

@@ -33,7 +33,7 @@ registry.defineBoard({
 defineWorksheet('prod_bom', {
   label: 'Bill of materials & unit cost', emoji: '🧾', layout: 'form',
   blurb: 'Every part, the landed cost of one unit, and whether retail and wholesale prices leave room to make money.',
-  titleLabel: 'Product and version', titlePlaceholder: 'e.g. Trail bottle v2 — 500-unit run',
+  titleLabel: 'Product and version', titlePlaceholder: 'e.g. Trail bottle v2 (500-unit run)',
   sections: [
     { key: 'parts', label: 'Parts and materials', type: 'list', help: 'One per line, with the cost per unit.' },
     { key: 'order_qty', label: 'Order quantity', type: 'number' },
@@ -63,7 +63,7 @@ defineWorksheet('prod_bom', {
     }
     if (d.retail) {
       const ok = landed * 4 <= d.retail;
-      out.push({ label: 'Retail at least 4× landed cost', value: ok ? 'Yes' : 'No — ' + money(landed * 4) + ' needed', tone: ok ? 'good' : 'bad' });
+      out.push({ label: 'Retail at least 4× landed cost', value: ok ? 'Yes' : 'No, ' + money(landed * 4) + ' needed', tone: ok ? 'good' : 'bad' });
     }
     return out;
   }
@@ -82,25 +82,25 @@ registry.defineChecklist({
   help: 'Each gate has a clear "done". Do not pay for tooling until the gates before it are ticked.',
   items: [
     { key: 'problem', label: 'The problem it solves, in one sentence a buyer would say' },
-    { key: 'demand', label: 'Twenty people say they would buy it — ideally by pre-ordering', link: '/surveys' },
+    { key: 'demand', label: 'Twenty people say they would buy it, ideally by pre-ordering', link: '/surveys' },
     { key: 'sketch', label: 'Sketches or a 3D model with dimensions' },
     { key: 'prototype', label: 'A working prototype, however rough' },
     { key: 'tested', label: 'Ten people have used the prototype and you changed it because of them' },
     { key: 'cost', label: 'Landed cost known, and the price leaves a margin', link: '/workspace/docs/prod_bom' },
     { key: 'samples', label: 'Production samples approved from a manufacturer', link: '/workspace/docs/prod_makers' },
-    { key: 'compliance', label: 'Safety and labelling rules for your category checked' },
+    { key: 'compliance', label: 'Safety and labeling rules for your category checked' },
     { key: 'first_run', label: 'First production run ordered' }
   ]
 });
 
 registry.defineChecklist({
-  key: 'prod_compliance', label: 'Compliance and labelling',
+  key: 'prod_compliance', label: 'Compliance and labeling',
   help: 'Rules depend on the product and where it is sold. These are the US regulators; other countries have their own.',
   items: [
     { key: 'category', label: 'Find the safety rules for your product category', link: 'https://www.cpsc.gov/Business--Manufacturing' },
     { key: 'children', label: 'Made for children? Third-party testing and a Children\'s Product Certificate are required before selling', help: 'Search "children\'s products" on the CPSC business pages.' },
-    { key: 'cosmetics', label: 'Cosmetics or skincare: check FDA cosmetics rules and ingredient labelling', link: 'https://www.fda.gov/cosmetics' },
-    { key: 'electronics', label: 'Electronics: check FCC equipment authorisation', link: 'https://www.fcc.gov/engineering-technology/laboratory-division/general/equipment-authorization' },
+    { key: 'cosmetics', label: 'Cosmetics or skincare: check FDA cosmetics rules and ingredient labeling', link: 'https://www.fda.gov/cosmetics' },
+    { key: 'electronics', label: 'Electronics: check FCC equipment authorization', link: 'https://www.fcc.gov/engineering-technology/laboratory-division/general/equipment-authorization' },
     { key: 'labels', label: 'Labels: what it is, what it is made of, where it was made, who to contact' },
     { key: 'insurance', label: 'Product liability insurance before you sell', expires: true }
   ]

@@ -48,7 +48,7 @@ router.post('/', async (req, res, next) => {
     const kind = KINDS[req.body.kind] ? req.body.kind : 'accelerator';
     const website = /^https?:\/\/\S+$/i.test(String(req.body.website_url || '')) ? req.body.website_url : null;
     const { data: org, error } = await req.sb.from('organizations').insert({ name, slug, kind, website_url: website, created_by: req.user.id }).select('id, slug').maybeSingle();
-    if (error) return back(res, '/orgs', error.code === '23505' ? 'That web address is taken — try another.' : 'Could not create it.');
+    if (error) return back(res, '/orgs', error.code === '23505' ? 'That web address is taken. Try another.' : 'Could not create it.');
     const owner = String(req.body.owner || '').trim().replace(/^@/, '').toLowerCase();
     if (owner) {
       const { data: p } = await req.sb.from('profiles').select('id').eq('username', owner).maybeSingle();
@@ -179,7 +179,7 @@ router.get('/:org/cohorts/:group', async (req, res, next) => {
       res.setHeader('Content-Disposition', 'attachment; filename="' + group.slug + '-activity-' + new Date().toISOString().slice(0, 10) + '.csv"');
       return res.send('﻿' + lines.join('\r\n') + '\r\n');
     }
-    res.render('orgs/cohort', { title: group.name + ' — activity', org, group, act, QUIET_DAYS });
+    res.render('orgs/cohort', { title: group.name + ': activity', org, group, act, QUIET_DAYS });
   } catch (e) { next(e); }
 });
 

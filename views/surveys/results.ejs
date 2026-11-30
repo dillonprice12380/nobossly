@@ -28,7 +28,7 @@
   <div class="card">
     <h2 style="margin-top:0">Share</h2>
     <% if (shareUrl && survey.status !== 'draft') { %>
-      <p class="muted small" style="margin-top:0">Anyone with this link can answer — no NoBossly account needed. One answer per person.</p>
+      <p class="muted small" style="margin-top:0">Anyone with this link can answer. No NoBossly account needed. One answer per person.</p>
       <div class="sv-share">
         <input id="sv-link" value="<%= shareUrl %>" readonly onfocus="this.select()" aria-label="Survey link">
         <button type="button" class="btn btn-primary btn-sm" data-copy="#sv-link">Copy</button>

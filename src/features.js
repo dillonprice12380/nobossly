@@ -14,5 +14,9 @@ const FLAGS = {
   worksheets:   false,  // the workspace tools (Phase 2)
   orgs:         true,   // accelerator orgs and private cohorts (Phase 3)
   marketplace:  true,   // programs and courses from approved providers (2026-11-03)
+  // The social side: feed, reposts, forums and Q&A, public groups, friendships,
+  // co-working, skill swaps, wins wall. Off until roughly 500 weekly active
+  // members (docs/workspace-builder-plan.md, PR 6 wires it; routes and data stay).
+  socialFeed:   false,
 };
 module.exports = { FLAGS, on: k => !!FLAGS[k] };

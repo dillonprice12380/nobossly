@@ -10,7 +10,7 @@
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 
 <div class="card" style="border-left:3px solid var(--accent-2)">
-  <p style="margin:0"><strong>👋 Founder-reviewed while we grow.</strong> NoBossly is new, so the queue is thin. Until there are enough members to keep it moving, the founder personally reviews every request posted here — usually within two days.</p>
+  <p style="margin:0"><strong>👋 Founder-reviewed while we grow.</strong> NoBossly is new, so the queue is thin. Until there are enough members to keep it moving, the founder personally reviews every request posted here, usually within two days.</p>
 </div>
 <% if (typeof claimed !== 'undefined' && claimed) { %>
   <p class="notice">👥 Three members have now reviewed your work.</p>
@@ -57,7 +57,7 @@
     <% trophyClaims.forEach(function (c) { %>
       <div class="milestone-row">
         <div style="flex:1;min-width:12rem">
-          <strong><%= c.trophy.emoji || '🏆' %> <%= c.trophy.title %></strong> <span class="muted small">— <%= c.who %><% if (flags.ladder) { %> · <%= c.trophy.xp_reward %> XP<% } %></span>
+          <strong><%= c.trophy.emoji || '🏆' %> <%= c.trophy.title %></strong> <span class="muted small">· <%= c.who %><% if (flags.ladder) { %> · <%= c.trophy.xp_reward %> XP<% } %></span>
           <p class="small" style="margin:.3rem 0;white-space:pre-line"><%= c.note.replace(/\n\nProof: \S+$/, '') %></p>
           <a class="small" href="<%= c.proof_url %>" target="_blank" rel="noopener nofollow ugc">Open proof ↗</a>
         </div>
@@ -81,7 +81,7 @@
       <label class="small">What is it called? *<input name="title" maxlength="140" required placeholder="e.g. Route-Ready Bookkeeping"></label>
       <label class="small">What should they look at? *
         <textarea name="description" rows="5" maxlength="4000" required
-                  placeholder="What it is, who it is for, how it makes money — and the one thing you are unsure about."></textarea>
+                  placeholder="What it is, who it is for, how it makes money, and the one thing you are unsure about."></textarea>
       </label>
       <label class="small">Link (optional)<input name="url_or_content" type="url" maxlength="500" placeholder="https://"></label>
       <label class="small">What kind of review?

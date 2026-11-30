@@ -52,7 +52,7 @@ const TEMPLATES = {
     subject: 'Your NoBossly workspace is ready',
     html: shell(
       `Welcome, ${esc(name)}.`,
-      p('You have an account, and NoBossly is free &mdash; every path and every tool.')
+      p('You have an account, and NoBossly is free: every path and every tool.')
       + p('Your workspace is set up for the path you picked: the numbers, boards and tools for that kind of business, and a community of people building the same way.'),
       'Open my dashboard', SITE + '/dashboard')
   }),
@@ -61,7 +61,7 @@ const TEMPLATES = {
     subject: 'One choice left: pick your path',
     html: shell(
       `Pick up where you left off, ${esc(name)}.`,
-      p('Your account is ready. The only thing left is choosing your path &mdash; creator, freelancer, local service, online store and more. It takes a few seconds, and you can change it later.')
+      p('Your account is ready. The only thing left is choosing your path: creator, freelancer, local service, online store and more. It takes a few seconds, and you can change it later.')
       + p('Once it is picked, your workspace is set up with the numbers, boards and tools for that path.'),
       'Pick my path', SITE + '/choose-path')
   }),
@@ -107,7 +107,7 @@ const TEMPLATES = {
     subject: `${String(o.from || 'Someone').slice(0, 60)} shared "${String(o.title || 'a worksheet').slice(0, 80)}" with you`,
     html: shell(
       `${esc(o.from || 'Someone')} shared a ${esc(o.label || 'worksheet')} with you.`,
-      p(`<strong>${esc(o.title || 'A worksheet')}</strong> &mdash; you can read it online or download it as a PDF. No account needed.`)
+      p(`<strong>${esc(o.title || 'A worksheet')}</strong>: you can read it online or download it as a PDF. No account needed.`)
       + (o.note ? p(`&ldquo;${esc(o.note)}&rdquo;`) : '')
       + p('The link shows the latest version and works for 30 days.'),
       'Open it', o.link || SITE,

@@ -14,7 +14,7 @@ const BY_PATH = {
     'Pick one platform to focus on for the next 30 days',
     'List 10 post ideas my audience would actually save',
     'Publish my first post this week',
-    'Study 3 creators one step ahead of me — what do they post?',
+    'Study 3 creators one step ahead of me: what do they post?',
     'Set up a simple link-in-bio page'
   ],
   freelancer: [
@@ -34,7 +34,7 @@ const BY_PATH = {
   local_service: [
     'Check what licenses or permits my trade needs locally',
     'Set up a Google Business Profile',
-    'Ask 5 neighbours or friends who they call for this job',
+    'Ask 5 neighbors or friends who they call for this job',
     'Write a simple price list for my 3 most common jobs',
     'Get a separate phone number or email for jobs'
   ],
@@ -48,7 +48,7 @@ const BY_PATH = {
   online_store: [
     'Choose one product to start with',
     'Work out the true cost per unit, shipping included',
-    'Look at 3 competing stores — price, photos, reviews',
+    'Look at 3 competing stores: price, photos, reviews',
     'Take proper photos of the first product',
     'Write a product page that answers the top 3 questions'
   ],
@@ -57,7 +57,7 @@ const BY_PATH = {
     'Make one by hand and show it to 5 people',
     'Ask 3 manufacturers for a quote',
     'Work out the price that leaves a healthy margin',
-    'Find out what safety or labelling rules apply'
+    'Find out what safety or labeling rules apply'
   ],
   software: [
     'Write the one problem the product solves',

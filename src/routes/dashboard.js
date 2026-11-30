@@ -13,6 +13,7 @@ const starter = require('../starter_tasks');
 const dashData = require('../dashboard_data');
 const dashLayout = require('../dashboard_layout');
 const { FLAGS } = require('../features');
+const goal = require('../goal');
 
 router.get('/', async (req, res, next) => {
   try {
@@ -99,13 +100,14 @@ router.get('/', async (req, res, next) => {
     const feed = await activity.feedFor(req.sb, req.user.id, { limit: 5 });
     const checklist = await firstWeek(req.sb, req.user, p).catch(() => null);
     // The path's own dashboard: stage, number, boards, checklists.
-    const pathPanel = await dashboards.panelFor(req.sb, req.user.id, p).catch(e => { console.error('[path panel]', e.message || e); return null; });
+    const pathPanel = await dashboards.panelFor(req.sb, req.owner || req.user.id, p).catch(e => { console.error('[path panel]', e.message || e); return null; });
     // The latest headlines for the member's path (src/news.js).
     const pathNews = await news.forMember(req.sb, p, { limit: 4 }).then(r => r.items, () => []);
     // The cards across the top: this month's money and the week ahead.
     const layout = dashLayout.resolve(p.dashboard_layout, FLAGS);
     const shows = k => layout.top.includes(k);
-    const [money, upcoming] = await Promise.all([
+    const [goal, money, upcoming] = await Promise.all([
+      shows('goal') ? dashData.goalGlance(req).catch(e => { console.error('[dash goal]', e.message || e); return null; }) : null,
       shows('money') ? dashData.moneyGlance(req).catch(e => { console.error('[dash money]', e.message || e); return null; }) : null,
       shows('upcoming') ? dashData.upcoming(req.sb, req.user.id, { pinned }).catch(e => { console.error('[dash upcoming]', e.message || e); return null; }) : null
     ]);
@@ -116,7 +118,7 @@ router.get('/', async (req, res, next) => {
       // The path's featured workspace tools (src/path_dashboards).
       needsSetup: dashboards.needsSetup(p), pathTools: dashboards.featuredFor(p.path), pathPanel,
       pathNews, newsAgo: news.ago,
-      layout, money, upcoming, whenLabel: d => dashData.whenLabel(d),
+      layout, goal, money, upcoming, whenLabel: d => dashData.whenLabel(d),
       levelInfo: { current: cur, next }, ladder, yourPath, pinned, analytics,
       needsPath, checklist,
       // Suggested first tasks for a new sprint, matched to the member's path.
@@ -144,6 +146,21 @@ router.get('/customize', (req, res) => {
     title: 'Customize your dashboard', layout, cols, ready: layoutReady(p),
     msg: req.query.msg || null
   });
+});
+
+// The workspace's revenue goal ($1,000,000 unless the member changes it).
+router.post('/goal', async (req, res, next) => {
+  try {
+    const back = m => res.redirect('/dashboard?msg=' + encodeURIComponent(m));
+    if (!req.workspace) return back('Goals open shortly. Your workspace is being set up.');
+    const reset = !!(req.body && req.body.reset);
+    const amount = reset ? goal.DEFAULT_GOAL : goal.parseGoal(req.body && req.body.goal);
+    if (amount === null) return back('Enter the goal as a dollar amount, like 250,000 or 1.5m.');
+    const { error } = await req.sb.from('workspaces').update({ revenue_goal: amount })
+      .eq('id', req.workspace.id).eq('owner_id', req.user.id);
+    if (error) throw new Error('workspaces.revenue_goal: ' + error.message);
+    back('Your goal is now $' + Math.round(amount).toLocaleString('en-US') + ' in total revenue.');
+  } catch (e) { next(e); }
 });
 
 router.post('/layout', async (req, res, next) => {

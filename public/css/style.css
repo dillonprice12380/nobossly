@@ -738,6 +738,9 @@ body.theme-light .nav-links > .notif-menu > summary.bell:hover .nav-ico { stroke
 .dash-top > .dash-sec > .card { flex: 1; }
 .dash-sec > .card, .dash-sec > section.card { margin-bottom: 1.2rem; }
 .dash-main, .dash-side { min-width: 0; }
+.dash-top > .dash-sec-goal { grid-column: 1 / -1; }
+.goal-bar { height: .7rem; border-radius: 999px; background: var(--border); overflow: hidden; }
+.goal-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
 .dash-money-row { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; }
 .dash-money-row > div { display: flex; flex-direction: column; }
 .dash-money-num { font-size: 1.55rem; font-weight: 700; line-height: 1.2; }

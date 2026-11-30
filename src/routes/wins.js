@@ -39,7 +39,7 @@ router.get('/', async (req, res, next) => {
       title: 'Member wins', wins: wins || [], mine, pending, cats: CATS, cat,
       isAdmin: !!(req.profile && req.profile.is_admin), msg: req.query.msg || null,
       bodyTheme: req.user ? undefined : 'theme-dark',
-      metaDescription: 'Real wins from real NoBossly members — first dollars, first customers, launches, and resignation letters. Modest, honest, and growing.'
+      metaDescription: 'Real wins from real NoBossly members: first dollars, first customers, launches, and resignation letters. Modest, honest, and growing.'
     });
   } catch (e) { next(e); }
 });

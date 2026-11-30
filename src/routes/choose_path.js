@@ -3,6 +3,7 @@ const paths = require('../paths');
 const dashboards = require('../path_dashboards');
 const pi = require('../personal_info_filter');
 const pages = require('../path_pages');
+const workspaces = require('../workspaces');
 
 // Onboarding, now just this: pick a path, land in the product. Replaces the
 // old AI-driven questionnaire + Compass. Also reachable any time to switch
@@ -25,12 +26,18 @@ router.post('/', async (req, res, next) => {
   try {
     const chosen = String(req.body.path || '').trim();
     if (!paths.isPath(chosen)) {
-      return res.redirect('/choose-path?msg=' + encodeURIComponent('Pick the one that fits best — you can change it later.'));
+      return res.redirect('/choose-path?msg=' + encodeURIComponent('Pick the one that fits best. You can change it later.'));
     }
     // A new path's subpath and answers would be the old path's otherwise; the
     // old ones are put aside and come back on switching back (src/path_pages).
-    await req.sb.from('profiles').update(Object.assign({ path: chosen, onboarding_completed: true },
-      pages.switchPatch(req.profile, chosen))).eq('id', req.user.id);
+    const patch = Object.assign({ path: chosen, onboarding_completed: true }, pages.switchPatch(req.profile, chosen));
+    await req.sb.from('profiles').update(patch).eq('id', req.user.id);
+    // The member's workspace follows the path for now (src/workspaces.js).
+    await workspaces.followPath(req.sb, req.user.id, {
+      path: chosen,
+      subpath: 'subpath' in patch ? patch.subpath : (req.profile && req.profile.subpath) || null,
+      answers: patch.path_answers   // undefined keeps the workspace's answers
+    });
     res.redirect('/choose-path/setup');
   } catch (e) { next(e); }
 });
@@ -86,6 +93,7 @@ router.post('/setup', async (req, res, next) => {
     const patch = { subpath };
     if (hasAnswersColumn(req.profile)) patch.path_answers = answers;
     await req.sb.from('profiles').update(patch).eq('id', req.user.id);
+    await workspaces.followPath(req.sb, req.user.id, { path: slug, subpath, answers: patch.path_answers });
     res.redirect('/dashboard?msg=' + encodeURIComponent('Your dashboard is set up for your path. You can change these answers any time.'));
   } catch (e) { next(e); }
 });

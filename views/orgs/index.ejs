@@ -1,7 +1,7 @@
 <%- include('../partials/head') %>
 <div class="page-head"><div><h1>Programs</h1><p class="muted">Accelerators and programs running private cohorts on NoBossly.</p></div></div>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
-<% if (notReady) { %><div class="card"><p class="muted" style="margin:0">Programs are being set up — this opens shortly.</p></div><% } %>
+<% if (notReady) { %><div class="card"><p class="muted" style="margin:0">Programs are being set up. This opens shortly.</p></div><% } %>
 <% if (!notReady && !orgs.length) { %><div class="card"><p class="muted" style="margin:0">You are not on a program's team. Running an accelerator or program? See <a href="/help">Help</a> to get set up.</p></div><% } %>
 <div class="grid"><% orgs.forEach(function (o) { %>
   <a class="card" style="display:block;color:inherit;text-decoration:none" href="/orgs/<%= o.slug %>"><strong><%= o.name %></strong><p class="muted small" style="margin:.2rem 0 0"><%= KINDS[o.kind] || o.kind %></p></a>

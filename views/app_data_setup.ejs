@@ -24,7 +24,7 @@
             <div class="tr-grid">
               <label><span>Table</span>
                 <select name="t_table" class="tr-table">
-                  <option value="">— remove this row —</option>
+                  <option value="">(remove this row)</option>
                   <% tables.forEach(function (x) { %><option value="<%= x.key %>" <%= t && t.key === x.key ? 'selected' : '' %>><%= x.key %></option><% }) %>
                 </select></label>
               <label><span>Name it</span><input name="t_label" maxlength="40" value="<%= tr.label || '' %>" placeholder="e.g. Employers"></label>

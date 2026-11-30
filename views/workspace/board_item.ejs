@@ -23,7 +23,7 @@
   <% def.fields.forEach(function (f) { var v = d[f.key] === undefined || d[f.key] === null ? '' : d[f.key]; %>
     <label><%= f.label %>
       <% if (f.type === 'longtext') { %><textarea name="<%= f.key %>" rows="4" maxlength="4000" placeholder="<%= f.placeholder %>"><%= v %></textarea>
-      <% } else if (f.type === 'select') { %><select name="<%= f.key %>"><option value="">—</option><% f.options.forEach(function (o) { %><option <%= o === v ? 'selected' : '' %>><%= o %></option><% }) %></select>
+      <% } else if (f.type === 'select') { %><select name="<%= f.key %>"><option value="">-</option><% f.options.forEach(function (o) { %><option <%= o === v ? 'selected' : '' %>><%= o %></option><% }) %></select>
       <% } else if (f.type === 'date') { %><input type="date" name="<%= f.key %>" value="<%= v %>">
       <% } else if (f.type === 'url') { %><input inputmode="url" name="<%= f.key %>" maxlength="500" value="<%= v %>" placeholder="<%= f.placeholder || 'https://' %>"><% if (/^https?:\/\//i.test(v)) { %> <a class="small" href="<%= v %>" target="_blank" rel="noopener nofollow">Open ↗</a><% } %>
       <% } else if (f.type === 'number' || f.type === 'money') { %><input name="<%= f.key %>" inputmode="decimal" value="<%= v %>" placeholder="<%= f.placeholder %>">

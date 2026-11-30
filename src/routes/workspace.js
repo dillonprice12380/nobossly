@@ -15,6 +15,10 @@ const hub = require('../workspace_hub');
 const paths = require('../paths');
 const { quiet } = require('../db');
 const mailer = require('../mailer');
+const { inWorkspace } = require('../workspaces');
+// The workspace whose rows this page shows (src/workspaces.attach), or the
+// member alone where it is not attached.
+const ownerOf = req => req.owner || req.user.id;
 
 const enc = encodeURIComponent;
 const missing = err => !!err && (err.code === '42P01' || err.code === 'PGRST205' || /does not exist|Could not find the table/i.test(err.message || ''));
@@ -39,11 +43,11 @@ router.get('/', async (req, res, next) => {
   try {
     const slug = req.profile.path;
     const { data: docs, error } = await req.sb.from('workspace_docs')
-      .select('id, kind, title, updated_at').eq('user_id', req.user.id).order('updated_at', { ascending: false }).limit(200);
+      .select('id, kind, title, updated_at').eq('user_id', req.user.id).match(inWorkspace(req)).order('updated_at', { ascending: false }).limit(200);
     const tiles = tilesFor(req.profile);
     const [live, recent] = await Promise.all([
-      hub.liveOf(req.sb, req.user.id, tiles, docs || []).catch(e => { console.error('[workspace tiles]', e.message || e); return {}; }),
-      hub.recent(req.sb, req.user.id, docs || []).catch(() => [])
+      hub.liveOf(req.sb, ownerOf(req), tiles, docs || []).catch(e => { console.error('[workspace tiles]', e.message || e); return {}; }),
+      hub.recent(req.sb, ownerOf(req), docs || []).catch(() => [])
     ]);
     res.render('workspace/index', {
       title: 'Workspace', hub: hub.arrange(tiles, req.profile.workspace_layout), live, recent,
@@ -56,7 +60,7 @@ router.get('/', async (req, res, next) => {
 // One search box across docs, board cards and tasks.
 router.get('/search', async (req, res, next) => {
   try {
-    const found = await hub.search(req.sb, req.user.id, req.query.q);
+    const found = await hub.search(req.sb, ownerOf(req), req.query.q);
     res.render('workspace/search', { title: found.q ? 'Search: ' + found.q : 'Search your workspace', found });
   } catch (e) { next(e); }
 });
@@ -93,7 +97,7 @@ router.get('/docs/:kind', async (req, res, next) => {
     const def = defOf(req.params.kind);
     if (!def) return res.status(404).render('error', { title: 'Not found', message: 'That tool does not exist.' });
     const { data, error } = await req.sb.from('workspace_docs').select('id, title, data, updated_at')
-      .eq('user_id', req.user.id).eq('kind', req.params.kind).order('updated_at', { ascending: false });
+      .eq('user_id', req.user.id).match(inWorkspace(req)).eq('kind', req.params.kind).order('updated_at', { ascending: false });
     if (missing(error)) return res.render('workspace/doc_list', { title: def.label, def, kind: req.params.kind, docs: [], notReady: true, progress, msg: null });
     res.render('workspace/doc_list', { title: def.label, def, kind: req.params.kind, docs: data || [], notReady: false, progress, ideaScore, textOf: richtext.textOf, msg: req.query.msg || null });
   } catch (e) { next(e); }
@@ -105,8 +109,8 @@ router.post('/docs/:kind', async (req, res, next) => {
     if (!def) return res.redirect('/workspace');
     const title = String(req.body.title || '').trim().slice(0, 120) || def.newTitle || ('My ' + def.label.toLowerCase());
     const { data: doc, error } = await req.sb.from('workspace_docs')
-      .insert({ user_id: req.user.id, kind: req.params.kind, title, data: {} }).select('id').maybeSingle();
-    if (error || !doc) return res.redirect('/workspace/docs/' + req.params.kind + '?err=' + enc(missing(error) ? 'The workspace is being set up — try again shortly.' : 'Could not create that. Please try again.'));
+      .insert({ ...inWorkspace(req), user_id: req.user.id, kind: req.params.kind, title, data: {} }).select('id').maybeSingle();
+    if (error || !doc) return res.redirect('/workspace/docs/' + req.params.kind + '?err=' + enc(missing(error) ? 'The workspace is being set up. Try again shortly.' : 'Could not create that. Please try again.'));
     res.redirect('/workspace/docs/' + req.params.kind + '/' + doc.id);
   } catch (e) { next(e); }
 });
@@ -119,7 +123,7 @@ router.get('/docs/:kind/:id', async (req, res, next) => {
       .eq('id', req.params.id).eq('user_id', req.user.id).eq('kind', req.params.kind).maybeSingle();
     if (!doc) return res.status(404).render('error', { title: 'Not found', message: 'That document is gone.' });
     res.render('workspace/doc', {
-      title: (doc.title || def.label) + ' — ' + def.label, def, kind: req.params.kind, doc, data: doc.data || {},
+      title: (doc.title || def.label) + ' | ' + def.label, def, kind: req.params.kind, doc, data: doc.data || {},
       progress: progress(def, doc.data || {}), score: req.params.kind === 'idea_refiner' ? ideaScore(doc.data || {}) : null,
       pitch: req.params.kind === 'elevator_pitch' ? pitchStats((doc.data || {}).pitch) : null,
       matrix: def.layout === 'matrix' ? matrix.results(doc.data || {}) : null,
@@ -170,7 +174,7 @@ router.get('/docs/:kind/:id/view', async (req, res, next) => {
     const { data: doc } = await ownDoc(req.sb, req);
     if (!doc) return res.status(404).render('error', { title: 'Not found', message: 'That document is gone.' });
     res.render('workspace/view', {
-      title: (doc.title || def.label) + ' — ' + def.label, def, kind: req.params.kind, doc, data: doc.data || {},
+      title: (doc.title || def.label) + ' | ' + def.label, def, kind: req.params.kind, doc, data: doc.data || {},
       mode: 'owner', ownerName: nameOf(req.profile), canShare: await canShare(req.sb), autoPdf: req.query.pdf === '1'
     });
   } catch (e) { next(e); }
@@ -202,7 +206,7 @@ router.get('/docs/:kind/:id/share', async (req, res, next) => {
       .map(x => Object.assign({}, x, { who: x.recipient_id ? byId[x.recipient_id] || null : null }));
     const sharedWith = new Set(shares.map(x => x.recipient_id).filter(Boolean));
     res.render('workspace/share', {
-      title: 'Share — ' + (doc.title || def.label), def, kind: req.params.kind, doc, notReady,
+      title: 'Share: ' + (doc.title || def.label), def, kind: req.params.kind, doc, notReady,
       allowed: !notReady && await canShare(req.sb), candidates: candidates.filter(c => !sharedWith.has(c.user_id)),
       shares, nameOf, link: req.query.link || null, msg: req.query.msg || null
     });
@@ -216,7 +220,7 @@ router.post('/docs/:kind/:id/share/member', async (req, res, next) => {
   try {
     const to = shareBase(req);
     const { data, error } = await req.sb.rpc('doc_share_member', { p_doc: req.params.id, p_recipient: String(req.body.recipient || ''), p_note: note(req.body) });
-    if (noFn(error)) return res.redirect(to + '?err=' + enc('Sharing is being set up — try again shortly.'));
+    if (noFn(error)) return res.redirect(to + '?err=' + enc('Sharing is being set up. Try again shortly.'));
     if (error || !data) return res.redirect(to + '?err=' + enc('Could not share with that person. You can share with members of your own cohorts.'));
     res.redirect(to + '?msg=' + enc('Shared. They have been notified and will find it under "Shared with you".'));
   } catch (e) { next(e); }
@@ -229,7 +233,7 @@ router.post('/docs/:kind/:id/share/email', async (req, res, next) => {
     const email = String(req.body.email || '').trim().toLowerCase();
     if (!def || !EMAIL.test(email) || email.length > 254) return res.redirect(to + '?err=' + enc('Enter a valid email address.'));
     const { data: token, error } = await req.sb.rpc('doc_share_email', { p_doc: req.params.id, p_email: email, p_note: note(req.body) });
-    if (noFn(error)) return res.redirect(to + '?err=' + enc('Sharing is being set up — try again shortly.'));
+    if (noFn(error)) return res.redirect(to + '?err=' + enc('Sharing is being set up. Try again shortly.'));
     if (error || !token) return res.redirect(to + '?err=' + enc('Could not share by email. Sharing is for members of a cohort, up to 20 emails a day.'));
     const { data: doc } = await req.sb.from('workspace_docs').select('title').eq('id', req.params.id).maybeSingle();
     const link = mailer.SITE + '/shared/' + token;
@@ -269,7 +273,7 @@ router.get('/shared/:sid', async (req, res, next) => {
     const def = d && defOf(d.kind);
     if (error || !def) return gone();
     res.render('workspace/view', {
-      title: (d.title || def.label) + ' — shared with you', def, kind: d.kind,
+      title: (d.title || def.label) + ' (shared with you)', def, kind: d.kind,
       doc: { id: d.share_id, title: d.title, updated_at: d.updated_at }, data: d.data || {},
       mode: 'member', ownerName: d.owner, note: d.note || null, canShare: false
     });
@@ -282,7 +286,7 @@ router.post('/docs/:kind/:id/duplicate', async (req, res, next) => {
       .eq('id', req.params.id).eq('user_id', req.user.id).maybeSingle();
     if (!doc) return res.redirect('/workspace/docs/' + req.params.kind);
     const { data: copy } = await req.sb.from('workspace_docs')
-      .insert({ user_id: req.user.id, kind: doc.kind, title: (doc.title + ' (copy)').slice(0, 120), data: doc.data }).select('id').maybeSingle();
+      .insert({ ...inWorkspace(req), user_id: req.user.id, kind: doc.kind, title: (doc.title + ' (copy)').slice(0, 120), data: doc.data }).select('id').maybeSingle();
     res.redirect('/workspace/docs/' + doc.kind + (copy ? '/' + copy.id : ''));
   } catch (e) { next(e); }
 });
@@ -300,7 +304,7 @@ router.post('/docs/:kind/:id/delete', async (req, res, next) => {
 router.get('/goals', async (req, res, next) => {
   try {
     const { data, error } = await req.sb.from('workspace_docs').select('id, title, data, updated_at')
-      .eq('user_id', req.user.id).eq('kind', 'goal').order('updated_at', { ascending: false });
+      .eq('user_id', req.user.id).match(inWorkspace(req)).eq('kind', 'goal').order('updated_at', { ascending: false });
     const goals = (data || []).map(g => Object.assign({ id: g.id, title: g.title }, g.data || {}));
     const order = { active: 0, done: 1, dropped: 2 };
     goals.sort((a, b) => (order[a.status || 'active'] - order[b.status || 'active']) || String(a.target || '9999').localeCompare(String(b.target || '9999')));
@@ -323,7 +327,7 @@ router.post('/goals', async (req, res, next) => {
   try {
     const title = String(req.body.title || '').trim().slice(0, 120);
     if (!title) return res.redirect('/workspace/goals?err=' + enc('Name the goal first.'));
-    const { error } = await req.sb.from('workspace_docs').insert({ user_id: req.user.id, kind: 'goal', title, data: goalData(req.body) });
+    const { error } = await req.sb.from('workspace_docs').insert({ ...inWorkspace(req), user_id: req.user.id, kind: 'goal', title, data: goalData(req.body) });
     res.redirect('/workspace/goals' + (error ? '?err=' + enc('Could not save that goal. Please try again.') : ''));
   } catch (e) { next(e); }
 });

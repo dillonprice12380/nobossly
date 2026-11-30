@@ -4,7 +4,7 @@
   <p class="muted">For accelerators, incubators, nonprofits, universities and independent teachers. We review every application by hand.</p></div></div>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 <% if (typeof err !== 'undefined' && err) { %><p class="error"><%= err %></p><% } %>
-<% if (notReady) { %><div class="card"><p class="muted" style="margin:0">Provider applications open shortly — this part is being set up.</p></div><% } %>
+<% if (notReady) { %><div class="card"><p class="muted" style="margin:0">Provider applications open shortly. This part is being set up.</p></div><% } %>
 <% var provOrgs = orgs.filter(function (o) { return o.provider; }); var pending = apps.find(function (a) { return a.status === 'pending'; }); %>
 
 <% if (provOrgs.length) { %>
@@ -31,7 +31,7 @@
       <% Object.keys(mk.ORG_KINDS).forEach(function (k) { %><option value="<%= k %>"<%= form.kind === k ? ' selected' : '' %>><%= mk.ORG_KINDS[k] %></option><% }) %>
     </select></label>
   <fieldset class="pv-offers"><legend>What will you list?</legend>
-    <% Object.keys(mk.KINDS).forEach(function (k) { %><label class="pv-check"><input type="checkbox" name="offers" value="<%= k %>"<%= (form.offers || []).includes(k) ? ' checked' : '' %>> <strong><%= mk.KINDS[k] %>s</strong> <span class="muted small">— <%= mk.KIND_BLURB[k] %></span></label><% }) %>
+    <% Object.keys(mk.KINDS).forEach(function (k) { %><label class="pv-check"><input type="checkbox" name="offers" value="<%= k %>"<%= (form.offers || []).includes(k) ? ' checked' : '' %>> <strong><%= mk.KINDS[k] %>s</strong> <span class="muted small">· <%= mk.KIND_BLURB[k] %></span></label><% }) %>
   </fieldset>
   <label>Website <span class="muted small">(optional)</span><input type="url" name="website_url" maxlength="300" placeholder="https://" value="<%= form.website_url || '' %>"></label>
   <label>Contact email <span class="muted small">(optional; shown to our team only)</span><input type="email" name="contact_email" maxlength="254" value="<%= form.contact_email || '' %>"></label>

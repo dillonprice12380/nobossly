@@ -12,11 +12,11 @@ router.get('/', async (req, res, next) => {
     res.render('account', {
       title: 'Account settings',
       p: req.profile, plan: planOf(req.profile), tierName,
-      msg: req.query.m || (req.query.sub === 'success' ? 'Subscription activated — welcome aboard! 🎉'
+      msg: req.query.m || (req.query.sub === 'success' ? 'Subscription activated. Welcome aboard! 🎉'
         : req.query.sub === 'canceled' ? 'Your subscription will end at the close of the current billing period.'
         : req.query.sub === 'switched' ? 'You are now on Annual. The unused part of this month was credited against the annual price.'
         : req.query.sub === 'switchpending' ? 'Plan change sent to PayPal. Your account moves to Annual when PayPal applies it.'
-        : req.query.sub === 'pending' ? 'Payment is still processing — your plan will activate shortly.' : null),
+        : req.query.sub === 'pending' ? 'Payment is still processing. Your plan will activate shortly.' : null),
       err: req.query.e || null
     });
   } catch (e) { next(e); }
@@ -74,7 +74,7 @@ router.post('/delete', async (req, res, next) => {
 router.post('/cancel-deletion', async (req, res, next) => {
   try {
     await req.sb.from('profiles').update({ delete_requested_at: null, account_status: 'active' }).eq('id', req.user.id);
-    res.redirect('/account?m=' + encodeURIComponent('Deletion canceled — welcome back!'));
+    res.redirect('/account?m=' + encodeURIComponent('Deletion canceled. Welcome back!'));
   } catch (e) { next(e); }
 });
 

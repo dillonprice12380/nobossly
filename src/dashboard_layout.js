@@ -7,6 +7,7 @@
 // ahead across the top, the work on the left, quick glances on the right.
 
 const SECTIONS = [
+  { key: 'goal',       label: '🎯 Your revenue goal', col: 'top' },
   { key: 'money',      label: '💰 Money this month', col: 'top' },
   { key: 'upcoming',   label: '📅 Coming up this week', col: 'top' },
   { key: 'challenges', label: '🏁 Your challenges', col: 'main' },

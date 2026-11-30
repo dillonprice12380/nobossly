@@ -143,7 +143,7 @@ async function planProblem(tier, offer) {
   if (!terms || terms.status !== 'ACTIVE' || terms.cents !== offer.cents || terms.currency !== 'USD' ||
       terms.unit !== want || terms.count !== 1 || terms.totalCycles) {
     console.error('[paypal] plan ' + tier.paypal_plan_id + ' does not match tier ' + tier.key +
-      ' (' + JSON.stringify(terms) + ' vs ' + offer.cents + ' cents per ' + want + ') — not selling it');
+      ' (' + JSON.stringify(terms) + ' vs ' + offer.cents + ' cents per ' + want + '): not selling it');
     return 'mismatch';
   }
   return null;
@@ -262,7 +262,7 @@ const FREE_FEATURES = [
   'Peer review, the Wins wall, groups and collaborations',
   'The community forum and 100+ practical guides'
 ];
-const PAID_FEATURES = premium.TOOLS.map(t => t.emoji + ' ' + t.name + ' — ' + t.blurb);
+const PAID_FEATURES = premium.TOOLS.map(t => t.emoji + ' ' + t.name + ': ' + t.blurb);
 
 // Public pricing page
 router.get('/pricing', async (req, res, next) => {
@@ -280,7 +280,7 @@ router.get('/pricing', async (req, res, next) => {
     }
     res.render('pricing', {
       title: 'Premium',
-      metaDescription: 'NoBossly is free. Premium adds four tools for the practical side of building a business — tax set-aside, pricing calculator, proof page and interview tracker — for $5 a month.',
+      metaDescription: 'NoBossly is free. Premium adds four tools for the practical side of building a business (tax set-aside, pricing calculator, proof page and interview tracker) for $5 a month.',
       // Each tier carries what it costs TODAY and what it normally costs. Both
       // the page and the checkout below read that from src/pricing.js, because
       // a page advertising one number while checkout charges another is the
@@ -320,7 +320,7 @@ router.post('/billing/checkout/:key', requireAuth, async (req, res, next) => {
     const blocked = purchaseBlock(req.profile, req.params.key, 'stripe');
     if (blocked) return res.redirect(blockedRedirect(req.profile, req.params.key, blocked));
     if (!STRIPE_KEY()) {
-      return res.redirect('/pricing?msg=' + encodeURIComponent('Payments are being set up — please try again shortly.'));
+      return res.redirect('/pricing?msg=' + encodeURIComponent('Payments are being set up. Please try again shortly.'));
     }
     const sb = anonClient();
     const { data: tier } = await sb.from('pricing_tiers').select('*').eq('key', req.params.key).eq('is_active', true).maybeSingle();
@@ -387,7 +387,7 @@ router.post('/billing/checkout/:key', requireAuth, async (req, res, next) => {
         return res.redirect('/pricing?msg=' + encodeURIComponent('Could not start checkout: ' + err.message));
       }
       console.error('[billing] Stripe rejected price ' + offer.stripePriceId + ' for tier ' +
-        tier.key + ' (' + (offer.isPromo ? 'promo' : 'list') + ') — retrying inline: ' + err.message);
+        tier.key + ' (' + (offer.isPromo ? 'promo' : 'list') + '): retrying inline: ' + err.message);
       useInlineLineItem();
       try {
         session = await stripe('POST', 'checkout/sessions', params);
@@ -435,7 +435,7 @@ router.post('/billing/paypal/checkout/:key', requireAuth, async (req, res, next)
     const blocked = purchaseBlock(req.profile, key, 'paypal');
     if (blocked) return res.redirect(blockedRedirect(req.profile, key, blocked));
     const unavailable = msg => res.redirect('/pricing?msg=' + encodeURIComponent(msg));
-    if (!paypal.isEnabled()) return unavailable('PayPal is not available right now — please pay by card instead.');
+    if (!paypal.isEnabled()) return unavailable('PayPal is not available right now. Please pay by card instead.');
 
     const { data: tierRow } = await anonClient().from('pricing_tiers').select('*').eq('key', key).eq('is_active', true).maybeSingle();
     const tier = withPlan(tierRow);
@@ -458,12 +458,12 @@ router.post('/billing/paypal/checkout/:key', requireAuth, async (req, res, next)
             cancelUrl: SITE() + '/pricing'
           });
         })();
-    if (!approval) return unavailable('Could not start PayPal checkout — please try again, or pay by card.');
+    if (!approval) return unavailable('Could not start PayPal checkout. Please try again, or pay by card.');
     return res.redirect(303, approval.approveUrl);
   } catch (e) {
     if (e instanceof paypal.Transient) {
       console.error('[paypal] checkout:', e.message);
-      return res.redirect('/pricing?msg=' + encodeURIComponent('PayPal is not responding — please try again, or pay by card.'));
+      return res.redirect('/pricing?msg=' + encodeURIComponent('PayPal is not responding. Please try again, or pay by card.'));
     }
     next(e);
   }
@@ -481,7 +481,7 @@ router.get('/billing/paypal/return', requireAuth, async (req, res, next) => {
     else return res.redirect('/account');
     if (r.state === 'activated') return res.redirect('/tools?welcome=1');
     if (r.state === 'pending') return res.redirect('/account?sub=pending');
-    if (r.state === 'declined') return res.redirect('/pricing?msg=' + encodeURIComponent('PayPal declined that payment — try another way to pay.'));
+    if (r.state === 'declined') return res.redirect('/pricing?msg=' + encodeURIComponent('PayPal declined that payment. Try another way to pay.'));
     return res.redirect('/pricing?msg=' + encodeURIComponent('We could not confirm that PayPal payment. If you were charged, write to us and we will sort it out.'));
   } catch (e) {
     if (e instanceof paypal.Transient) {
@@ -512,22 +512,22 @@ async function changePlan(profile, userId, key) {
   const offer = pricing.offerFor(tier);
 
   if (isPaypalSubId(subId)) {
-    if (!paypal.isEnabled() || await planProblem(tier, offer)) return back('Switching plans with PayPal is not available right now — please try again later.');
+    if (!paypal.isEnabled() || await planProblem(tier, offer)) return back('Switching plans with PayPal is not available right now. Please try again later.');
     const rev = await paypal.reviseSubscription({
       id: subId, planId: tier.paypal_plan_id,
       returnUrl: SITE() + '/billing/paypal/switched', cancelUrl: SITE() + '/pricing'
     });
-    if (!rev) return back('Could not start the plan change with PayPal — please try again.');
+    if (!rev) return back('Could not start the plan change with PayPal. Please try again.');
     return { to: rev.approveUrl || '/billing/paypal/switched', status: 303 };
   }
 
-  if (!STRIPE_KEY()) return back('Payments are being set up — please try again shortly.');
+  if (!STRIPE_KEY()) return back('Payments are being set up. Please try again shortly.');
   const sub = await stripe('GET', 'subscriptions/' + encodeURIComponent(subId));
   if (sub.status !== 'active' || sub.cancel_at_period_end) {
     return back('Your subscription is not active, so it cannot be switched. Let it end, then choose Annual.');
   }
   const item = sub.items && sub.items.data && sub.items.data[0];
-  if (!item) return back('Could not read your subscription — please try again.');
+  if (!item) return back('Could not read your subscription. Please try again.');
   if (item.price && item.price.recurring && item.price.recurring.interval === 'year') {
     await applySub(userId, { tier: 'year', status: 'active', subId: sub.id, periodEnd: periodEnd(sub) });
     return { to: '/account' };
@@ -567,7 +567,7 @@ router.post('/billing/change/:key', requireAuth, async (req, res, next) => {
   } catch (e) {
     if (e instanceof paypal.Transient) {
       console.error('[paypal] plan change:', e.message);
-      return res.redirect('/pricing?msg=' + encodeURIComponent('PayPal is not responding — please try again.'));
+      return res.redirect('/pricing?msg=' + encodeURIComponent('PayPal is not responding. Please try again.'));
     }
     next(e);
   }
@@ -594,8 +594,8 @@ router.post('/billing/cancel', requireAuth, async (req, res, next) => {
     const subId = req.profile.stripe_subscription_id;
     if (isPaypalSubId(subId)) {
       // PayPal keeps the member's paid period; ours does too (status canceled).
-      const stopped = paypal.isEnabled() && await paypal.cancelSubscription(subId, 'Cancelled by the member');
-      if (!stopped) return res.redirect('/account?e=' + encodeURIComponent('Could not cancel with PayPal just now — please try again, or cancel it in your PayPal account under Automatic payments.'));
+      const stopped = paypal.isEnabled() && await paypal.cancelSubscription(subId, 'Canceled by the member');
+      if (!stopped) return res.redirect('/account?e=' + encodeURIComponent('Could not cancel with PayPal just now. Please try again, or cancel it in your PayPal account under Automatic payments.'));
       await applySub(req.user.id, { status: 'canceled' });
     } else if (subId && STRIPE_KEY()) {
       let sub;
@@ -613,7 +613,7 @@ router.post('/billing/cancel', requireAuth, async (req, res, next) => {
           return res.redirect('/account?sub=canceled');
         }
         console.error('[billing] cancel', e.message);
-        return res.redirect('/account?e=' + encodeURIComponent('Could not cancel with Stripe just now — please try again, or use Update card & invoices to cancel there.'));
+        return res.redirect('/account?e=' + encodeURIComponent('Could not cancel with Stripe just now. Please try again, or use Update card & invoices to cancel there.'));
       }
       await applySub(req.user.id, {
         status: 'canceled',
@@ -638,7 +638,7 @@ router.post('/billing/portal', requireAuth, async (req, res) => {
     return res.redirect(303, portal.url);
   } catch (e) {
     console.error('[billing] portal', e.message);
-    res.redirect('/account?e=' + encodeURIComponent('Billing management is not available right now — you can still cancel below.'));
+    res.redirect('/account?e=' + encodeURIComponent('Billing management is not available right now. You can still cancel below.'));
   }
 });
 

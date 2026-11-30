@@ -22,7 +22,7 @@
   </div>
 </div>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
-<% if (org && ctx.isMember) { %><p class="muted small">Everything in this cohort — posts, members and work handed in — is visible only to its members and the program team.</p><% } %>
+<% if (org && ctx.isMember) { %><p class="muted small">Everything in this cohort (posts, members and work handed in) is visible only to its members and the program team.</p><% } %>
 
 <div class="two-col">
   <div>
@@ -140,7 +140,7 @@
             </fieldset>
           <% } %>
           <% if (!G.org_id) { %>
-            <label>Who can join<select name="visibility"><% Object.keys(VISIBILITY).forEach(function (k) { %><option value="<%= k %>" <%= vis === k ? 'selected' : '' %>><%= VISIBILITY[k].label %> — <%= VISIBILITY[k].help %></option><% }) %></select></label>
+            <label>Who can join<select name="visibility"><% Object.keys(VISIBILITY).forEach(function (k) { %><option value="<%= k %>" <%= vis === k ? 'selected' : '' %>><%= VISIBILITY[k].label %>: <%= VISIBILITY[k].help %></option><% }) %></select></label>
           <% } %>
           <button class="btn btn-primary btn-sm">Save</button>
         </form>

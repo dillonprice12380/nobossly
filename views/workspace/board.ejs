@@ -54,7 +54,7 @@
         <% def.fields.forEach(function (f) { %>
           <label><%= f.label %>
             <% if (f.type === 'longtext') { %><textarea name="<%= f.key %>" rows="2" maxlength="4000" placeholder="<%= f.placeholder %>"></textarea>
-            <% } else if (f.type === 'select') { %><select name="<%= f.key %>"><option value="">—</option><% f.options.forEach(function (o) { %><option><%= o %></option><% }) %></select>
+            <% } else if (f.type === 'select') { %><select name="<%= f.key %>"><option value="">-</option><% f.options.forEach(function (o) { %><option><%= o %></option><% }) %></select>
             <% } else if (f.type === 'date') { %><input type="date" name="<%= f.key %>">
             <% } else if (f.type === 'url') { %><input inputmode="url" name="<%= f.key %>" maxlength="500" placeholder="<%= f.placeholder || 'https://' %>">
             <% } else if (f.type === 'number' || f.type === 'money') { %><input name="<%= f.key %>" inputmode="decimal" placeholder="<%= f.placeholder %>">

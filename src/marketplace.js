@@ -15,7 +15,7 @@ const FORMATS = { online: 'Online', in_person: 'In person', hybrid: 'Hybrid' };
 const JOIN = { apply: 'Apply', enroll: 'Enroll' };
 const ORG_KINDS = { accelerator: 'Accelerator', incubator: 'Incubator', nonprofit: 'Nonprofit', university: 'University', educator: 'Teacher or educator', other: 'Other' };
 const STATUS = { draft: 'Draft', published: 'Published', closed: 'Closed' };
-const MEMBER_STATUS = { applied: 'Applied — waiting to hear', enrolled: 'Enrolled', declined: 'Not accepted', withdrawn: 'Withdrawn', removed: 'Removed' };
+const MEMBER_STATUS = { applied: 'Applied, waiting to hear', enrolled: 'Enrolled', declined: 'Not accepted', withdrawn: 'Withdrawn', removed: 'Removed' };
 const PATHS = paths.MARKETED.map(p => ({ slug: p.slug, label: p.label }));
 const PATH_LABEL = Object.fromEntries(PATHS.map(p => [p.slug, p.label]));
 

@@ -28,7 +28,7 @@
     <div class="progress"><div class="progress-bar" style="width:<%= p.pct %>%"></div></div>
     <% if (p.nextExpiry) { %>
       <p class="small <%= p.nextExpiry.overdue ? 'chip-danger' : '' %>" style="margin:.3rem 0 0">
-        <%= p.nextExpiry.overdue ? '⚠️ Overdue:' : 'Next renewal:' %> <%= p.nextExpiry.label %> — <%= p.nextExpiry.dueLabel %>
+        <%= p.nextExpiry.overdue ? '⚠️ Overdue:' : 'Next renewal:' %> <%= p.nextExpiry.label %> · <%= p.nextExpiry.dueLabel %>
       </p>
     <% } %>
   </div>
@@ -45,7 +45,7 @@
           <% if (it.link) { %> <a class="small" href="<%= it.link %>" <%= /^https?:/.test(it.link) ? 'target="_blank" rel="noopener"' : '' %>>Where to start ↗</a><% } %>
           <% if (it.help) { %><p class="muted small" style="margin:.2rem 0 0"><%= it.help %></p><% } %>
           <% if (it.due_on) { %>
-            <p class="small" style="margin:.25rem 0 0"><span class="chip <%= it.overdue ? 'chip-danger' : it.dueSoon ? 'chip-active' : '' %>">Renew by <%= it.dueLabel %><%= it.overdue ? ' — overdue' : it.dueSoon ? ' — soon' : '' %></span></p>
+            <p class="small" style="margin:.25rem 0 0"><span class="chip <%= it.overdue ? 'chip-danger' : it.dueSoon ? 'chip-active' : '' %>">Renew by <%= it.dueLabel %><%= it.overdue ? ' · overdue' : it.dueSoon ? ' · soon' : '' %></span></p>
           <% } %>
           <% if (it.note) { %><p class="muted small" style="margin:.25rem 0 0">📝 <%= it.note %></p><% } %>
           <details style="margin-top:.3rem">

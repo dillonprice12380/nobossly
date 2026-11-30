@@ -44,7 +44,7 @@
       <% def.sections.forEach(function (s) { %>
         <section class="wv-box" style="grid-area: <%= s.key %>">
           <h2><%= s.label %></h2>
-          <div class="wv-body"><% if (shown(s)) { %><%- richHtml(data[s.key]) %><% } else { %><p class="wv-empty">—</p><% } %></div>
+          <div class="wv-body"><% if (shown(s)) { %><%- richHtml(data[s.key]) %><% } else { %><p class="wv-empty">-</p><% } %></div>
         </section>
       <% }) %>
     </div>
@@ -71,7 +71,7 @@
   <footer class="wv-foot">Made with NoBossly · nobossly.com</footer>
 </article>
 
-<% if (mode === 'link') { %><p class="muted small center no-print">Planning a business of your own? <a href="/">NoBossly is free</a> — canvases, plans and a community building the same way.</p><% } %>
+<% if (mode === 'link') { %><p class="muted small center no-print">Planning a business of your own? <a href="/">NoBossly is free</a>: canvases, plans and a community building the same way.</p><% } %>
 
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>

@@ -15,7 +15,7 @@
         <% if (reviewed) { %><span class="muted small"><%= post.reviewed_at ? 'Last reviewed' : 'Last updated' %> <%= new Date(reviewed).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %></span><% } %>
         <% if (typeof shareUrl !== 'undefined' && shareUrl) { %><%- include('share_buttons', { shareUrl, shareTitle: post.title }) %><% } %>
       </div>
-      <p class="guide-disclaimer small">ℹ️ General information, not legal, tax or financial advice. Rules change and differ by place — check the official source linked in the guide, or ask a professional, before you act on it.</p>
+      <p class="guide-disclaimer small">ℹ️ General information, not legal, tax or financial advice. Rules change and differ by place. Check the official source linked in the guide, or ask a professional, before you act on it.</p>
     <% } %>
     <% if (hasToc) { %>
       <details class="toc toc-accordion toc-inline-mobile">
@@ -32,7 +32,7 @@
     Sending a reader straight to /paths shows them that before asking for an
     email. %>
         <p><strong>Keep the paperwork and the business in one place.</strong> NoBossly is a free workspace and community for people building a business around a job. Pick one of nine paths and your dashboard is set up for it: a plumber tracks jobs and repeat customers, a podcaster tracks downloads and sponsors.</p>
-        <a class="btn btn-primary" style="margin-top:1rem;display:inline-block" href="<%= user ? '/dashboard' : '/paths' %>"><%= user ? 'Back to your dashboard →' : 'Find your path — free →' %></a>
+        <a class="btn btn-primary" style="margin-top:1rem;display:inline-block" href="<%= user ? '/dashboard' : '/paths' %>"><%= user ? 'Back to your dashboard →' : 'Find your path (free) →' %></a>
       </div>
     <% } %>
   </article>

@@ -7,5 +7,6 @@ module.exports = {
   checklists: require('./checklists'),
   format: require('./format'),
   dates: require('./dates'),
-  errors: require('./errors')
+  errors: require('./errors'),
+  owner: require('./owner')
 };
