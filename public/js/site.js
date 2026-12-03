@@ -1,5 +1,5 @@
 // The little bit of script the site needs: the mobile menu, closing open
-// menus, copy buttons and confirm prompts. Everything works without it.
+// menus, copy buttons, confirm prompts and the homepage video. Everything works without it.
 (function () {
   var toggle = document.querySelector('[data-nav-toggle]');
   var links = document.getElementById('nav-links');
@@ -25,6 +25,33 @@
       }
     }
   });
+  // Homepage video: plays muted while on screen (unless the visitor prefers
+  // less motion), pauses when scrolled away, and offers sound from the start.
+  var video = document.querySelector('[data-home-video]');
+  if (video) {
+    var sound = document.querySelector('[data-video-sound]');
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var userPaused = false;
+    video.addEventListener('pause', function () { if (!video.dataset.auto) userPaused = true; delete video.dataset.auto; });
+    if (!still && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting && !userPaused) { var p = video.play(); if (p && p.catch) p.catch(function () {}); }
+          else if (!en.isIntersecting && !video.paused) { video.dataset.auto = '1'; video.pause(); }
+        });
+      }, { threshold: 0.35 }).observe(video);
+    }
+    if (sound) {
+      sound.hidden = false;
+      var label = function () { sound.textContent = video.muted ? 'Turn sound on' : 'Mute'; };
+      sound.addEventListener('click', function () {
+        if (video.muted) { video.muted = false; video.loop = false; video.currentTime = 0; userPaused = false; video.play(); }
+        else { video.muted = true; }
+        label();
+      });
+      video.addEventListener('volumechange', label);
+    }
+  }
   document.addEventListener('submit', function (e) {
     var msg = e.target.getAttribute && e.target.getAttribute('data-confirm');
     if (msg && !window.confirm(msg)) e.preventDefault();
