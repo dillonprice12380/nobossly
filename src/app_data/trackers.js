@@ -19,7 +19,23 @@ const TIME = /^(timestamp|date|datetime)/i;
 const INTEGER = /^(bigint|integer|int|smallint)$/i;
 const isTime = c => TIME.test(c.type || '');
 const isEpoch = c => INTEGER.test(c.type || '') && /creat|join|sign|regist|_at$|time|seen|login/i.test(c.name);
-const isFilterable = c => /^(text|character varying|varchar|char|character|user-defined|enum|boolean|tinyint|bool|integer|smallint|int)/i.test(c.type || '') && !/(^|_)(id|uuid|email|password|token|hash|phone|name|title|body|content|description|url|slug)$/i.test(c.name);
+const filterableType = c => /^(text|character varying|varchar|char|character|user-defined|enum|boolean|tinyint|bool|integer|smallint|int)/i.test(c.type || '') && !/(^|_)(id|uuid|email|password|token|hash|phone|name|title|body|content|description|url|slug)$/i.test(c.name);
+
+// Columns Supabase Auth keeps for itself. auth.users.role is the database
+// role a session runs as ("authenticated" for every user), not a role in the
+// member's app, so role = 'employer' there counts nothing. App roles live in
+// the app's own tables (profiles, employers, …).
+const AUTH_INTERNAL = /^(role|aud|instance_id)$/i;
+const isAuthUsers = t => !!t && t.schema === 'auth' && t.table === 'users';
+const isFilterable = (c, t) => filterableType(c) && !(isAuthUsers(t) && AUTH_INTERNAL.test(c.name));
+const filterColumns = t => (t ? t.columns.filter(c => isFilterable(c, t)) : []);
+
+// Why a saved tracker's filter cannot work, or null.
+function filterProblem(tr) {
+  if (!tr || !tr.filter || !isAuthUsers(tr) || !AUTH_INTERNAL.test(tr.filter.column)) return null;
+  return tr.label + ': in Supabase, auth.users.' + tr.filter.column + ' is the same for every user ("authenticated"), so this filter counts nothing. '
+    + 'Open Settings and count the table that holds roles in your app (often profiles) instead.';
+}
 
 const pretty = s => String(s || '').replace(/_/g, ' ').replace(/\b\w/g, m => m.toUpperCase()).trim();
 const CREATED = /^(created_at|created|inserted_at|joined_at|signup_at|signed_up_at|registered_at|date_joined|published_at|posted_at|date_created|createdat)$/i;
@@ -70,6 +86,7 @@ function fromForm(body, tables) {
     const col = n => (n ? t.columns.find(c => c.name === n) || false : null);
     const c = col(created[i]), a = col(active[i]), f = col(fcols[i]);
     if (c === false || a === false || f === false) return { error: 'Row ' + (i + 1) + ': a column chosen is not in ' + t.key + '.' };
+    if (f && !isFilterable(f, t)) return { error: 'Row ' + (i + 1) + ': "' + f.name + '" cannot be used as a filter' + (isAuthUsers(t) && AUTH_INTERNAL.test(f.name) ? ': in Supabase it is "authenticated" for every user. Roles in your app live in your own tables (often profiles).' : '.') };
     if (c && !isTime(c) && !isEpoch(c)) return { error: 'Row ' + (i + 1) + ': "' + c.name + '" is not a date column.' };
     if (a && !isTime(a) && !isEpoch(a)) return { error: 'Row ' + (i + 1) + ': "' + a.name + '" is not a date column.' };
     const value = String(fvals[i] || '').trim().slice(0, 120);
@@ -127,4 +144,4 @@ function countsFrom(tr, totalRow, dayRows) {
   return { total: Number(row.n), active7: tr.active ? Number(row.a7 || 0) : null, active30: tr.active ? Number(row.a30 || 0) : null, byDay: tr.created ? byDay : null };
 }
 
-module.exports = { MAX, DAYS, isTime, isEpoch, isFilterable, pretty, trackersOf, suggest, fromForm, sqlFor, countsFrom, lit, qPg, qMy };
+module.exports = { MAX, DAYS, isTime, isEpoch, isFilterable, filterColumns, filterProblem, pretty, trackersOf, suggest, fromForm, sqlFor, countsFrom, lit, qPg, qMy };

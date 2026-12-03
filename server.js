@@ -29,6 +29,8 @@ app.post('/billing/paypal/webhook', express.raw({ type: '*/*' }), billing.paypal
 
 // Shopify's privacy webhooks for "Connect Shopify" (src/connections/shopify.js), signed over the raw body.
 app.post('/webhooks/shopify', express.raw({ type: '*/*' }), (req, res, next) => require('./src/connections/shopify').webhook(req, res, { service: () => { try { return serviceClient(); } catch (_) { return null; } } }).catch(next));
+// Connector syncs, started by the Supabase cron job (src/sync_runner.js).
+app.post('/internal/run-syncs', (req, res, next) => require('./src/sync_runner').handler({ service: () => require('./src/supabase').serviceClient() })(req, res).catch(next));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
@@ -308,31 +310,18 @@ setInterval(() => {
   digest.run(sc).then(r => { if (r && r.sent) console.log('weekly digest sent:', r); }, e => console.error('[digest]', e && e.message));
 }, 30 * 60 * 1000);
 
-// Stripe → income log (src/stripe_sync.js): each connection is synced when it
-// has not been for six hours; the timer only checks every 30 minutes.
-const stripeSync = require('./src/stripe_sync');
-setInterval(() => {
+// Connector syncs: Stripe, Shopify, Gumroad, Square, affiliate networks, banks
+// and app databases (src/sync_runner.js). A Supabase cron job calls
+// /internal/run-syncs every 30 minutes; these two timers are the backup, one
+// pass shortly after start and one every 30 minutes while the process lives.
+const syncRunner = require('./src/sync_runner');
+const syncPass = () => {
   let sc;
   try { sc = serviceClient(); } catch (_) { return; }
-  stripeSync.runAll(sc).then(r => { if (r && r.imported) console.log('stripe sync:', r); }, e => console.error('[stripe sync]', e && e.message));
-}, 30 * 60 * 1000);
-
-// Shopify, Gumroad, Square and banks (src/connections): each synced when it has
-// not been for six hours; the timer only checks every 30 minutes.
-const connections = require('./src/connections');
-setInterval(() => {
-  let sc;
-  try { sc = serviceClient(); } catch (_) { return; }
-  connections.runAll(sc).then(r => { if (r && (r.imported || r.bankAdded)) console.log('connections sync:', r); }, e => console.error('[connections]', e && e.message));
-}, 30 * 60 * 1000);
-
-// Members' app databases (src/app_data): counted when not for six hours.
-const appData = require('./src/app_data');
-setInterval(() => {
-  let sc;
-  try { sc = serviceClient(); } catch (_) { return; }
-  appData.runAll(sc).then(r => { if (r && r.synced) console.log('app data:', r); }, e => console.error('[app data]', e && e.message));
-}, 30 * 60 * 1000);
+  syncRunner.runAll(sc).catch(e => console.error('[connector syncs]', e && e.message));
+};
+setTimeout(syncPass, 60 * 1000);
+setInterval(syncPass, 30 * 60 * 1000);
 
 // Co-working reminders, about an hour before each session (src/coworking.js).
 const coworking = require('./src/coworking');

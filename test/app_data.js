@@ -246,7 +246,7 @@ const lookupAs = (...addrs) => async () => addrs.map(a => ({ address: a, family:
   for (let i = 0; i < 90; i++) rows.push({ day: C.ymd(now.getTime() - i * 86400000), new_items: i < 7 ? 2 : 1, total: i === 0 ? 500 : i === 3 ? 480 : null, active_7d: i === 0 ? 40 : null, active_30d: i === 0 ? 120 : null });
   const s = AD.summary(rows, now);
   ok('the page summary: latest totals, new this week and month, 12 weekly bars', s.total === 500 && s.active30 === 120 && s.new7 === 14 && s.new30 === 37 && s.weeks.length === 12 && s.weeks[11].n === 14 && s.max === 14);
-  ok('the background pass counts set-up connections every few hours', /appData\.runAll/.test(read('server.js')) && AD.EVERY_HOURS === 6);
+  ok('the background pass counts set-up connections every few hours', /appData\.runAll/.test(read('src/sync_runner.js')) && /syncRunner\.runAll/.test(read('server.js')) && AD.EVERY_HOURS === 6);
 
   console.log('\nPages:');
   const base = { title: 'App', user: { id: 'me' }, profile: { id: 'me', username: 'ana', path: 'software' }, plan: 'free', currentPath: '/app-data', canonicalUrl: '', unreadCount: 0, unreadMsgs: 0, metaDescription: '', bodyTheme: '', settings: {}, pendingDeletion: null, reactivated: false, isPremium: false, flags: FLAGS, flashErr: null, premiumTools: [], msg: null, affiliates: { forTitle: () => [], forPath: () => [], forText: () => [], any: () => false } };

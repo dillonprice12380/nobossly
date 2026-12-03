@@ -207,7 +207,7 @@ const now = new Date('2026-11-09T15:00:00Z');
     process.env.PLAID_CLIENT_ID = 'pid';
   }
   ok('a bank payout from a connected service is flagged', cr.PAYOUT.test('STRIPE TRANSFER ST-1234') && cr.PAYOUT.test('SQ *ANA BAKES') && !cr.PAYOUT.test('BLOOM STUDIO'));
-  ok('the server syncs them every 30 minutes', /connections\.runAll\(sc\)/.test(read('server.js')));
+  ok('the server syncs them every 30 minutes, and from the Supabase cron', /connections\.runAll\(sc/.test(read('src/sync_runner.js')) && /syncRunner\.runAll\(sc\)/.test(read('server.js')) && /setInterval\(syncPass, 30 \* 60 \* 1000\)/.test(read('server.js')) && read('server.js').includes("app.post('/internal/run-syncs'"));
 
   console.log('\nThe pages:');
   const V = f => path.join(ROOT, 'views', f);

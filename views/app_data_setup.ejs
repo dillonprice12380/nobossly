@@ -5,7 +5,7 @@
    locals.byKey = {}; tables.forEach(function (t) { byKey[t.key] = t; });
    locals.rows = trackers.length ? trackers : [{ key: 't1' }];
    locals.timeCols = function (t) { return t ? t.columns.filter(function (c) { return TR.isTime(c) || TR.isEpoch(c); }) : []; };
-   locals.filterCols = function (t) { return t ? t.columns.filter(TR.isFilterable) : []; }; %>
+   locals.filterCols = function (t) { return TR.filterColumns(t); }; %>
 <div class="page-head">
   <div><h1>What to track</h1><p class="muted"><%= conn.label %> · <%= conn.host_label %></p></div>
   <a class="btn btn-ghost btn-sm" href="/app-data">← Your app's users</a>
