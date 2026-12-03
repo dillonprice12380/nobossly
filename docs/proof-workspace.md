@@ -1,0 +1,84 @@
+# NoBossly: the proof workspace
+
+NoBossly is a free workspace for people building their own income. They write
+down what they need to prove, log what customers say, connect real numbers and
+publish a proof page where every number and quote is labeled by where it came
+from. It is a tool only: it does not teach, coach, run programs or host a
+community. People who want coaching are pointed to The Blox
+(`/go/the-blox`, clicks counted in `outbound_clicks`).
+
+## The four labels
+
+| Label | Means | Where it comes from in code |
+|---|---|---|
+| Verified | Read from the source by a read-only connection | `revenue_entries.external_id` set (connectors), `metrics.source = 'app_tracker'` |
+| Imported | From a file a platform exported | `revenue_entries.origin = 'csv'` |
+| Attested | A customer wrote it and confirmed their email | `testimonials.source = 'form'` and `email_confirmed_at` set |
+| Self-reported | Typed by the owner | everything else |
+
+Rules every proof page keeps (`src/proof/page.js`): testimonial counts always
+state collected and shown; each testimonial states the relationship; sections
+the owner turns off are not built at all; income can show as a range.
+
+## Code map
+
+| Area | Files |
+|---|---|
+| Arithmetic (pure) | `src/proof/numbers.js`: provenance, income and goal pace, metric summaries, channel tests, lead stats, slugs, first steps |
+| Builder types | `src/proof/kinds.js`: startup, creator, freelance, local, ecommerce, publisher, other |
+| Proof page model (pure) | `src/proof/page.js` |
+| Database reads | `src/proof/store.js` |
+| Workspace pages | `src/routes/app.js`, `views/app/*` (mounted at `/app`) |
+| Public proof pages, badge, testimonial form | `src/routes/proof_public.js`, `views/proof/*` |
+| Public site, calculators, blog, redirects | `src/routes/site.js`, `views/site/*`, `content/blog/*.md`, `public/js/calculators.js` |
+| Income log and connections (kept) | `src/routes/budget.js`, `src/routes/connect.js`, `src/connections/*`, `src/stripe_sync.js`, `src/app_data/*`, `src/sync_runner.js` |
+| Surveys (kept) | `src/routes/surveys.js`, `src/surveys.js` (a survey can belong to a project) |
+| Design | `public/css/site.css` (one stylesheet), `public/js/site.js` |
+
+Blog posts are Markdown files with a small front matter block (`title`,
+`description`, `date`, optional `draft: true`). Old CMS blog URLs redirect to
+`/blog`. Terms and privacy still come from `cms_contents` and are edited in
+`/admin/content`.
+
+## Database
+
+`migrations/2026-12-03_proof_workspace.sql` adds `projects`, `claims`,
+`experiments`, `evidence`, `testimonials`, `metrics`, `metric_values`,
+`channel_tests`, `leads`, `checkins`, `outbound_clicks`, plus
+`surveys.project_id`, `revenue_entries.origin` and the `testimonial_confirm`
+email type. It only adds, is safe to re-run, and has row-security tests in
+`test/db/proof_workspace.sql` (`npm run test:db`).
+
+Every new table is owner-only. Public proof pages and the testimonial form use
+the service key on the server and read only what a published page shows.
+
+## What was removed (2026-12-03)
+
+Gamification (XP, levels, ladder, trophies, quests, sprints, streaks, check-ins),
+the community (feed, forum, groups, messages, co-working, collaborations, help
+board, peer reviews, wins wall, member profiles), courses and the program
+marketplace, path news, path pages and dashboards, worksheets, boards,
+checklists, the old tools, the state and country guides, and the unapplied
+workspaces migration. Their tables are untouched in the database; drop them
+later once nothing needs the data. Their URLs redirect (`GONE` in
+`src/routes/site.js`).
+
+## Deploying
+
+1. Run `migrations/2026-12-03_proof_workspace.sql` in the Supabase SQL editor
+   first. The new code writes `revenue_entries.origin` on CSV imports, so the
+   column must exist before it ships.
+2. Run `migrations/2026-12-03_connector_sync_cron.sql` if it has not been run
+   (from the connector sync fix).
+3. Deploy, run `npm install` (the blog adds `marked`), restart.
+4. Check `/`, `/proof-example`, `/blog`, sign up, create a project, publish a
+   proof page, and send yourself a testimonial link.
+5. Regenerate `test/schema-snapshot.json` and empty `test/schema-pending.json`.
+
+## Next
+
+- Gumroad, Square, PayPal, YouTube, Google Analytics and Search Console
+  connections (keys and app reviews).
+- A weekly check-in email.
+- A cohort view for programs and accelerators (the future paid tier), built on
+  opted-in proof pages, never on curriculum.

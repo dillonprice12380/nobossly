@@ -49,30 +49,28 @@ const p = t => `<p style="margin:0 0 13px;font-size:15px;line-height:1.62;color:
 
 const TEMPLATES = {
   welcome: name => ({
-    subject: 'Your NoBossly workspace is ready',
+    subject: 'Welcome to NoBossly',
     html: shell(
       `Welcome, ${esc(name)}.`,
-      p('You have an account, and NoBossly is free: every path and every tool.')
-      + p('Your workspace is set up for the path you picked: the numbers, boards and tools for that kind of business, and a community of people building the same way.'),
-      'Open my dashboard', SITE + '/dashboard')
+      p('NoBossly is free. Start a project, set the monthly income you are working toward, and connect one source of income so the numbers fill in by themselves.')
+      + p('When you are ready, publish your proof page: one link with your numbers and what customers say, each labeled by where it came from.'),
+      'Open my projects', SITE + '/app')
   }),
 
   resume_questionnaire: name => ({
-    subject: 'One choice left: pick your path',
+    subject: 'One step left: start your first project',
     html: shell(
       `Pick up where you left off, ${esc(name)}.`,
-      p('Your account is ready. The only thing left is choosing your path: creator, freelancer, local service, online store and more. It takes a few seconds, and you can change it later.')
-      + p('Once it is picked, your workspace is set up with the numbers, boards and tools for that path.'),
-      'Pick my path', SITE + '/choose-path')
+      p('Your account is ready. Start your first project: pick what you are building and set the monthly income you are working toward. It takes about a minute.'),
+      'Start my first project', SITE + '/app/new?first=1')
   }),
 
   comeback: name => ({
     subject: 'Your workspace is where you left it',
     html: shell(
       `Still here when you are, ${esc(name)}.`,
-      p('Your path, your tasks and your workspace are exactly where you left them.')
-      + p('Everything opens where you left it.'),
-      'Open my dashboard', SITE + '/dashboard')
+      p('Your projects, numbers and proof pages are exactly where you left them. Connected numbers kept updating while you were away.'),
+      'Open my projects', SITE + '/app')
   }),
 
   // The weekly news digest (src/digest.js). opts: { items, pathLabel }; each
@@ -101,6 +99,17 @@ const TEMPLATES = {
         `You're getting this because the weekly digest is on. <a href="${SITE}/account" style="color:#6b7a74">Turn it off</a> in account settings.`)
     };
   },
+
+  // A customer wrote a testimonial through a project's link. opts: { project, owner, link }.
+  testimonial_confirm: (name, o = {}) => ({
+    subject: `Confirm your testimonial for ${String(o.project || 'a NoBossly project').slice(0, 80)}`,
+    html: shell(
+      `Thanks for the kind words, ${esc(name)}.`,
+      p(`You wrote a testimonial for <strong>${esc(o.project || 'a project')}</strong>${o.owner ? ' by ' + esc(o.owner) : ''}. Confirm it came from you and it will be labeled <strong>Attested</strong>, which tells readers a real customer wrote it.`)
+      + p('If you did not write it, ignore this email and it stays unconfirmed.'),
+      'Confirm my testimonial', o.link || SITE,
+      'You are getting this because this address was entered on a NoBossly testimonial form. Nothing else will be sent.')
+  }),
 
   // A worksheet shared by email. opts: { from, title, label, note, link }.
   doc_share: (name, o = {}) => ({

@@ -1,0 +1,135 @@
+<%- include('../partials/head') %>
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>Proof that your business is working.</h1>
+      <p class="lead">NoBossly is a free workspace for people building their own income. Write down what you need to prove, log what customers say, connect your real numbers, and share one page that shows it. Every number says where it came from.</p>
+      <div class="cta-row"><a class="btn btn-primary btn-lg" href="/signup">Start free</a><a class="btn btn-lg" href="/proof-example">See an example page</a></div>
+      <p class="hero-note">Free, with no card. For founders, creators, freelancers, local businesses, online stores and publishers.</p>
+    </div>
+    <div class="proof-card" aria-label="Example of a NoBossly proof page">
+      <div class="proof-card-head">
+        <div><strong>Northside Lunch Co.</strong><span class="small muted">Local business, example data</span></div>
+        <span class="pv pv-verified">82% verified</span>
+      </div>
+      <div class="proof-card-body">
+        <div>
+          <span class="goal-num">$3,120</span> <span class="goal-of">a month of a $4,500 goal</span>
+          <div class="progress" aria-hidden="true"><span style="width:69%"></span></div>
+        </div>
+        <div class="proof-rows">
+          <div class="proof-row"><span>Card sales</span><b>$2,560</b><span class="pv pv-verified">Verified</span></div>
+          <div class="proof-row"><span>Catering invoices</span><b>$560</b><span class="pv pv-imported">Imported</span></div>
+          <div class="proof-row"><span>Repeat customers</span><b>38%</b><span class="pv pv-self">Self-reported</span></div>
+        </div>
+        <div class="proof-quote">&ldquo;We order every Thursday now. Delivery is on time and the team stopped arguing about where to eat.&rdquo;
+          <footer><span>Priya S., office manager. Paying customer.</span><span class="pv pv-attested">Attested</span></footer>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band band-white">
+  <div class="wrap split">
+    <div>
+      <h2>Screenshots are easy to fake. Real numbers are not.</h2>
+    </div>
+    <div>
+      <p class="lead" style="margin-top:0">Customers, sponsors, partners, lenders and programs have all seen a cropped revenue chart and a glowing quote with no name. What they trust is a number read from the source and words from a real customer.</p>
+      <p style="margin-top:.8rem;color:var(--ink-2)">NoBossly reads your income from the platforms you already use, collects testimonials from customers who confirm their email, and keeps a dated record of what you tested and learned. Then it shows all of it, honestly labeled.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="section-head"><h2>How it works</h2><p>Four steps you repeat every week. The weekly update takes a few minutes, because most numbers fill in on their own.</p></div>
+    <ol class="loop">
+      <li><h3>Write down what you need to prove</h3><p>The things that must be true for this to work: people want it, they will pay, they come back, a channel brings them in.</p></li>
+      <li><h3>Collect what customers say</h3><p>Log conversations and quotes, run a survey, and send a link that collects testimonials from real customers.</p></li>
+      <li><h3>Connect your numbers</h3><p>Stripe, Shopify, affiliate networks and your app's database fill in income and user counts by themselves.</p></li>
+      <li><h3>Share your proof page</h3><p>One link with your goal, your numbers, your tests and your testimonials, each labeled by where it came from.</p></li>
+    </ol>
+    <p style="margin-top:1.6rem"><a href="/how-it-works">See every part of the workspace</a></p>
+  </div>
+</section>
+
+<section class="band band-white">
+  <div class="wrap">
+    <div class="section-head"><h2>Four labels, on every number and quote</h2><p>Readers see at a glance how much to trust what they are looking at. You cannot edit a verified number, and hidden testimonials still count toward the total shown.</p></div>
+    <div class="legend">
+      <div><span class="pv pv-lg pv-verified">Verified</span><p>Read from the source by a read-only connection, such as Stripe or Shopify.</p></div>
+      <div><span class="pv pv-lg pv-imported">Imported</span><p>From a file a platform exported, such as an Amazon Associates report.</p></div>
+      <div><span class="pv pv-lg pv-attested">Attested</span><p>Written by a customer who confirmed their email, with their relationship to you stated.</p></div>
+      <div><span class="pv pv-lg pv-self">Self-reported</span><p>Entered by you. Still useful, and clearly marked as yours.</p></div>
+    </div>
+    <p style="margin-top:1.4rem"><a href="/proof-labels">How the labels work</a></p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="section-head"><h2>Built for every kind of business</h2><p>Pick what you are building and your project starts with the numbers and connections that fit it.</p></div>
+    <div class="types">
+      <% K.LIST.filter(function (k) { return k.key !== 'other'; }).forEach(function (k) { %>
+        <a href="/for/<%= k.key %>"><strong><%= k.label %></strong><span><%= k.blurb %> Proof for <%= k.proofFor %>.</span></a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="band band-ink">
+  <div class="wrap split">
+    <div>
+      <h2>A tool, not a course</h2>
+      <p style="margin-top:.6rem">NoBossly does not teach, coach or tell you what to build. The workspace has blank fields for your own claims, tests and numbers, and works with whatever method you follow.</p>
+    </div>
+    <div>
+      <p>Want coaching, a bootcamp or a room full of founders? We point people to <a href="/go/the-blox" rel="nofollow">The Blox</a>. Use NoBossly to keep the record of what you do afterward.</p>
+      <p style="margin-top:.8rem"><a href="/what-we-dont-do">What we don't do, and why</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap split">
+    <div>
+      <h2>Free. What is free stays free.</h2>
+      <p style="margin-top:.6rem;color:var(--ink-2)">Projects, proof pages, connections and testimonial collection cost nothing. A paid plan will come later for extras like a custom domain, and we will never move something free behind it.</p>
+      <p style="margin-top:.8rem"><a href="/pricing">Pricing details</a></p>
+    </div>
+    <div>
+      <h2>Free calculators, no signup</h2>
+      <ul class="ticks" style="margin-top:.8rem">
+        <li><a href="/calculators/quit-number">Your quit-your-job number</a></li>
+        <li><a href="/calculators/freelance-rate">Freelance rate</a></li>
+        <li><a href="/calculators/tax-set-aside">Tax set-aside</a></li>
+        <li><a href="/calculators/break-even">Break-even</a></li>
+        <li><a href="/calculators/customer-cost">Cost per customer and lifetime value</a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band band-white">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <div class="faq" style="margin-top:1rem">
+      <details><summary>Who is NoBossly for?</summary><p>Anyone building their own income: startup and app founders, content creators, freelancers and consultants, local businesses, online stores and publishers. Many keep a job while they build.</p></details>
+      <details><summary>Can NoBossly change anything in my Stripe or Shopify account?</summary><p>No. Every connection is read-only. NoBossly reads payments and counts; it cannot refund, charge, pay out or edit anything. You can disconnect at any time. <a href="/security">More on security</a>.</p></details>
+      <details><summary>Do I have to show my income publicly?</summary><p>No. Your proof page is private until you publish it, and you choose each section. Income can show as a range, such as $1,000 to $2,500 a month, instead of exact amounts.</p></details>
+      <details><summary>What if my income does not come through a connected platform?</summary><p>Import a CSV export from PayPal, Etsy, your bank or anywhere else, or log payments by hand. Those show as imported or self-reported, so nothing pretends to be more certain than it is.</p></details>
+      <details><summary>Does NoBossly give business advice?</summary><p>No. It keeps your record and does the arithmetic. It does not teach a method or tell you what to do next.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap center">
+    <h2>Start your proof page today</h2>
+    <p class="lead" style="margin:.6rem auto 0">Pick what you are building, set your goal, and connect one source. It takes about five minutes.</p>
+    <div class="cta-row" style="justify-content:center"><a class="btn btn-primary btn-lg" href="/signup">Start free</a></div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

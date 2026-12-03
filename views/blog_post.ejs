@@ -1,5 +1,0 @@
-<%- include('partials/head') %>
-<% if (typeof sidebar === 'undefined') { var sidebar = null; } %>
-<% if (typeof toc === 'undefined') { var toc = []; } %>
-<%- include('partials/post_body', { post, toc, sidebar }) %>
-<%- include('partials/foot') %>

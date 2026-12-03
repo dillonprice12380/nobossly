@@ -1,7 +1,7 @@
 <%- include('partials/head') %>
 <div class="auth-card card">
-  <h2>Start your way out</h2>
-  <p class="muted small" style="margin-top:-.3rem">Free for everyone. Pick your path and your dashboard is ready in about a minute.</p>
+  <h1 style="font-size:1.7rem">Start free</h1>
+  <p class="muted small" style="margin-top:.3rem">Your first project and proof page take about five minutes. No card needed.</p>
   <% if (error) { %><p class="error"><%= error %></p><% } %>
   <div class="oauth-row">
     <a class="btn btn-ghost btn-oauth" href="/auth/oauth/google" data-turbo="false" data-turbo-prefetch="false" rel="nofollow">
@@ -25,20 +25,14 @@
   </div>
   <div class="divider">or use email</div>
   <form method="post" action="/signup">
-  <%# A landing page can send someone here already knowing what they build. The
-      hidden field carries it through the POST so an error on this form does not
-      lose it; the path picker still owns the actual choice. %>
-  <% if (typeof path !== 'undefined' && path) { %>
-    <input type="hidden" name="path" value="<%= path %>">
-    <p class="chip" style="margin:0 0 .8rem;display:inline-block">Starting as <%= pathDef ? pathDef.emoji + ' ' + pathDef.label : path %> · <a href="/paths">change</a></p>
-  <% } %>
-
+  <% if (typeof kind !== 'undefined' && kind) { %><input type="hidden" name="kind" value="<%= kind %>"><% } %>
     <label>Email<input type="email" name="email" required></label>
-    <label>Community username <span class="muted small">(your name or a made-up handle, shown to other members)</span>
+    <label>Username <span class="hint">Letters, numbers or underscores. Shown on your proof pages if you have no display name.</span>
       <input name="username" pattern="[A-Za-z0-9_]{3,24}" title="3-24 letters, numbers or underscores" required></label>
     <label>Password (8+ characters)<input type="password" name="password" minlength="8" required></label>
     <button class="btn btn-primary btn-block">Create account</button>
   </form>
-  <p class="muted">Already registered? <a href="/login">Log in</a></p>
+  <p class="muted small" style="margin-top:.8rem">By signing up you agree to the <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>.</p>
+  <p class="muted" style="margin-top:.6rem">Already registered? <a href="/login">Log in</a></p>
 </div>
 <%- include('partials/foot') %>

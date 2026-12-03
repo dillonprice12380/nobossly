@@ -1,0 +1,25 @@
+<%- include('../partials/head') %>
+<section class="hero" style="padding-bottom:2rem">
+  <div class="wrap">
+    <h1>Security and your data</h1>
+    <p class="lead">You are trusting NoBossly with your income and your customers' words. Here is exactly how we handle them.</p>
+  </div>
+</section>
+<section class="band band-white">
+  <div class="wrap prose">
+    <h2>Connections only read</h2>
+    <p>Every connection asks for the least access that works and only reads. Stripe connects with a restricted key that can read charges and invoices and nothing else; full secret keys are refused. Shopify needs only permission to read orders. Affiliate networks are read for reports. App databases connect with a login that can only read the tables you choose, and NoBossly keeps daily counts, never your users' details.</p>
+    <p>NoBossly cannot refund, charge, pay out, edit orders or change your app. You can disconnect at any time, and disconnecting deletes the stored key.</p>
+    <h2>Keys are stored encrypted</h2>
+    <p>Keys and tokens are stored encrypted in Supabase Vault. They can only be read by the server process that syncs your data, never by other members or by the pages you see. After you save a key, you only ever see its last four characters.</p>
+    <h2>Your data is yours alone</h2>
+    <p>Every project, claim, note, number and testimonial is protected by row-level security in the database, so each member can only read and change their own. Nothing is public until you publish a proof page, and you choose each section on it.</p>
+    <h2>Testimonial writers</h2>
+    <p>A customer's email address is used once, to confirm they wrote their testimonial. It is never shown on a proof page or shared.</p>
+    <h2>Deleting your data</h2>
+    <p>Delete a project and its claims, tests, evidence, testimonials and numbers go with it. Delete your account from account settings and everything is removed after seven days, giving you time to change your mind.</p>
+    <h2>Found a problem?</h2>
+    <p>Write to <a href="mailto:hello@nobossly.com">hello@nobossly.com</a>. We reply to security reports first.</p>
+  </div>
+</section>
+<%- include('../partials/foot') %>

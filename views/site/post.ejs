@@ -1,0 +1,18 @@
+<%- include('../partials/head') %>
+<article>
+  <header class="post-head">
+    <p class="small muted"><a href="/blog">Blog</a></p>
+    <h1 style="margin-top:.4rem"><%= post.title %></h1>
+    <p class="muted"><time datetime="<%= post.date %>"><%= new Date(post.date + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) %></time></p>
+  </header>
+  <div class="prose"><%- post.html %></div>
+</article>
+<div class="callout" style="margin:2.4rem 0">
+  <p><strong>NoBossly is a free proof workspace.</strong> Connect your numbers, collect testimonials customers confirm, and share a page that shows it working.</p>
+  <p style="margin-top:.6rem"><a class="btn btn-primary btn-sm" href="/signup">Start free</a></p>
+</div>
+<% if (more.length) { %>
+  <h2 style="font-size:1.2rem">More from the blog</h2>
+  <ul class="list"><% more.forEach(function (p) { %><li><a href="/blog/<%= p.slug %>"><%= p.title %></a></li><% }) %></ul>
+<% } %>
+<%- include('../partials/foot') %>

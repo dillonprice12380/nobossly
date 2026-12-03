@@ -1,0 +1,5 @@
+<%- include('../partials/head') %>
+<h1><%= title %></h1>
+<% if (updated) { %><p class="small muted" style="margin-top:.4rem">Last updated <%= new Date(updated).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) %></p><% } %>
+<div class="prose" style="margin-top:1.4rem"><%- body %></div>
+<%- include('../partials/foot') %>

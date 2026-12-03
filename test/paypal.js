@@ -195,7 +195,7 @@ const mine = billing.customIdFor(ME);
   const server = src('server.js'), bill = src('src/routes/billing.js'), pricing = src('views/pricing.ejs');
   ok('the PayPal webhook gets the raw body, before the JSON parser',
     /app\.post\('\/billing\/paypal\/webhook', express\.raw\(\{ type: '\*\/\*' \}\), billing\.paypalWebhook\)/.test(server) &&
-    server.indexOf('/billing/paypal/webhook') < server.indexOf('app.use(express.json())'));
+    server.indexOf('/billing/paypal/webhook') < server.indexOf('app.use(express.json('));
   ok('the return page only ever settles for the signed-in member', /expectUser: req\.user\.id/.test(bill));
   ok('an order is checked before it is captured', bill.indexOf("not the Lifetime price; not capturing") < bill.indexOf('paypal.captureOrder(orderId)'));
   ok('a subscription plan is checked against the tier before it is sold', /does not match tier/.test(bill));

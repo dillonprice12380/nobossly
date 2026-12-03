@@ -4,7 +4,6 @@ const starter = require('../starter_budget');
 const income = require('../income');
 const calc = require('../tools_calc');
 const premium = require('../premium');
-const dashboards = require('../path_dashboards');
 const { FLAGS } = require('../features');
 const moneyLib = require('../money');
 // "Your income log shows a money rung: claim it" belongs to the levels system;
@@ -62,8 +61,8 @@ async function loadBudget(req, extra = {}) {
     budgetCategories: require('../budget_categories').STANDARD,
     // The money tools (pricing, tax, the path's cost and price worksheets) and
     // the path's dollar number logs: Dashboard → Money is their home.
-    moneyTools: dashboards.moneyToolsFor(req.profile && req.profile.path),
-    moneyMetrics: ((dashboards.pathItemsFor(req.profile) || {}).moneyMetrics) || []
+    moneyTools: [],
+    moneyMetrics: []
   }, extra);
 }
 
@@ -337,7 +336,7 @@ router.post('/import/save', takeCsv, async (req, res, next) => {
     const result = csv.plan(text, optsOf(req, await existingOf(req)));
     const rows = result.rows.filter(r => !r.skip).map(r => ({
       user_id: req.user.id, entry_type: 'revenue', amount: r.amount, entry_date: r.date,
-      source: r.source, description: r.description, is_recurring: r.recurring
+      source: r.source, description: r.description, is_recurring: r.recurring, origin: 'csv'
     }));
     let saved = 0;
     for (let i = 0; i < rows.length; i += 500) {

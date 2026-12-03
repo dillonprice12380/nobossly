@@ -1,0 +1,29 @@
+<%- include('../partials/head') %>
+<% if (msg) { %><p class="notice"><%= msg %></p><% } %>
+<h1>Project settings</h1>
+<form method="post" action="/app/p/<%= project.id %>/settings" class="card form-card" style="margin-top:1.2rem">
+  <label>Name<input name="name" maxlength="80" value="<%= project.name %>" required></label>
+  <label>One line about it<input name="one_liner" maxlength="160" value="<%= project.one_liner || '' %>"></label>
+  <label>Type<select name="kind"><% K.LIST.forEach(function (k) { %><option value="<%= k.key %>" <%= project.kind === k.key ? 'selected' : '' %>><%= k.label %></option><% }) %></select></label>
+  <label>Proof page address <span class="hint">nobossly.com/proof/<strong><%= project.slug %></strong>. Changing it breaks links you have already shared.</span><input name="slug" value="<%= project.slug %>" pattern="[a-z0-9][a-z0-9-]{2,59}" required></label>
+  <button class="btn btn-primary">Save</button>
+</form>
+<section class="card form-card">
+  <h2 style="font-size:1.1rem">Export</h2>
+  <p class="small muted">Download everything in this project as a JSON file. Your income log downloads separately from the <a href="/budget">Income page</a>.</p>
+  <p style="margin-top:.6rem"><a class="btn" href="/app/p/<%= project.id %>/export.json">Download project data</a></p>
+</section>
+<section class="card form-card">
+  <h2 style="font-size:1.1rem">Archive</h2>
+  <p class="small muted">Hides the project and takes its proof page offline. Nothing is deleted, and you can restore it from your project list.</p>
+  <form method="post" action="/app/p/<%= project.id %>/settings" style="margin-top:.6rem"><input type="hidden" name="action" value="archive"><button class="btn">Archive project</button></form>
+</section>
+<section class="card form-card" style="border-color:#e8bdb9">
+  <h2 style="font-size:1.1rem">Delete</h2>
+  <p class="small muted">Deletes the project, its claims, tests, evidence, testimonials and tracked numbers. Your income log and connections stay. This cannot be undone.</p>
+  <form method="post" action="/app/p/<%= project.id %>/settings" style="margin-top:.6rem"><input type="hidden" name="action" value="delete">
+    <label>Type <strong><%= project.name %></strong> to confirm<input name="confirm_name" autocomplete="off"></label>
+    <button class="btn btn-danger">Delete project</button>
+  </form>
+</section>
+<%- include('../partials/foot') %>

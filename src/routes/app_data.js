@@ -8,7 +8,6 @@
 const router = require('express').Router();
 const { serviceClient } = require('../supabase');
 const AD = require('../app_data');
-const dashboards = require('../path_dashboards');
 const crypto = require('crypto');
 const wpConnect = require('../app_data/wordpress');
 const OA = require('../app_data/oauth');
@@ -30,7 +29,7 @@ async function one(req, id) {
   const r = await req.sb.from('data_connections').select(COLS + ', user_id').eq('id', id).eq('user_id', req.user.id).maybeSingle();
   return r.data || null;
 }
-const pathMetricKeys = profile => { const it = dashboards.pathItemsFor(profile || {}); return it ? it.metrics.map(m => m.key) : []; };
+const pathMetricKeys = () => [];
 
 // ------------------------------------------------------------------ Overview
 router.get('/', async (req, res, next) => {
@@ -190,7 +189,7 @@ router.post('/:id/setup', async (req, res, next) => {
     const s = await AD.saveConfig(sc, full, c.config);
     if (s.error) return go(res, back, s.error);
     const r = await AD.sync(sc, Object.assign(full, { config: c.config }));
-    go(res, '/app-data', r.error ? r.error : 'Counted ' + r.counted + ' thing' + (r.counted === 1 ? '' : 's') + '.' + (r.problems && r.problems.length ? ' ' + r.problems.join(' ') : '') + (r.filled.length ? ' Your dashboard numbers are filled in too.' : ''));
+    go(res, '/app-data', r.error ? r.error : 'Counted ' + r.counted + ' thing' + (r.counted === 1 ? '' : 's') + '.' + (r.problems && r.problems.length ? ' ' + r.problems.join(' ') : ''));
   } catch (e) { next(e); }
 });
 

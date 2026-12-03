@@ -205,7 +205,7 @@ const lookupAs = (...addrs) => async () => addrs.map(a => ({ address: a, family:
   const trs = cfg.config && cfg.config.trackers;
   ok('several things can be tracked, the same table twice with different filters', !cfg.error && trs.length === 5 && trs[1].filter.value === 'job_seeker' && trs[2].filter.value === 'employer' && trs[2].label === 'Employers', cfg.error);
   ok('...inventory without a date is fine; an unnamed row is named for its table', !trs[4].created && trs[4].label === 'Blog Posts' && trs[0].active === 'last_sign_in_at');
-  ok('numbers to fill come from the tracker chosen; active only from one with a last-active column', cfg.config.fill.length === 1 && cfg.config.fill[0].tracker === 't3' && cfg.config.fill[0].metric === 'sw_waitlist');
+  ok('nothing fills the old dashboard numbers any more', cfg.config.fill.length === 0);
   ok('a table that was not listed is refused (no typed SQL)', !!AD.configFrom(pgConn, { t_table: 'auth.users; drop table x' }, tables).error && !!AD.configFrom(pgConn, { t_table: 'public.jobs', t_created: 'title' }, tables).error);
   ok('a filter needs a value; at least one row; twelve at most', /say which value/.test(AD.configFrom(pgConn, { t_table: 'public.profiles', t_fcol: 'role', t_fval: '' }, tables).error) && /at least one/.test(AD.configFrom(pgConn, { t_table: '' }, tables).error) && /Up to 12/.test(AD.configFrom(pgConn, { t_table: Array(13).fill('public.jobs') }, tables).error));
   ok('epoch columns are remembered as such', AD.configFrom(pgConn, { t_table: 'public.waitlist', t_created: 'joined' }, tables).config.trackers[0].createdEpoch === true);
@@ -222,8 +222,8 @@ const lookupAs = (...addrs) => async () => addrs.map(a => ({ address: a, family:
     ok('...or, for MySQL, as a ? parameter', /CAST\(`status` AS CHAR\) = \?/.test(sm.total) && /`public`\.`jobs`/.test(sm.total));
     ok('inventory without a date has no per-day query', AD.TR.sqlFor(trs[4], 'pg').days === null);
   }
-  ok('WordPress never fills active users; Firebase needs no table', !AD.configFrom({ kind: 'wordpress' }, { fill_active: 'sw_active', fill_total: 'sw_waitlist' }).config.fill.some(f => f.what === 'active') && !AD.configFrom({ kind: 'firebase' }, { fill_active: 'sw_active' }).error);
-  ok('the numbers on offer are counts, the member\'s path first', AD.fillable(['sw_active']).every(m => m.key) && AD.fillable(['sw_active'])[0].key === 'sw_active' && !AD.fillable().some(m => m.key === 'sw_mrr'));
+  ok('WordPress and Firebase need no table', !AD.configFrom({ kind: 'wordpress' }, {}).error);
+  ok('no dashboard numbers are on offer', AD.fillable().length === 0);
 
   console.log('\nCounting:');
   {
@@ -234,8 +234,7 @@ const lookupAs = (...addrs) => async () => addrs.map(a => ({ address: a, family:
     const ups = sc.writes.filter(w => w.table === 'app_tracker_days');
     ok('90 days of new users, then today with the totals, saved separately', ups.length === 2 && ups[0].payload.length === 89 && !('total' in ups[0].payload[0]) && ups[1].payload[0].day === '2026-11-18' && ups[1].payload[0].total === 3 && ups[1].payload[0].active_30d === 2 && ups[1].payload[0].tracker === 'users');
     const me = sc.writes.filter(w => w.table === 'metric_entries');
-    ok('the chosen dashboard numbers are logged for this month, saying where they came from', r.filled.length === 3 && me.find(w => w.payload.metric === 'sw_waitlist').payload.value === 3 && me.find(w => w.payload.metric === 'sw_active').payload.value === 2 && me[0].payload.period === '2026-11-01' && /counted by NoBossly/.test(me[0].payload.note));
-    ok('..."new" counts only this month\'s sign-ups', me.find(w => w.payload.metric === 'sw_paying').payload.value === 1);
+    ok('a sync no longer logs dashboard numbers', r.filled.length === 0 && me.length === 0);
     ok('the connection is marked counted', sc.writes.some(w => w.table === 'data_connections' && w.payload.status === 'active' && w.payload.last_synced_at));
     const sc2 = fakeSb({}, { data_connection_secret: { data: AD.secretOfParsed('firebase', fp), error: null } });
     const r2 = await AD.sync(sc2, conn, { fetchImpl: fakeFetch({ 'https://oauth2.googleapis.com/token': () => [400, {}] }), now });
@@ -270,8 +269,8 @@ const lookupAs = (...addrs) => async () => addrs.map(a => ({ address: a, family:
   const su = render('app_data_setup.ejs', { conn: { id: 'c1', kind: 'supabase', label: 'Supabase', host_label: 'Job Board', status: 'setup', config: null }, tables, tablesError: null, needsTable: true, trackers: AD.TR.suggest(tables), TR: AD.TR, fillable: AD.fillable(['sw_active', 'sw_waitlist']), defaults: AD.DEFAULT_FILL });
   ok('set-up lists every readable table and starts from suggestions', !su.startsWith('ERR') && su.includes('<option value="public.blog_posts"') && (su.match(/class="tr-row"/g) || []).length === AD.TR.suggest(tables).length && /value="last_sign_in_at" selected/.test(su), su.startsWith('ERR') ? su.slice(0, 300) : undefined);
   ok('...with a filter on each row and a way to add more', su.includes('name="t_fcol"') && su.includes('name="t_fval"') && su.includes('id="tr-add"') && su.includes('id="tr-tables"'));
-  ok('...and suggests filling in Active users and Waitlist sign-ups', /name="fill_active"[\s\S]*?value="sw_active" selected/.test(su) && /name="fill_total"[\s\S]*?value="sw_waitlist" selected/.test(su));
-  ok('workspace and the Active users page link here', read('views/workspace/index.ejs').includes('href="/app-data"') && read('views/workspace/metric.ejs').includes('href="/app-data"'));
+  ok('...and no longer offers to fill dashboard numbers', !/name="fill_active"/.test(su));
+  ok('the Connections page and project numbers link here', read('views/site/connections.ejs').includes('href="/app-data"') && read('views/app/numbers.ejs').includes('href="/app-data"'));
   ok('routes are behind sign-in; secrets stored by the server only', /app\.use\('\/app-data', requireAuth/.test(read('server.js')) && /data_connection_store/.test(read('src/app_data/common.js')) && !/data_connection_secret/.test(read('src/routes/app_data.js')));
   ok('the migration is marked applied, and its tables are in the live snapshot', /^-- Applied live/.test(read('migrations/2026-11-18_app_data.sql')) && !require('./schema-pending.json').migrations['2026-11-18_app_data.sql'] && require('./schema-snapshot.json').columns.app_metrics.includes('active_30d'));
 

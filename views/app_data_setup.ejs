@@ -52,22 +52,7 @@
     <p class="muted"><%= conn.kind === 'firebase' ? 'Firebase Authentication records when each user signed up and last signed in, so NoBossly counts users, new users and active users from it.' : 'WordPress records when each user registered, so NoBossly counts users and new users. It does not record sign-ins, so there are no active-user numbers.' %></p>
   <% } %>
 
-  <fieldset class="ad-fill">
-    <legend><strong>Fill in my dashboard numbers</strong> <span class="muted small">(optional)</span></legend>
-    <p class="muted small" style="margin:.2rem 0 .5rem">Each time it counts, NoBossly logs the count as this month's number for you, so you do not type it.</p>
-    <% [['total', 'Total'], ['active', 'Active (last 30 days)'], ['new', 'New this period']].forEach(function (row) { if (row[0] === 'active' && conn.kind === 'wordpress') return; var cur = fillOf(row[0]); %>
-      <div class="ad-fill-row">
-        <span><%= row[1] %></span>
-        <% if (needsTable && rows.length) { %>
-          <select name="fill_<%= row[0] %>_from" aria-label="From which tracker"><% rows.forEach(function (tr) { %><option value="<%= tr.key %>" <%= cur.tracker === tr.key ? 'selected' : '' %>><%= tr.label || tr.key %></option><% }) %></select>
-        <% } %>
-        <select name="fill_<%= row[0] %>" aria-label="Into which number">
-          <option value="">Don't fill in</option>
-          <% fillable.forEach(function (m) { %><option value="<%= m.key %>" <%= cur.metric === m.key ? 'selected' : '' %>><%= m.label %><%= m.mine ? '' : ' (another path)' %></option><% }) %>
-        </select>
-      </div>
-    <% }) %>
-  </fieldset>
+  <p class="muted small">Counts show on this page. To use one on a proof page, add it as a tracked number in a project (Numbers, then Track a number).</p>
   <button class="btn btn-primary" style="margin-top:.6rem" <%= needsTable && !tables.length ? 'disabled' : '' %>>Save and count</button>
 </form>
 <% if (needsTable && tables.length) { %>

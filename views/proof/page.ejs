@@ -1,0 +1,94 @@
+<%- include('../partials/head') %>
+<% var fmtMonth = function (d) { return d ? new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : ''; };
+   var fmtDay = function (d) { return d ? new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
+   var OUT = { supported: 'Supported', refuted: 'Refuted', mixed: 'Mixed' }; %>
+<% if (m.example) { %><div class="wrap"><p class="warn" style="margin-top:1rem">This is an example proof page. The business and every number on it are made up. <a href="/signup">Make your own</a>.</p></div><% } %>
+<div class="band-tight band-white">
+  <div class="wrap">
+    <div class="row" style="align-items:flex-start">
+      <div style="max-width:60ch">
+        <p class="small muted"><%= m.kind.label %><% if (m.owner.name) { %>, by <%= m.owner.name %><% } %></p>
+        <h1 style="font-size:clamp(2rem,1.4rem + 2vw,3rem);margin-top:.3rem"><%= m.name %></h1>
+        <% if (m.headline) { %><p class="lead" style="margin-top:.5rem"><%= m.headline %></p><% } %>
+        <p class="small muted" style="margin-top:.8rem">On NoBossly since <%= fmtMonth(m.started) %><% if (m.verifiedSince) { %>. Verified data since <%= fmtMonth(m.verifiedSince) %><% } %>.</p>
+      </div>
+      <% if (m.contact) { %><a class="btn btn-primary" href="<%= m.contact.url %>" rel="noopener nofollow" target="_blank"><%= m.contact.label %></a><% } %>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" style="padding-top:2rem;padding-bottom:1rem">
+  <% if (m.income && m.income.hasAny) { %>
+    <section class="card" aria-labelledby="inc-h" style="padding:1.6rem">
+      <div class="row"><h2 id="inc-h" style="margin:0">Income</h2><span class="pv pv-lg pv-<%= m.income.label %>"><%= m.income.label === 'verified' ? m.income.verifiedShare + '% verified' : P.LABELS[m.income.label].text %></span></div>
+      <p style="margin-top:1rem"><span class="goal-num"><%= m.income.pace %></span> <span class="goal-of">a month, averaged over the last three full months<%= m.income.exact ? '' : ' (shown as a range)' %></span></p>
+      <% if (m.income.goal) { %>
+        <div class="progress" style="max-width:520px" aria-label="Progress to goal"><span style="width:<%= m.income.progress %>%"></span></div>
+        <p class="small muted"><%= m.income.progress %>% of the goal of <%= m.income.goal %> a month<% if (m.income.goalLabel && m.income.goalLabel !== 'Monthly income goal') { %> (<%= m.income.goalLabel %>)<% } %><% if (m.income.goalBy) { %>, aiming for <%= fmtMonth(m.income.goalBy) %><% } %>.</p>
+      <% } %>
+      <% if (m.income.exact) { %>
+        <div class="bar-chart" style="margin-top:1.2rem;max-width:720px" role="img" aria-label="Monthly income, last 12 months">
+          <% m.income.series.forEach(function (x) { %><div class="bar" title="<%= x.label %>: <%= P.money(x.total) %>"><span class="b-verified" style="height:<%= (100 * x.verified / m.income.max).toFixed(1) %>%"></span><span class="b-imported" style="height:<%= (100 * x.imported / m.income.max).toFixed(1) %>%"></span><span class="b-self" style="height:<%= (100 * x.self / m.income.max).toFixed(1) %>%"></span></div><% }) %>
+        </div>
+        <div class="bar-labels" style="max-width:720px"><% m.income.series.forEach(function (x) { %><span><%= x.label %></span><% }) %></div>
+      <% } %>
+      <p class="small" style="margin-top:1rem">Sources: <% m.income.providers.forEach(function (x, i) { %><%= i ? ', ' : '' %><%= x.label %> <span class="pv pv-<%= x.provenance %>"><%= P.LABELS[x.provenance].text %></span><% }) %></p>
+    </section>
+  <% } %>
+
+  <% if (m.metrics.length) { %>
+    <section aria-labelledby="num-h" style="margin:2rem 0">
+      <h2 id="num-h">Numbers</h2>
+      <div class="grid" style="margin-top:.8rem">
+        <% m.metrics.forEach(function (x) { %>
+          <div class="card" style="margin:0">
+            <div class="row"><span class="small muted"><%= x.label %></span><span class="pv pv-<%= x.provenance %>"><%= P.LABELS[x.provenance].text %></span></div>
+            <p class="display" style="font-size:1.9rem;margin-top:.4rem"><%= x.value %></p>
+            <p class="tiny muted">As of <%= fmtDay(x.day) %><% if (x.baseline && x.since && x.since !== x.day) { %>, from <%= x.baseline %> on <%= fmtDay(x.since) %><% } %></p>
+            <% if (x.spark.length > 2) { %><div class="spark" style="margin-top:.6rem" aria-hidden="true"><% x.spark.forEach(function (h) { %><span style="height:<%= h %>%"></span><% }) %></div><% } %>
+          </div>
+        <% }) %>
+      </div>
+    </section>
+  <% } %>
+
+  <% if (m.tests && (m.tests.counts.total || m.tests.experiments)) { %>
+    <section class="card" aria-labelledby="t-h" style="padding:1.6rem">
+      <h2 id="t-h">What has been tested</h2>
+      <p class="muted"><%= m.tests.counts.total %> claim<%= m.tests.counts.total === 1 ? '' : 's' %> written down, <%= m.tests.experiments %> test<%= m.tests.experiments === 1 ? '' : 's' %> finished<% if (m.tests.running) { %>, <%= m.tests.running %> running<% } %>. <%= m.tests.counts.supported %> supported, <%= m.tests.counts.refuted %> refuted, <%= m.tests.counts.mixed %> mixed. <span class="pv pv-self">Self-reported</span></p>
+      <% if (m.tests.learned.length) { %>
+        <ul class="list" style="margin-top:.8rem">
+          <% m.tests.learned.forEach(function (x) { %><li><div class="row"><strong><%= x.title %></strong><span class="status status-<%= x.outcome %>"><%= OUT[x.outcome] %></span></div><p class="small" style="margin-top:.2rem"><%= x.learned %></p></li><% }) %>
+        </ul>
+      <% } %>
+    </section>
+  <% } %>
+
+  <% if (m.testimonials.length || m.tcounts.collected) { %>
+    <section aria-labelledby="q-h" style="margin:2rem 0">
+      <div class="row"><h2 id="q-h" style="margin:0">What customers say</h2><span class="small muted"><%= m.tcounts.collected %> collected, <%= m.testimonials.length %> shown here, <%= m.tcounts.attested %> attested</span></div>
+      <div class="grid-2" style="margin-top:1rem">
+        <% m.testimonials.forEach(function (t) { %>
+          <figure class="proof-quote" style="margin:0;padding:1.1rem">
+            <blockquote style="margin:0;font-size:1rem">&ldquo;<%= t.quote %>&rdquo;</blockquote>
+            <% if (t.result) { %><p class="small" style="margin-top:.5rem">Result: <%= t.result %></p><% } %>
+            <footer><span><strong><%= t.name %></strong><%= t.context ? ', ' + t.context : '' %>. <%= t.relationship %>.</span><span class="pv pv-<%= t.provenance %>"><%= P.LABELS[t.provenance].text %></span></footer>
+          </figure>
+        <% }) %>
+      </div>
+    </section>
+  <% } %>
+
+  <% if (m.sources.length) { %>
+    <section class="card" aria-labelledby="s-h">
+      <h2 id="s-h" style="font-size:1.1rem">Connected sources</h2>
+      <ul class="list"><% m.sources.forEach(function (x) { %><li class="row"><span><%= x.label %></span><span class="small muted">Connected <%= fmtDay(x.since) %><% if (x.synced) { %>, last read <%= fmtDay(x.synced) %><% } %></span></li><% }) %></ul>
+    </section>
+  <% } %>
+
+  <section class="callout" style="margin:2rem 0">
+    <p class="small"><strong>How to read this page.</strong> <span class="pv pv-verified">Verified</span> numbers were read from the source by a read-only connection and cannot be edited by the owner. <span class="pv pv-imported">Imported</span> came from a file a platform exported. <span class="pv pv-attested">Attested</span> testimonials were written by customers who confirmed their email. <span class="pv pv-self">Self-reported</span> was entered by the owner. <a href="/proof-labels">More about labels</a>.</p>
+  </section>
+  <p class="small muted center">Made with NoBossly. <a href="/signup?ref=proof">Make your own proof page</a>, free.</p>
+</div>
+<%- include('../partials/foot') %>

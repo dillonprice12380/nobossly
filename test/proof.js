@@ -1,0 +1,203 @@
+// The proof workspace: the arithmetic (src/proof/numbers.js), what a proof
+// page shows (src/proof/page.js), every new page rendering with real-shaped
+// data, and the public site answering.
+//
+//   node test/proof.js
+
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+const ejs = require('ejs');
+const P = require('../src/proof/numbers');
+const K = require('../src/proof/kinds');
+const page = require('../src/proof/page');
+
+let fail = 0;
+const ok = (name, cond, detail) => {
+  if (!cond) fail++;
+  console.log(`  ${cond ? '✓' : '✗'} ${name}${detail !== undefined ? '  — ' + detail : ''}`);
+};
+const NOW = new Date('2026-12-03T15:00:00Z');
+
+console.log('\nWhere income came from:');
+ok('a connector row is verified, named by its provider', P.originOf({ external_id: 'stripe:ch_1' }).provenance === 'verified' && P.originOf({ external_id: 'impact:9' }).provider === 'impact');
+ok('a CSV row is imported', P.originOf({ origin: 'csv' }).provenance === 'imported');
+ok('anything else is self-reported', P.originOf({}).provenance === 'self' && P.originOf({ origin: 'manual' }).provider === 'manual');
+ok('a project can count only some sources', P.counts({ external_id: 'stripe:1' }, ['stripe']) && !P.counts({ external_id: 'stripe:1' }, ['shopify']) && P.counts({}, null));
+
+console.log('\nIncome toward the goal:');
+const rows = [
+  { amount: 1000, entry_date: '2026-09-10', external_id: 'stripe:a' },
+  { amount: 1200, entry_date: '2026-10-10', external_id: 'stripe:b' },
+  { amount: 300, entry_date: '2026-10-20', origin: 'csv' },
+  { amount: 1100, entry_date: '2026-11-05' },
+  { amount: 500, entry_date: '2026-12-01', external_id: 'stripe:c' },
+  { amount: 999, entry_date: '2026-11-05', entry_type: 'expense' },
+  { amount: -50, entry_date: '2026-11-06' }
+];
+const inc = P.income(rows, { goal: 4500, now: NOW });
+ok('12 months, ending this month', inc.series.length === 12 && inc.series[11].key === '2026-12' && inc.series[0].key === '2026-01');
+ok('the pace is the average of the last three full months', inc.pace === 1200, inc.pace);
+ok('this month is shown separately', inc.current.total === 500 && inc.current.verified === 500);
+ok('progress and gap come from the pace', inc.progress === 27 && inc.gap === 3300, inc.progress + ' ' + inc.gap);
+ok('expenses and negative amounts are left out', inc.allTime.total === 4100, inc.allTime.total);
+ok('the verified share is honest', inc.verifiedShare === Math.round(100 * 2700 / 4100), inc.verifiedShare);
+ok('sources are listed with their labels', inc.providers[0].provider === 'stripe' && inc.providers.find(p => p.provider === 'csv').provenance === 'imported' && inc.providers.find(p => p.provider === 'manual').provenance === 'self');
+ok('no goal means no progress bar, not 0%', P.income(rows, { now: NOW }).progress === null);
+ok('counting only Stripe drops the rest', P.income(rows, { sources: ['stripe'], now: NOW }).allTime.total === 2700);
+ok('a range hides the exact amount', P.band(1200) === '$1,000 to $2,500' && P.band(0) === '$0' && P.band(400000) === 'over $250,000');
+
+console.log('\nTracked numbers:');
+const m = { id: 'm1', baseline: 10, target: 30, direction: 'up' };
+const ms = P.metricSummary(m, [{ metric_id: 'm1', day: '2026-11-01', value: 12 }, { metric_id: 'm1', day: '2026-12-01', value: 20 }, { metric_id: 'x', day: '2026-12-01', value: 999 }]);
+ok('latest value, change from baseline and progress to target', ms.latest === 20 && ms.change === 10 && ms.progress === 50 && ms.improving === true);
+ok('lower-is-better numbers improve going down', P.metricSummary({ id: 'm', baseline: 10, direction: 'down' }, [{ metric_id: 'm', day: '2026-12-01', value: 6 }]).improving === true);
+ok('no values: nothing made up', P.metricSummary(m, []).latest === null && P.metricSummary(m, []).progress === null);
+ok('units format', P.fmtUnit(1234.5, 'money') === '$1,235' && P.fmtUnit(38, 'percent') === '38%' && P.fmtUnit(null, 'number') === '-');
+
+console.log('\nChannel tests:');
+const ct = P.channelResults({ hourly_rate: 30, channels: [
+  { name: 'Flyers', cash: 100, hours: 10, leads: 8, customers: 4 },
+  { name: 'Instagram', cash: 300, hours: 2, leads: 20, customers: 3 },
+  { name: 'Cold email', cash: 0, hours: 12, leads: 6, customers: 0 }
+] });
+ok('time is counted at the hourly rate', ct.rows[0].cost === 400 && ct.rows[2].cost === 360);
+ok('cost per lead and per customer', ct.rows[0].perLead === 50 && ct.rows[0].perCustomer === 100 && ct.rows[2].perCustomer === null);
+ok('the cheapest per customer wins', ct.best === 'Flyers' && ct.basis === 'customer');
+ok('with no customers yet, cheapest per lead leads', P.channelResults({ hourly_rate: 0, channels: [{ name: 'A', cash: 10, leads: 1 }, { name: 'B', cash: 10, leads: 5 }] }).best === 'B');
+
+console.log('\nLeads:');
+const ls = P.leadStats([
+  { stage: 'won', channel: 'Flyers', came_in_at: '2026-12-01T10:00:00Z', first_reply_at: '2026-12-01T10:30:00Z', value: 500 },
+  { stage: 'lost', channel: 'Flyers', came_in_at: '2026-12-01T10:00:00Z', first_reply_at: '2026-12-01T13:00:00Z' },
+  { stage: 'won', channel: 'Ads', came_in_at: '2026-12-01T10:00:00Z', first_reply_at: '2026-12-02T10:00:00Z', value: 200 },
+  { stage: 'new', channel: null, came_in_at: '2026-12-02T10:00:00Z' }
+]);
+ok('close rate counts only decided leads', ls.closeRate === 67 && ls.open === 1);
+ok('typical first reply is the median', ls.medianReplyHours === 3 && ls.within1h === 33, ls.medianReplyHours);
+ok('won value and by-channel counts', ls.wonValue === 700 && ls.byChannel[0].channel === 'Flyers' && ls.byChannel[0].won === 1);
+ok('reply times read plainly', P.hoursText(.25) === '15 min' && P.hoursText(3) === '3 h' && P.hoursText(72) === '3 days');
+
+console.log('\nClaims, testimonials, weeks and links:');
+const claims = [{ status: 'supported', risk: 5 }, { status: 'untested', risk: 2, created_at: 'b' }, { status: 'untested', risk: 5, created_at: 'a' }, { status: 'testing', risk: 4 }];
+ok('untested and riskiest first', P.byRisk(claims)[0].risk === 5 && P.byRisk(claims)[0].status === 'untested' && P.byRisk(claims)[2].status === 'testing');
+const ts = [
+  { source: 'form', email_confirmed_at: 'x', consent_public: true, displayed: true },
+  { source: 'form', consent_public: true, displayed: true },
+  { source: 'form', email_confirmed_at: 'x', consent_public: false, displayed: true },
+  { source: 'self', displayed: false }
+];
+ok('a confirmed customer testimonial is attested; unconfirmed or typed is self-reported', P.testimonialLabel(ts[0]) === 'attested' && P.testimonialLabel(ts[1]) === 'self' && P.testimonialLabel(ts[3]) === 'self');
+ok('collected counts every one; shown only those allowed and displayed', (c => c.collected === 4 && c.displayed === 2 && c.attested === 2 && c.waiting === 1)(P.testimonialCounts(ts)));
+ok('weeks start on Monday', P.weekStart(new Date('2026-12-03T12:00:00Z')) === '2026-11-30' && P.weekStart(new Date('2026-12-06T12:00:00Z')) === '2026-11-30');
+ok('slugs are simple and unique-ish', P.newSlug("Ana's Bakery & Café", () => 'ab12') === 'ana-s-bakery-cafe-ab12' && P.isSlug(P.newSlug('!!', () => 'zz99')) && !P.isSlug('Bad Slug'));
+const steps = P.firstSteps({ id: 'p1', goal_monthly: 100, proof_published: false }, { claims: 1, evidence: 0, connections: 0, incomeRows: 3 });
+ok('first steps come from the data', steps.map(s => s.done).join(',') === 'true,true,false,true,false');
+
+console.log('\nBuilder types:');
+ok('six types plus blank', K.LIST.length === 7 && K.isKind('creator') && !K.isKind('nope') && K.get('nope').key === 'other');
+ok('every suggested connection has a page', K.LIST.every(k => k.connect.every(c => K.CONNECT[c] && K.CONNECT[c].href)));
+ok('templates hold short labels, not lessons', K.LIST.every(k => k.metrics.every(x => x.label.length <= 40) && k.claimHints.every(h => h.length <= 70)));
+
+console.log('\nA proof page shows what the owner chose, honestly:');
+const data = {
+  project: { name: 'Test Co', kind: 'local', slug: 'test-co-1x2y', goal_monthly: 4500, created_at: '2026-01-01T00:00:00Z', proof_settings: { income_exact: false } },
+  owner: { display_name: 'Ana' }, incomeRows: rows,
+  metrics: [{ id: 'm1', label: 'Orders', unit: 'number' }, { id: 'm2', label: 'Empty', unit: 'number' }, { id: 'm3', label: 'Users', unit: 'number', source: 'app_tracker' }],
+  values: [{ metric_id: 'm1', day: '2026-12-01', value: 7 }], tracked: { m3: [{ metric_id: 'm3', day: '2026-12-01', value: 120 }] },
+  claims: [{ status: 'supported' }, { status: 'refuted' }],
+  experiments: [{ status: 'done', outcome: 'supported', title: 'T', learned: 'L', finished_at: 'x' }, { status: 'done', outcome: 'refuted', title: 'U' }],
+  testimonials: [
+    { source: 'form', author_name: 'A', relationship: 'paid_customer', quote: 'Great work, really.', consent_public: true, displayed: true, email_confirmed_at: 'x', created_at: '2' },
+    { source: 'self', author_name: 'B', relationship: 'friend_family', quote: 'My friend is great.', displayed: true, created_at: '3' },
+    { source: 'form', author_name: 'C', relationship: 'client', quote: 'Hidden one, still counted.', consent_public: true, displayed: false, created_at: '1' },
+    { source: 'form', author_name: 'D', relationship: 'client', quote: 'Private, not for public use.', consent_public: false, displayed: true, created_at: '1' }
+  ],
+  connections: { pay: [{ provider: 'stripe', status: 'active', created_at: '2026-02-01T00:00:00Z' }, { provider: 'shopify', status: 'error', created_at: '2026-03-01' }], data: [] }
+};
+const pm = page.build(data, { now: NOW });
+ok('income shows as a range unless exact is chosen', pm.income.pace === '$1,000 to $2,500' && !pm.income.exact);
+ok('exact amounts when chosen', page.build(Object.assign({}, data, { project: Object.assign({}, data.project, { proof_settings: { income_exact: true } }) }), { now: NOW }).income.pace === '$1,200');
+ok('numbers with no value are left off; connected ones are verified', pm.metrics.length === 2 && pm.metrics.find(x => x.label === 'Users').provenance === 'verified' && pm.metrics.find(x => x.label === 'Orders').provenance === 'self');
+ok('tests: counts and what was learned', pm.tests.counts.supported === 1 && pm.tests.experiments === 2 && pm.tests.learned.length === 1);
+ok('testimonials: attested first, hidden and private ones left off', pm.testimonials.length === 2 && pm.testimonials[0].provenance === 'attested' && pm.testimonials[1].relationship === 'Friend or family');
+ok('...but every one stays in the collected count', pm.tcounts.collected === 4 && pm.tcounts.displayed === 2);
+ok('a broken connection is not listed as a source', pm.sources.length === 1 && pm.sources[0].label === 'Stripe');
+ok('verified since is the earliest connection or verified payment', pm.verifiedSince === '2026-02-01T00:00:00Z');
+const hidden = page.build(Object.assign({}, data, { project: Object.assign({}, data.project, { proof_settings: { show_income: false, show_tests: false, show_testimonials: false, show_connections: false } }) }), { now: NOW });
+ok('sections the owner turns off are not built at all', hidden.income === null && hidden.tests === null && hidden.testimonials.length === 0 && hidden.sources.length === 0);
+ok('...yet the collected count is still known', hidden.tcounts.collected === 4);
+
+console.log('\nEvery new page renders:');
+const ROOT = path.join(__dirname, '..');
+const base = {
+  title: 'T', user: { id: 'u', email: 'a@b.c' }, profile: { username: 'ana', display_name: 'Ana', is_admin: false }, currentPath: '/app',
+  flags: require('../src/features').FLAGS, msg: 'Saved.', P, K, canonicalUrl: 'https://nobossly.com/x', metaDescription: 'd'
+};
+const render = (f, d) => {
+  try { return ejs.render(fs.readFileSync(path.join(ROOT, 'views', f), 'utf8'), Object.assign({}, base, d), { filename: path.join(ROOT, 'views', f) }); }
+  catch (e) { return 'ERR ' + e.message; }
+};
+const project = { id: '11111111-1111-1111-1111-111111111111', user_id: 'u', name: 'Ana Bakes', kind: 'local', slug: 'ana-bakes-ab12', one_liner: 'Bread', goal_monthly: 4500, goal_label: 'Monthly income goal', income_sources: null, proof_published: true, proof_settings: {}, collect_token: 'abcdefabcdefabcdefabcdef', created_at: '2026-01-01' };
+const proj = { project, kind: K.get('local'), tab: 'overview' };
+const pages = {
+  'app/projects.ejs': { list: [project], archived: [Object.assign({}, project, { id: '2' })] },
+  'app/new.ejs': { kind: 'creator', err: 'x', first: true },
+  'app/not_ready.ejs': {},
+  'app/overview.ejs': Object.assign({}, proj, { income: inc, steps, claims: P.byRisk([{ statement: 'S', status: 'testing', risk: 3 }]), counts: P.claimCounts([]), due: [{ id: 'e', title: 'E', status: 'running', deadline: '2026-11-01' }], today: '2026-12-03', tcounts: P.testimonialCounts(ts), evidenceCount: 2, nConn: 1, checkin: { learned: 'L' }, week: '2026-11-30', recentCheckins: [{ week_start: '2026-11-23', learned: 'Earlier', next_step: 'N' }] }),
+  'app/tests.ejs': Object.assign({}, proj, { claims: [{ id: 'c1', statement: 'People pay', kind: 'price', risk: 4, status: 'testing' }], experiments: [], ev: { c1: { for: 1, against: 0, total: 1 } }, counts: P.claimCounts([]), edit: { id: 'e1', title: 'Flyers', status: 'running', threshold: '3 orders' }, forClaim: null, open: [{ id: 'e1', title: 'Flyers', status: 'planned', claim_id: 'c1', change: 'C', measure: 'M', sample_target: 20 }], done: [{ id: 'e2', title: 'Old', outcome: 'refuted', learned: 'No', finished_at: '2026-11-01', result_value: 2 }] }),
+  'app/evidence.ejs': Object.assign({}, proj, { evidence: [{ id: 'v', kind: 'interview', title: 'Call', body: 'B', source_name: 'Jo', occurred_on: '2026-12-01', url: 'https://x.y', claim_id: 'c1', signal: 'for' }], claims: [{ id: 'c1', statement: 'People pay' }], testimonials: [Object.assign({ id: 't', author_name: 'A', quote: 'Q is long enough', relationship: 'client', created_at: '2026-12-01' }, ts[1])], tcounts: P.testimonialCounts(ts), surveys: [{ id: 's', title: 'S', response_count: 3 }], otherSurveys: [{ id: 's2', title: 'S2' }], collectUrl: 'https://nobossly.com/t/x', filter: '' }),
+  'app/numbers.ejs': Object.assign({}, proj, { income: inc, metrics: [Object.assign({ label: 'Orders', unit: 'number', public: true, source: 'manual' }, m), { id: 'm9', label: 'Users', unit: 'number', source: 'app_tracker', public: false }], sums: { m1: ms, m9: P.metricSummary({ id: 'm9' }, []) }, values: [], allSources: ['stripe', 'csv'], trackers: [{ ref: 'c:t1', label: 'App: Users' }], today: '2026-12-03' }),
+  'app/channels.ejs': Object.assign({}, proj, { tests: [Object.assign({ id: 't', name: 'Lunch', status: 'running', started_on: '2026-11-01', hourly_rate: 30, channels: [] }, { r: ct }), Object.assign({ id: 't2', name: 'Done', status: 'done', winner: 'Flyers', started_on: '2026-10-01', hourly_rate: 30 }, { r: ct })], leads: [{ id: 'l', name: 'Acme', stage: 'new', came_in_at: '2026-12-01T10:00:00Z', touches: 0 }, { id: 'l2', name: 'Beta', stage: 'won', channel: 'Flyers', value: 300, came_in_at: '2026-12-01T10:00:00Z', first_reply_at: '2026-12-01T11:00:00Z', touches: 2 }], stats: ls, stage: '' }),
+  'app/proof.ejs': Object.assign({}, proj, { metrics: [{ id: 'm1', label: 'Orders', public: true }], tcounts: P.testimonialCounts(ts), s: {}, proofUrl: 'https://nobossly.com/proof/x', site: 'https://nobossly.com' }),
+  'app/settings.ejs': Object.assign({}, proj, { err: null }),
+  'proof/page.ejs': { m: pm, bare: true, user: null },
+  'proof/testimonial_form.ejs': { p: { name: 'Ana Bakes', owner: 'Ana', one_liner: 'x' }, err: 'Add your name.', values: {}, sent: false, user: null },
+  'proof/confirmed.ejs': { ok: true, name: 'Ana Bakes', user: null },
+  'site/connections.ejs': { pay: [{ provider: 'stripe', status: 'error', last_error: 'Bad key', imported_count: 3 }], data: [{ label: 'Supabase', status: 'active', last_error: 'x' }] },
+  'account.ejs': { p: { username: 'ana', display_name: 'Ana' }, msg: null, err: null }
+};
+for (const [f, d] of Object.entries(pages)) {
+  const html = render(f, d);
+  ok(f, !html.startsWith('ERR') && html.includes('</html>'), html.startsWith('ERR') ? html.slice(0, 300) : undefined);
+}
+const proofHtml = render('proof/page.ejs', pages['proof/page.ejs']);
+ok('the proof page states collected and shown counts', proofHtml.includes('4 collected, 2 shown here'));
+ok('...and labels each testimonial', proofHtml.includes('pv-attested') && proofHtml.includes('pv-self'));
+ok('...and never prints a customer email', !proofHtml.includes('@') || !/[\w.-]+@[\w-]+\.\w+/.test(proofHtml.replace(/https?:\/\/\S+/g, '')));
+ok('the project bar shows on project pages', render('app/overview.ejs', pages['app/overview.ejs']).includes('aria-label="Project"'));
+ok('signed out, the header offers Start free', render('proof/confirmed.ejs', pages['proof/confirmed.ejs']).includes('Start free'));
+
+(async () => {
+  console.log('\nThe public site answers:');
+  process.env.SUPABASE_URL = process.env.SUPABASE_URL || 'https://example.invalid';
+  process.env.SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'anon';
+  const app = require('../server');
+  const server = http.createServer(app);
+  await new Promise(r => server.listen(0, r));
+  const port = server.address().port;
+  const get = u => new Promise(res => http.get({ port, path: u }, r => { let b = ''; r.on('data', c => { b += c; }); r.on('end', () => res({ status: r.statusCode, loc: r.headers.location, body: b })); }));
+  const site = require('../src/routes/site');
+  const urls = ['/', '/how-it-works', '/for', '/proof-labels', '/pricing', '/about', '/what-we-dont-do', '/security', '/help', '/calculators', '/blog', '/proof-example', '/login', '/signup', '/sitemap.xml', '/blog.rss', '/robots.txt']
+    .concat(K.LIST.filter(k => k.key !== 'other').map(k => '/for/' + k.key))
+    .concat(Object.keys(site.CALCS).map(k => '/calculators/' + k))
+    .concat(site.posts().map(p => '/blog/' + p.slug));
+  const bad = [];
+  for (const u of urls) { const r = await get(u); if (r.status !== 200) bad.push(u + ' ' + r.status); }
+  ok('every public page returns 200 (' + urls.length + ')', !bad.length, bad.join(', '));
+  ok('there are blog posts, newest first', site.posts().length >= 6 && site.posts().every((p, i, a) => !i || a[i - 1].date >= p.date));
+  const redirects = { '/guides/x': '/calculators', '/dashboard': '/app', '/community/qa': '/app', '/paths/creator': '/for', '/tools/tax': '/calculators/tax-set-aside', '/blog/how-to-become-an-entrepreneur': '/blog' };
+  const wrong = [];
+  for (const [u, to] of Object.entries(redirects)) { const r = await get(u); if (r.status !== 301 || r.loc !== to) wrong.push(u + ' ' + r.status + ' ' + r.loc); }
+  ok('old pages redirect somewhere useful', !wrong.length, wrong.join(', '));
+  const app1 = await get('/app');
+  ok('the workspace needs a login', app1.status === 302 && /\/login/.test(app1.loc));
+  const go = await get('/go/the-blox');
+  ok('the coaching link goes to The Blox, tagged', go.status === 302 && /betablox\.com\/theblox/.test(go.loc) && /utm_source=nobossly/.test(go.loc));
+  const home = await get('/');
+  ok('the home page says what it is and what it is not', home.body.includes('Proof that your business is working') && home.body.includes('A tool, not a course'));
+  ok('...and shows all four labels', ['pv-verified', 'pv-imported', 'pv-attested', 'pv-self'].every(c => home.body.includes(c)));
+  server.close();
+  console.log(fail ? `\n${fail} failed` : '\nAll good');
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

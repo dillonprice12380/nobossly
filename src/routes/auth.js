@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const { anonClient, userClient, serviceClient } = require('../supabase');
 const { setSessionCookies, clearSessionCookies, cookieOpts, cookieDomainOpts } = require('../middleware/auth');
 const mailer = require('../mailer');
-const pathsLib = require('../paths');
+const kinds = require('../proof/kinds');
 const { relativePath } = require('../safe_back');
 function callbackBase(req) {
   const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
@@ -17,7 +17,7 @@ const nextOf = v => { const p = relativePath(v); return p && !/^\/(login|logout|
 
 router.get('/login', (req, res) => {
   const next = nextOf(req.query.next);
-  if (req.user) return res.redirect(next || '/dashboard');
+  if (req.user) return res.redirect(next || '/app');
   res.render('login', { title: 'Log in', error: null, message: req.query.m || null, next });
 });
 
@@ -30,53 +30,40 @@ router.post('/login', async (req, res) => {
     return res.render('login', { title: 'Log in', error: error ? error.message : 'Login failed', message: null, next });
   }
   setSessionCookies(res, data.session);
-  res.redirect(next || '/dashboard');
+  res.redirect(next || '/app');
 });
 
-const keepPath = req => pathsLib.isPath((req.body && req.body.path) || (req.query && req.query.path))
-  ? ((req.body && req.body.path) || req.query.path) : null;
-const pathDefOf = req => { const p = keepPath(req); return p ? pathsLib.get(p) : null; };
+// /for/creator links here with ?kind=creator; the first project starts as that kind.
+const kindOf = req => { const k = (req.body && req.body.kind) || (req.query && req.query.kind); return kinds.isKind(k) ? k : null; };
+const firstProject = req => '/app/new?first=1' + (kindOf(req) ? '&kind=' + kindOf(req) : '');
 
 router.get('/signup', (req, res) => {
-  if (req.user) return res.redirect('/dashboard');
-  // A path landing page links here with ?path=creator. Carried through the form
-  // so the founder is not asked to choose again on the other side of signup.
-  const path = pathsLib.isPath(req.query.path) ? req.query.path : null;
-  res.render('signup', { title: 'Sign up', error: null, path, pathDef: path ? pathsLib.get(path) : null });
+  if (req.user) return res.redirect('/app');
+  res.render('signup', { title: 'Sign up', error: null, kind: kindOf(req) });
 });
 
 router.post('/signup', async (req, res) => {
   const { email, password } = req.body;
-  const chosenPath = keepPath(req);
-  if (!password || password.length < 8) {
-    return res.render('signup', { title: 'Sign up', error: 'Password must be at least 8 characters.', path: keepPath(req), pathDef: pathDefOf(req) });
+    if (!password || password.length < 8) {
+    return res.render('signup', { title: 'Sign up', error: 'Password must be at least 8 characters.', kind: kindOf(req) });
   }
   const username = String(req.body.username || '').trim().toLowerCase();
   if (!/^[a-z0-9_]{3,24}$/.test(username)) {
-    return res.render('signup', { title: 'Sign up', error: 'Community username must be 3-24 characters: letters, numbers, underscores.', path: keepPath(req), pathDef: pathDefOf(req) });
+    return res.render('signup', { title: 'Sign up', error: 'Username must be 3-24 characters: letters, numbers, underscores.', kind: kindOf(req) });
   }
   const sb = anonClient();
   const { data: taken } = await sb.from('profiles').select('id').eq('username', username).maybeSingle();
-  if (taken) return res.render('signup', { title: 'Sign up', error: 'That username is taken. Try another.', path: keepPath(req), pathDef: pathDefOf(req) });
+  if (taken) return res.render('signup', { title: 'Sign up', error: 'That username is taken. Try another.', kind: kindOf(req) });
   // A password from a known data breach is refused (src/pwned.js).
   const leaked = await pwned.refusal(password);
-  if (leaked) return res.render('signup', { title: 'Sign up', error: leaked, path: keepPath(req), pathDef: pathDefOf(req) });
+  if (leaked) return res.render('signup', { title: 'Sign up', error: leaked, kind: kindOf(req) });
   const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username } } });
-  if (error) return res.render('signup', { title: 'Sign up', error: error.message, path: keepPath(req), pathDef: pathDefOf(req) });
+  if (error) return res.render('signup', { title: 'Sign up', error: error.message, kind: kindOf(req) });
   // Fire-and-forget: a mail failure must never block a signup.
   if (data.user) mailer.send('welcome', email, username, { userId: data.user.id }).catch(() => {});
   if (data.session) {
     setSessionCookies(res, data.session);
-    // Straight into the product. If a path landing page already chose a path,
-    // save it and go straight to the dashboard; otherwise send them to pick one.
-    if (chosenPath) {
-      try {
-        await userClient(data.session.access_token).from('profiles')
-          .update({ path: chosenPath, onboarding_completed: true }).eq('id', data.user.id);
-      } catch (_) { /* /choose-path is a fine fallback if this write fails */ }
-      return res.redirect('/dashboard');
-    }
-    return res.redirect('/choose-path');
+    return res.redirect(firstProject(req));
   }
   res.redirect('/login?m=' + encodeURIComponent('Check your email to confirm your account, then log in.'));
 });
@@ -145,7 +132,7 @@ router.post('/reset', async (req, res) => {
     console.error('password update', e && e.message);
     return fail('Could not update your password just now. Please try again.');
   }
-  res.redirect('/dashboard');
+  res.redirect('/app');
 });
 
 router.post('/logout', (req, res) => {
@@ -251,7 +238,7 @@ router.get('/auth/callback', async (req, res) => {
       }
     }
 
-    res.redirect('/dashboard');
+    res.redirect('/app');
   } catch (e) {
     res.redirect('/login?m=' + encodeURIComponent('Social sign-in failed.'));
   }
@@ -262,7 +249,7 @@ const USERNAME_RE = /^[a-z0-9_]{3,24}$/;
 
 router.get('/choose-username', (req, res) => {
   if (!req.user) return res.redirect('/login');
-  if (req.profile && !req.profile.needs_username) return res.redirect('/dashboard');
+  if (req.profile && !req.profile.needs_username) return res.redirect('/app');
   const meta = req.user.user_metadata || {};
   const suggestedName = (req.profile && req.profile.display_name) || meta.full_name || meta.name || '';
   const suggestedUser = (req.profile && req.profile.username) || '';
@@ -284,9 +271,7 @@ router.post('/choose-username', async (req, res) => {
     .update({ username, display_name: displayName || username, needs_username: false })
     .eq('id', req.user.id);
   if (error) return rerender('Could not save that username: ' + error.message);
-  // After a first-time OAuth sign-up, send them to pick a path if they haven't.
-  if (req.profile && !req.profile.path) return res.redirect('/choose-path');
-  res.redirect('/dashboard');
+  res.redirect('/app');
 });
 
 module.exports = router;

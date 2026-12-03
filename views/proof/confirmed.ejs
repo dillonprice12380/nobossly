@@ -1,0 +1,12 @@
+<%- include('../partials/head') %>
+<div class="card" style="margin-top:1rem">
+  <% if (ok) { %>
+    <h1>Confirmed</h1>
+    <p class="lead" style="margin-top:.6rem">Thanks. Your testimonial<%= name ? ' for ' + name : '' %> is now labeled <span class="pv pv-attested">Attested</span>.</p>
+  <% } else { %>
+    <h1>Link not found</h1>
+    <p class="lead" style="margin-top:.6rem">This confirmation link is not valid. It may have been copied incompletely.</p>
+  <% } %>
+  <p style="margin-top:1rem"><a href="/">What is NoBossly?</a></p>
+</div>
+<%- include('../partials/foot') %>

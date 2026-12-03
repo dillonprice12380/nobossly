@@ -1,32 +1,17 @@
 <%- include('../partials/head') %>
-<div class="page-head"><div><h1>&#x1F6E0; Admin</h1></div></div>
+<div class="page-head"><div><h1>Admin</h1></div></div>
 <%- include('nav') %>
 <div class="stat-row">
-  <div class="stat card"><span class="stat-num"><%= stats.users %></span><span class="muted">users</span></div>
-  <div class="stat card"><span class="stat-num"><%= stats.ideas %></span><span class="muted">ideas generated</span></div>
-  <div class="stat card"><span class="stat-num"><%= stats.threads %></span><span class="muted">forum threads</span></div>
-  <div class="stat card"><span class="stat-num"><%= stats.contents %></span><span class="muted">content items</span></div>
+  <div class="card"><span class="stat-num"><%= stats.users %></span><span class="muted">members</span></div>
+  <div class="card"><span class="stat-num"><%= stats.projects %></span><span class="muted">projects</span></div>
+  <div class="card"><span class="stat-num"><%= stats.published %></span><span class="muted">proof pages live</span></div>
+  <div class="card"><span class="stat-num"><%= stats.testimonials %></span><span class="muted">testimonials</span></div>
+  <div class="card"><span class="stat-num"><%= stats.clicks %></span><span class="muted">clicks to The Blox</span></div>
 </div>
-
-<% if (typeof pendingVerifications !== 'undefined' && pendingVerifications > 0) { %>
-<div class="card" style="margin-top:1.25rem;border-left:4px solid var(--accent,#e0a94e)">
-  <strong>✅ <%= pendingVerifications %> level verification<%= pendingVerifications == 1 ? '' : 's' %> waiting for review</strong>
-  <p class="muted" style="margin:.35rem 0 .75rem">A member reached Level 8+. Their real-world unlocks open when you approve. This is a great excuse to personally talk to one of your best users.</p>
-  <a class="btn" href="/admin/verifications">Review now</a>
-</div>
-<% } %>
-
-<% if (typeof pendingProviders !== 'undefined' && pendingProviders > 0) { %>
-<div class="card" style="margin-top:1.25rem;border-left:4px solid var(--accent)">
-  <strong>🎓 <%= pendingProviders %> provider application<%= pendingProviders == 1 ? '' : 's' %> waiting</strong>
-  <p class="muted" style="margin:.35rem 0 .75rem">Accelerators, programs or teachers asking to list on NoBossly.</p>
-  <a class="btn" href="/admin/providers">Review now</a>
-</div>
-<% } %>
 
 <% if (backfilled !== null && backfilled !== undefined) { %>
 <div class="card" style="margin-top:1.25rem;border-left:4px solid var(--green,#2e7d52)">
-  <strong>Backfill complete:</strong> <%= backfilled %> OAuth profile<%= backfilled == 1 ? '' : 's' %> updated. They will now appear in the member directory.
+  <strong>Backfill complete:</strong> <%= backfilled %> OAuth profile<%= backfilled == 1 ? '' : 's' %> updated.
 </div>
 <% } %>
 

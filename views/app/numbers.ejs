@@ -1,0 +1,110 @@
+<%- include('../partials/head') %>
+<% var fmtDate = function (d) { return d ? new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''; };
+   var chosen = project.income_sources || []; %>
+<% if (msg) { %><p class="notice"><%= msg %></p><% } %>
+<div class="page-head">
+  <div><h1>Numbers</h1><p class="muted">Income from your income log, plus the numbers you track for this project. Each one says where it came from.</p></div>
+  <div class="row-start"><a class="btn" href="/budget">Income log</a><a class="btn" href="/connections">Connections</a></div>
+</div>
+
+<section class="card" aria-labelledby="inc-h">
+  <div class="row"><h2 id="inc-h" style="margin:0;font-size:1.15rem">Income, last 12 months</h2>
+    <span class="row-start"><span class="pv pv-verified">Verified</span><span class="pv pv-imported">Imported</span><span class="pv pv-self">Self-reported</span></span></div>
+  <div class="stat-row" style="margin-top:1rem">
+    <div><span class="small muted">Monthly pace</span><span class="stat-num"><%= P.money(income.pace) %></span><span class="tiny muted">Average of the last 3 full months</span></div>
+    <div><span class="small muted">This month so far</span><span class="stat-num"><%= P.money(income.current.total) %></span></div>
+    <div><span class="small muted">Last 12 months</span><span class="stat-num"><%= P.money(income.total12) %></span></div>
+    <div><span class="small muted">Verified share</span><span class="stat-num"><%= income.verifiedShare %>%</span><span class="tiny muted">Of all income since you started</span></div>
+  </div>
+  <div class="bar-chart" role="img" aria-label="Monthly income for the last 12 months, by source">
+    <% income.series.forEach(function (m) { %>
+      <div class="bar" title="<%= m.label %>: <%= P.money(m.total) %>">
+        <span class="b-verified" style="height:<%= (100 * m.verified / income.max).toFixed(1) %>%"></span>
+        <span class="b-imported" style="height:<%= (100 * m.imported / income.max).toFixed(1) %>%"></span>
+        <span class="b-self" style="height:<%= (100 * m.self / income.max).toFixed(1) %>%"></span>
+      </div>
+    <% }) %>
+  </div>
+  <div class="bar-labels"><% income.series.forEach(function (m) { %><span><%= m.label %></span><% }) %></div>
+  <% if (income.providers.length) { %>
+    <table style="margin-top:1rem"><thead><tr><th>Source</th><th>Label</th><th style="text-align:right">Last 12 months</th></tr></thead><tbody>
+      <% income.providers.forEach(function (s) { %><tr><td><%= s.label %></td><td><span class="pv pv-<%= s.provenance %>"><%= P.LABELS[s.provenance].text %></span></td><td style="text-align:right"><%= P.money(s.amount) %></td></tr><% }) %>
+    </tbody></table>
+  <% } else { %>
+    <div class="empty" style="margin-top:1rem">No income logged yet. <a href="/connections">Connect a payment source</a>, <a href="/budget/import">import a CSV</a> or <a href="/budget">log a payment by hand</a>.</div>
+  <% } %>
+</section>
+
+<div class="app-grid">
+  <div>
+    <section class="card" aria-labelledby="m-h">
+      <h2 id="m-h" style="font-size:1.15rem">Tracked numbers</h2>
+      <% if (!metrics.length) { %><div class="empty">No numbers yet. Add one on the right.</div><% } %>
+      <ul class="list">
+        <% metrics.forEach(function (m) { var s = sums[m.id]; var auto = m.source === 'app_tracker'; %>
+          <li>
+            <div class="row">
+              <div style="flex:1;min-width:14rem">
+                <div class="row-start"><strong><%= m.label %></strong><span class="pv pv-<%= auto ? 'verified' : 'self' %>"><%= auto ? 'Verified' : 'Self-reported' %></span><% if (!m.public) { %><span class="small muted">Private</span><% } %></div>
+                <p style="margin-top:.3rem"><span class="display" style="font-size:1.5rem"><%= P.fmtUnit(s.latest, m.unit) %></span>
+                  <% if (s.latestDay) { %><span class="small muted">on <%= fmtDate(s.latestDay) %></span><% } %>
+                  <% if (s.change != null && s.count > 1) { %><span class="small" style="color:<%= s.improving ? 'var(--green)' : 'var(--danger)' %>"><%= s.change > 0 ? '+' : '' %><%= P.fmtUnit(s.change, m.unit) %> from baseline</span><% } %></p>
+                <% if (s.target != null) { %><div class="progress" style="max-width:22rem"><span style="width:<%= s.progress || 0 %>%"></span></div><p class="tiny muted">Baseline <%= P.fmtUnit(s.baseline, m.unit) %>, target <%= P.fmtUnit(s.target, m.unit) %></p><% } %>
+              </div>
+              <% if (s.spark.length > 1) { %><div class="spark" style="width:120px" aria-hidden="true"><% s.spark.forEach(function (h) { %><span style="height:<%= h %>%"></span><% }) %></div><% } %>
+            </div>
+            <div class="row-start" style="margin-top:.5rem">
+              <% if (!auto) { %>
+                <form method="post" action="/app/p/<%= project.id %>/metrics/<%= m.id %>" class="inline-form"><input type="hidden" name="action" value="value"><input name="value" inputmode="decimal" placeholder="New value" aria-label="New value for <%= m.label %>" style="width:8rem"><input type="date" name="day" value="<%= today %>" aria-label="Date" style="width:10rem"><button class="btn btn-sm btn-primary">Add</button></form>
+              <% } else { %><span class="small muted">Counted from your connected app every 6 hours.</span><% } %>
+              <details class="menu"><summary class="btn btn-sm btn-ghost">Edit</summary>
+                <div class="menu-panel" style="min-width:280px;padding:.8rem">
+                  <form method="post" action="/app/p/<%= project.id %>/metrics/<%= m.id %>">
+                    <label style="margin-top:0">Name<input name="label" value="<%= m.label %>" maxlength="60"></label>
+                    <div class="form-grid"><label>Baseline<input name="baseline" inputmode="decimal" value="<%= m.baseline == null ? '' : m.baseline %>"></label><label>Target<input name="target" inputmode="decimal" value="<%= m.target == null ? '' : m.target %>"></label></div>
+                    <label>Better is<select name="direction"><option value="up" <%= m.direction !== 'down' ? 'selected' : '' %>>Higher</option><option value="down" <%= m.direction === 'down' ? 'selected' : '' %>>Lower</option></select></label>
+                    <label class="check"><input type="checkbox" name="public" value="1" <%= m.public ? 'checked' : '' %>> Can be shown on the proof page</label>
+                    <button class="btn btn-sm btn-primary">Save</button>
+                  </form>
+                  <form method="post" action="/app/p/<%= project.id %>/metrics/<%= m.id %>" data-confirm="Delete this number and its history?" style="margin-top:.5rem"><input type="hidden" name="action" value="delete"><button class="btn-link small" style="color:var(--danger)">Delete number</button></form>
+                </div>
+              </details>
+            </div>
+          </li>
+        <% }) %>
+      </ul>
+    </section>
+  </div>
+  <aside>
+    <section class="card" id="goal">
+      <h2 style="font-size:1.05rem">Income goal</h2>
+      <form method="post" action="/app/p/<%= project.id %>/goal">
+        <label>Monthly goal<input name="goal_monthly" inputmode="decimal" value="<%= project.goal_monthly || '' %>" placeholder="$4,500"></label>
+        <label>What it stands for <span class="hint">Optional, for example "Replace my paycheck"</span><input name="goal_label" maxlength="80" value="<%= project.goal_label || '' %>"></label>
+        <label>By when <span class="hint">Optional</span><input type="date" name="goal_by" value="<%= project.goal_by || '' %>"></label>
+        <fieldset><legend>Income that counts</legend>
+          <label class="check"><input type="checkbox" name="all_sources" value="1" <%= !chosen.length ? 'checked' : '' %>> Everything in my income log</label>
+          <% allSources.forEach(function (s) { %><label class="check"><input type="checkbox" name="sources" value="<%= s %>" <%= chosen.indexOf(s) !== -1 ? 'checked' : '' %>> Only <%= P.providerLabel(s) %></label><% }) %>
+          <p class="tiny muted">Running more than one project? Pick the sources that belong to this one.</p>
+        </fieldset>
+        <button class="btn btn-primary btn-sm">Save goal</button>
+      </form>
+      <p class="small" style="margin-top:.8rem"><a href="/calculators/quit-number">Work out your number</a></p>
+    </section>
+    <section class="card">
+      <h2 style="font-size:1.05rem">Track a number</h2>
+      <form method="post" action="/app/p/<%= project.id %>/metrics">
+        <label>Name<input name="label" maxlength="60" required placeholder="e.g. Email subscribers"></label>
+        <label>Kind<select name="unit"><option value="number">Count</option><option value="money">Money</option><option value="percent">Percent</option></select></label>
+        <% if (trackers.length) { %>
+          <label>Where it comes from<select name="source_ref"><option value="">I'll enter it myself</option><% trackers.forEach(function (t) { %><option value="<%= t.ref %>"><%= t.label %> (counted automatically)</option><% }) %></select></label>
+        <% } %>
+        <div class="form-grid"><label>Baseline<input name="baseline" inputmode="decimal"></label><label>Target<input name="target" inputmode="decimal"></label></div>
+        <label>Better is<select name="direction"><option value="up">Higher</option><option value="down">Lower</option></select></label>
+        <button class="btn btn-sm btn-primary">Add number</button>
+      </form>
+      <% if (!trackers.length) { %><p class="tiny muted" style="margin-top:.7rem">Have an app? <a href="/app-data">Connect its database</a> and user counts fill in by themselves, labeled verified.</p><% } %>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/foot') %>

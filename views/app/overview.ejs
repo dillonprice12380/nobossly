@@ -1,0 +1,97 @@
+<%- include('../partials/head') %>
+<% var openSteps = steps.filter(function (s) { return !s.done; }); %>
+<% if (msg) { %><p class="notice"><%= msg %></p><% } %>
+<div class="page-head">
+  <div>
+    <h1><%= project.name %></h1>
+    <p class="muted"><%= project.one_liner || kind.blurb %></p>
+  </div>
+  <div class="row-start">
+    <% if (project.proof_published) { %><a class="btn" href="/proof/<%= project.slug %>" target="_blank" rel="noopener">View proof page</a><% } %>
+    <a class="btn btn-primary" href="/app/p/<%= project.id %>/tests#new-claim">Add a claim</a>
+  </div>
+</div>
+
+<div class="app-grid">
+  <div>
+    <section class="card goal-card" aria-labelledby="goal-h">
+      <div class="row">
+        <h2 id="goal-h" style="margin:0;font-size:1.15rem">Income goal</h2>
+        <a class="small" href="/app/p/<%= project.id %>/numbers#goal"><%= income.goal ? 'Change' : 'Set your goal' %></a>
+      </div>
+      <% if (income.goal) { %>
+        <p style="margin-top:.8rem"><span class="goal-num"><%= P.money(income.pace) %></span> <span class="goal-of">a month, of <%= P.money(income.goal) %></span></p>
+        <div class="progress" aria-label="Progress to goal"><span style="width:<%= income.progress %>%"></span></div>
+        <p class="small muted">Average of the last three full months. <%= income.gap > 0 ? P.money(income.gap) + ' a month to go.' : 'Goal reached.' %>
+          <% if (income.allTime.total > 0) { %><%= income.verifiedShare %>% of your income is verified by a connection.<% } %></p>
+      <% } else { %>
+        <p class="muted" style="margin-top:.6rem">Set a monthly number to work toward, such as what would replace your paycheck.</p>
+      <% } %>
+      <p class="small" style="margin-top:.7rem">This month so far: <strong><%= P.money(income.current.total) %></strong>
+        <% if (income.current.verified > 0) { %> <span class="pv pv-verified">Verified <%= P.money(income.current.verified) %></span><% } %>
+        <% if (income.current.self > 0) { %> <span class="pv pv-self">Self-reported <%= P.money(income.current.self) %></span><% } %>
+      </p>
+    </section>
+
+    <section class="card" aria-labelledby="week-h">
+      <h2 id="week-h" style="font-size:1.15rem">This week</h2>
+      <% if (due.length) { %>
+        <p class="small muted">Tests still open:</p>
+        <ul class="list">
+          <% due.forEach(function (x) { var late = x.deadline && x.deadline < today; %>
+            <li class="row"><span><a href="/app/p/<%= project.id %>/tests?edit=<%= x.id %>#edit"><%= x.title %></a></span>
+              <span class="row-start"><span class="status status-<%= x.status %>"><%= x.status === 'running' ? 'Running' : 'Planned' %></span><% if (x.deadline) { %><span class="small <%= late ? '' : 'muted' %>" style="<%= late ? 'color:var(--danger)' : '' %>"><%= late ? 'Past due ' : 'Due ' %><%= new Date(x.deadline + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) %></span><% } %></span></li>
+          <% }) %>
+        </ul>
+      <% } %>
+      <form method="post" action="/app/p/<%= project.id %>/checkin" style="margin-top:.4rem">
+        <label>What did you learn this week?<textarea name="learned" maxlength="1000" rows="3" placeholder="One or two sentences is plenty."><%= checkin ? checkin.learned || '' : '' %></textarea></label>
+        <label>What will you do next?<input name="next_step" maxlength="300" value="<%= checkin ? checkin.next_step || '' : '' %>"></label>
+        <button class="btn btn-primary btn-sm"><%= checkin ? 'Update note' : 'Save note' %></button>
+      </form>
+      <% if (recentCheckins.length) { %>
+        <details style="margin-top:1rem"><summary class="small muted">Earlier weeks</summary>
+          <ul class="list"><% recentCheckins.forEach(function (c) { %><li><span class="small muted">Week of <%= new Date(c.week_start + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) %></span><br><%= c.learned || '' %><% if (c.next_step) { %><br><span class="small">Next: <%= c.next_step %></span><% } %></li><% }) %></ul>
+        </details>
+      <% } %>
+    </section>
+
+    <section class="card" aria-labelledby="claims-h">
+      <div class="row"><h2 id="claims-h" style="margin:0;font-size:1.15rem">What you are proving</h2><a class="small" href="/app/p/<%= project.id %>/tests">All claims</a></div>
+      <% if (!claims.length) { %>
+        <div class="empty" style="margin-top:.8rem">No claims yet. Write down the things that must be true for this to work.<br><a class="btn btn-sm" href="/app/p/<%= project.id %>/tests#new-claim">Add a claim</a></div>
+      <% } else { %>
+        <p class="small muted" style="margin:.3rem 0 .4rem"><%= counts.supported %> supported, <%= counts.refuted %> refuted, <%= counts.testing %> being tested, <%= counts.untested %> untested.</p>
+        <ul class="list"><% claims.forEach(function (c) { %><li class="row"><span><%= c.statement %></span><span class="status status-<%= c.status %>"><%= { untested: 'Untested', testing: 'Testing', supported: 'Supported', refuted: 'Refuted', mixed: 'Mixed' }[c.status] %></span></li><% }) %></ul>
+      <% } %>
+    </section>
+  </div>
+
+  <aside>
+    <% if (openSteps.length) { %>
+      <section class="card">
+        <h2 style="font-size:1.05rem">First steps</h2>
+        <div class="steps-mini">
+          <% steps.forEach(function (s) { %>
+            <% if (s.done) { %><div><span class="dot on"></span><span class="done"><%= s.text %></span></div>
+            <% } else { %><a href="<%= s.href %>"><span class="dot"></span><span><%= s.text %></span></a><% } %>
+          <% }) %>
+        </div>
+      </section>
+    <% } %>
+    <section class="card">
+      <h2 style="font-size:1.05rem">Evidence so far</h2>
+      <dl class="kv" style="margin-top:.4rem">
+        <dt>Notes and interviews</dt><dd><%= evidenceCount %></dd>
+        <dt>Testimonials</dt><dd><%= tcounts.collected %><% if (tcounts.attested) { %> (<%= tcounts.attested %> attested)<% } %></dd>
+        <dt>Connections</dt><dd><%= nConn %></dd>
+      </dl>
+      <p class="small" style="margin-top:.8rem"><a href="/app/p/<%= project.id %>/evidence">Log evidence</a> or <a href="/connections">connect a source</a></p>
+    </section>
+    <section class="card">
+      <h2 style="font-size:1.05rem">Suggested connections</h2>
+      <ul class="list"><% kind.connect.forEach(function (c) { var x = K.CONNECT[c]; if (!x) return; %><li><a href="<%= x.href %>"><%= x.label %></a></li><% }) %></ul>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/foot') %>

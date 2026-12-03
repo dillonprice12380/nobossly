@@ -1,0 +1,27 @@
+<%- include('../partials/head') %>
+<% if (sent) { %>
+  <div class="card" style="margin-top:1rem">
+    <h1>Thank you</h1>
+    <p class="lead" style="margin-top:.6rem">We sent you an email. Click the link in it to confirm you wrote this, and it will be labeled <span class="pv pv-attested">Attested</span>.</p>
+  </div>
+<% } else { %>
+  <p class="small muted"><%= p.owner ? p.owner + ' asked' : 'You were asked' %> for a few words about</p>
+  <h1 style="margin-top:.2rem"><%= p.name %></h1>
+  <% if (p.one_liner) { %><p class="lead" style="margin-top:.4rem"><%= p.one_liner %></p><% } %>
+  <% if (err) { %><p class="error"><%= err %></p><% } %>
+  <form method="post" class="card" style="margin-top:1.2rem">
+    <label>Your testimonial<textarea name="quote" maxlength="1500" rows="5" required placeholder="What was it like? What changed for you?"><%= values.quote || '' %></textarea></label>
+    <label>A result, if there was one <span class="hint">Optional, for example "Saved me 5 hours a week"</span><input name="result" maxlength="300" value="<%= values.result || '' %>"></label>
+    <div class="form-grid">
+      <label>Your name<input name="author_name" maxlength="80" required value="<%= values.author_name || '' %>"></label>
+      <label>Your role or company <span class="hint">Optional</span><input name="author_context" maxlength="120" value="<%= values.author_context || '' %>"></label>
+    </div>
+    <label>Your email <span class="hint">Only used to confirm it was you. Never shown.</span><input type="email" name="author_email" maxlength="200" required value="<%= values.author_email || '' %>"></label>
+    <label>How do you know <%= p.name %>?<select name="relationship"><% Object.keys(K.RELATIONSHIPS).forEach(function (k) { %><option value="<%= k %>" <%= values.relationship === k ? 'selected' : '' %>><%= K.RELATIONSHIPS[k] %></option><% }) %></select><span class="hint">Shown next to your words, so readers know the relationship.</span></label>
+    <label class="check"><input type="checkbox" name="consent_public" value="1" <%= values.consent_public === false ? '' : 'checked' %>> <span><%= p.owner || 'The owner' %> may show this publicly with my name</span></label>
+    <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <button class="btn btn-primary btn-lg">Send testimonial</button>
+  </form>
+  <p class="tiny muted">Sent through NoBossly. Every testimonial counts toward the number shown on the proof page, whether or not it is displayed.</p>
+<% } %>
+<%- include('../partials/foot') %>
