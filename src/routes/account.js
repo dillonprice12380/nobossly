@@ -44,10 +44,12 @@ router.post('/password', async (req, res) => {
 });
 
 // Profile visibility
-router.post('/visibility', async (req, res, next) => {
+// The name shown on proof pages.
+router.post('/name', async (req, res, next) => {
   try {
-    await req.sb.from('profiles').update({ profile_is_public: req.body.visibility === 'public' }).eq('id', req.user.id);
-    res.redirect('/account?m=' + encodeURIComponent('Profile is now ' + (req.body.visibility === 'public' ? 'public' : 'private') + '.'));
+    const name = String(req.body.display_name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const { error } = await req.sb.from('profiles').update({ display_name: name || null }).eq('id', req.user.id);
+    res.redirect('/account?' + (error ? 'e=' + encodeURIComponent('Could not save your name.') : 'm=' + encodeURIComponent('Name saved.')));
   } catch (e) { next(e); }
 });
 

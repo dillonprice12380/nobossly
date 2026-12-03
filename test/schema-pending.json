@@ -6,35 +6,167 @@
     "remove its entries here."
   ],
   "migrations": {
-    "2026-11-30_workspaces.sql": {
-      "workspaces": [
+    "2026-12-03_proof_workspace.sql": {
+      "projects": [
         "id",
-        "owner_id",
-        "template_key",
-        "subpath",
+        "user_id",
         "name",
-        "finish_line",
-        "settings",
-        "revenue_goal",
+        "kind",
+        "one_liner",
+        "slug",
+        "goal_monthly",
+        "goal_label",
+        "goal_by",
+        "income_sources",
+        "proof_published",
+        "proof_settings",
+        "collect_token",
         "archived_at",
         "opened_at",
         "created_at",
         "updated_at"
       ],
-      "workspace_docs": [
-        "workspace_id"
+      "claims": [
+        "id",
+        "project_id",
+        "user_id",
+        "statement",
+        "kind",
+        "risk",
+        "status",
+        "created_at",
+        "updated_at"
       ],
-      "pipeline_items": [
-        "workspace_id"
+      "experiments": [
+        "id",
+        "project_id",
+        "user_id",
+        "claim_id",
+        "title",
+        "change",
+        "measure",
+        "keep_same",
+        "sample_target",
+        "threshold",
+        "deadline",
+        "status",
+        "result_value",
+        "result_note",
+        "outcome",
+        "learned",
+        "started_at",
+        "finished_at",
+        "created_at",
+        "updated_at"
       ],
-      "metric_entries": [
-        "workspace_id"
+      "evidence": [
+        "id",
+        "project_id",
+        "user_id",
+        "claim_id",
+        "kind",
+        "title",
+        "body",
+        "source_name",
+        "occurred_on",
+        "url",
+        "signal",
+        "created_at"
       ],
-      "checklist_progress": [
-        "workspace_id"
+      "testimonials": [
+        "id",
+        "project_id",
+        "user_id",
+        "source",
+        "author_name",
+        "author_email",
+        "author_context",
+        "relationship",
+        "quote",
+        "result",
+        "consent_public",
+        "email_token",
+        "email_confirmed_at",
+        "displayed",
+        "created_at"
+      ],
+      "metrics": [
+        "id",
+        "project_id",
+        "user_id",
+        "label",
+        "unit",
+        "source",
+        "source_ref",
+        "baseline",
+        "target",
+        "direction",
+        "public",
+        "sort",
+        "created_at"
+      ],
+      "metric_values": [
+        "id",
+        "metric_id",
+        "user_id",
+        "day",
+        "value",
+        "note",
+        "created_at"
+      ],
+      "channel_tests": [
+        "id",
+        "project_id",
+        "user_id",
+        "name",
+        "hourly_rate",
+        "channels",
+        "started_on",
+        "ends_on",
+        "status",
+        "winner",
+        "note",
+        "created_at",
+        "updated_at"
+      ],
+      "leads": [
+        "id",
+        "project_id",
+        "user_id",
+        "name",
+        "channel",
+        "stage",
+        "value",
+        "came_in_at",
+        "first_reply_at",
+        "touches",
+        "closed_at",
+        "note",
+        "created_at",
+        "updated_at"
+      ],
+      "checkins": [
+        "id",
+        "project_id",
+        "user_id",
+        "week_start",
+        "learned",
+        "next_step",
+        "created_at",
+        "updated_at"
+      ],
+      "outbound_clicks": [
+        "id",
+        "target",
+        "from_path",
+        "signed_in",
+        "created_at"
       ],
       "surveys": [
-        "workspace_id"
+        "project_id"
+      ],
+      "revenue_entries": [
+        "origin"
       ]
     }
   }

@@ -1,0 +1,22 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div><h1>Your projects</h1><p class="muted">One project per business or idea. Each gets its own goal, tests, evidence and proof page.</p></div>
+  <a class="btn btn-primary" href="/app/new">Start a project</a>
+</div>
+<% if (msg) { %><p class="notice"><%= msg %></p><% } %>
+<div class="grid">
+  <% list.forEach(function (p) { var k = K.get(p.kind); %>
+    <a class="card" href="/app/p/<%= p.id %>" style="text-decoration:none;color:inherit;margin:0">
+      <div class="row"><span class="chip"><%= k.short %></span><% if (p.proof_published) { %><span class="chip chip-success">Proof page live</span><% } %></div>
+      <h2 style="margin:.7rem 0 .2rem;font-size:1.3rem"><%= p.name %></h2>
+      <p class="muted small"><%= p.one_liner || k.blurb %></p>
+      <% if (p.goal_monthly) { %><p class="small" style="margin-top:.6rem">Goal: <strong><%= P.money(p.goal_monthly) %> a month</strong></p><% } %>
+    </a>
+  <% }) %>
+</div>
+<% if (archived.length) { %>
+  <details style="margin-top:2rem"><summary class="muted">Archived (<%= archived.length %>)</summary>
+    <ul class="list" style="margin-top:.6rem"><% archived.forEach(function (p) { %><li class="row"><span><%= p.name %></span><form method="post" action="/app/p/<%= p.id %>/settings"><input type="hidden" name="action" value="restore"><button class="btn btn-sm">Restore</button></form></li><% }) %></ul>
+  </details>
+<% } %>
+<%- include('../partials/foot') %>

@@ -41,7 +41,7 @@ const view = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 // Whole lines, since the checkout form's action holds an EJS tag with a '>'.
 const forms = [...view('views/pricing.ejs').match(/<form[^\n]*\/billing\/checkout[^\n]*/g) || [],
                ...view('views/account.ejs').match(/<form[^\n]*\/billing\/portal[^\n]*/g) || []];
-ok('the checkout and billing-portal forms are all found', forms.length === 2);
+ok('the checkout form is found (the billing portal returns with a paid plan)', forms.length === 1);
 ok('...and every one has data-turbo="false"', forms.length && forms.every(f => /data-turbo="false"/.test(f)));
 
 if (fail) { console.log(`\n${fail} failed`); process.exit(1); }

@@ -12,9 +12,6 @@ const sbapi = require('./supabase_api');
 const ps = require('./planetscale');
 const OA = require('./oauth');
 const TR = require('./trackers');
-const registry = require('../engines/registry');
-const metrics = require('../engines/metrics');
-require('../path_dashboards');   // registers every path's numbers
 
 const EVERY_HOURS = 6;
 const MAX = 3;
@@ -208,12 +205,9 @@ async function tablesFor(sc, conn, opts = {}) {
 }
 
 // Numbers a member can have filled in: count numbers, theirs first.
-function fillable(pathMetricKeys = []) {
-  const all = registry.all().metrics.filter(m => m.unit === 'count');
-  const mine = new Set(pathMetricKeys);
-  return all.sort((a, b) => (mine.has(b.key) - mine.has(a.key)) || a.label.localeCompare(b.label)).map(m => ({ key: m.key, label: m.label, period: m.period, mine: mine.has(m.key) }));
-}
-const DEFAULT_FILL = { total: 'sw_waitlist', active: 'sw_active' };
+// Filling in the old path dashboard numbers is gone with the dashboards.
+function fillable() { return []; }
+const DEFAULT_FILL = {};
 
 /**
  * The member's choices from the set-up page → config, checked against the
@@ -298,14 +292,6 @@ async function sync(sc, conn, opts = {}) {
   const problems = trackers.map(tr => results[tr.key] && results[tr.key].error).filter(Boolean);
 
   const filled = [];
-  for (const f of Array.isArray(conn.config && conn.config.fill) ? conn.config.fill : []) {
-    const r = results[f.tracker], def = registry.metric(f.metric);
-    if (!r || r.error || !def) continue;
-    let v = f.what === 'total' ? r.total : f.what === 'active' ? (def.period === 'week' ? r.active7 : r.active30) : null;
-    if (f.what === 'new' && r.byDay) { const start = metrics.periodOf(def, '', now); v = Object.entries(r.byDay).filter(([d]) => d >= start).reduce((a, [, n]) => a + n, 0); }
-    if (v == null || !isFinite(v)) continue;
-    try { await metrics.log(sc, conn.user_id, f.metric, '', v, 'From ' + (conn.label || 'your app') + ', counted by NoBossly', now); filled.push(f.metric); } catch (_) { /* a number we could not log is skipped */ }
-  }
   await sc.from('data_connections').update({ status: problems.length === trackers.length ? 'error' : 'active', last_error: problems.length ? problems.join(' ').slice(0, 300) : null, last_synced_at: now.toISOString() }).eq('id', conn.id);
   const first = results[trackers[0].key] || {};
   return { counted: trackers.length - problems.length, problems, total: first.total, active30: first.active30, filled, error: problems.length === trackers.length ? problems[0] : null };

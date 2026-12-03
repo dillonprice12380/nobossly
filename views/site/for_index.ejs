@@ -1,0 +1,18 @@
+<%- include('../partials/head') %>
+<section class="hero" style="padding-bottom:2rem">
+  <div class="wrap">
+    <h1 style="max-width:20ch">Who NoBossly is for</h1>
+    <p class="lead">Anyone building their own income who needs to show it is working, first to themselves and then to customers, partners and anyone else who asks.</p>
+  </div>
+</section>
+<section class="band-tight">
+  <div class="wrap">
+    <div class="types">
+      <% K.LIST.filter(function (k) { return k.key !== 'other'; }).forEach(function (k) { %>
+        <a href="/for/<%= k.key %>"><strong><%= k.label %></strong><span><%= k.blurb %> Starts with: <%= k.metrics.map(function (m) { return m.label.toLowerCase(); }).join(', ') %>.</span></a>
+      <% }) %>
+    </div>
+    <p class="muted" style="margin-top:1.4rem">Something else? Start a blank project and add your own numbers.</p>
+  </div>
+</section>
+<%- include('../partials/foot') %>

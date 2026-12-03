@@ -14,7 +14,6 @@ const express = require('express');
 const supa = require('../supabase');
 const { cookieOpts } = require('../middleware/auth');
 const S = require('../surveys');
-const { inWorkspace } = require('../workspaces');
 
 const router = express.Router();
 const publicRouter = express.Router();
@@ -81,8 +80,18 @@ router.get('/', async (req, res, next) => {
 });
 
 router.get('/new', (req, res) => {
-  res.render('surveys/new', { title: 'New survey', LIMITS: S.LIMITS });
+  const project = /^[0-9a-f-]{36}$/i.test(String(req.query.project || '')) ? req.query.project : null;
+  res.render('surveys/new', { title: 'New survey', LIMITS: S.LIMITS, project });
 });
+
+// A survey started from a project's Evidence page belongs to that project,
+// if the project is the member's own.
+async function projectOf(req) {
+  const id = String(req.body.project || '');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return {};
+  const { data } = await req.sb.from('projects').select('id').eq('id', id).eq('user_id', req.user.id).maybeSingle().then(r => r, () => ({ data: null }));
+  return data ? { project_id: data.id } : {};
+}
 
 router.post('/', async (req, res, next) => {
   try {
@@ -92,7 +101,7 @@ router.post('/', async (req, res, next) => {
     // Start with one question so the builder is never a blank page. Written
     // inline so test/schema-drift.js can check these columns and the status.
     const { data, error } = await req.sb.from('surveys').insert({
-      ...inWorkspace(req), creator_id: req.user.id, title, description: description || null, status: 'draft',
+      ...(await projectOf(req)), creator_id: req.user.id, title, description: description || null, status: 'draft',
       questions: [S.newQuestion('short_text')], max_responses: S.LIMITS.maxResponses.default
     }).select('id').maybeSingle();
     if (notReady(error)) return res.redirect('/surveys');

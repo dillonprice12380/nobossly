@@ -176,7 +176,7 @@ const out = {};
     out.money = render('budget.ejs', r.data);
     const h = out.money;
     ok('it renders', r.view === 'budget' && !h.startsWith('ERR'), h.startsWith('ERR') ? h.slice(0, 300) : undefined);
-    ok('profit at a glance leads, before the income form and the tools', h.indexOf('class="card money-ov"') > 0 && h.indexOf('money-ov') < h.indexOf('id="income"') && h.indexOf('id="income"') < h.indexOf('Money tools'));
+    ok('profit at a glance leads, before the income form', h.indexOf('class="card money-ov"') > 0 && h.indexOf('money-ov') < h.indexOf('id="income"'));
     ok('...with the chart and its numbers on hover', h.includes('aria-label="Income and expenses for the last twelve months"') && /<title>Nov: \$1,651 in, \$149 out, \$1,502 profit<\/title>/.test(h));
     ok('monthly costs are listed with their day and a Stop button', h.includes('id="monthly"') && h.includes('Canva Pro') && h.includes('on the 5th') && h.includes('/budget/recurring/r1/stop'));
     ok('History and Export are one click away', h.includes('href="/budget/history"') && h.includes('href="/budget/export"'));

@@ -1,0 +1,113 @@
+<%- include('../partials/head') %>
+<% var STAGES = { new: 'New', contacted: 'Contacted', meeting: 'Meeting', proposal: 'Proposal', won: 'Won', lost: 'Lost' };
+   var fmtWhen = function (d) { return d ? new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; };
+   var shownLeads = stage ? leads.filter(function (l) { return l.stage === stage; }) : leads;
+   var running = tests.filter(function (t) { return t.status === 'running'; });
+   var finished = tests.filter(function (t) { return t.status === 'done'; }); %>
+<% if (msg) { %><p class="notice"><%= msg %></p><% } %>
+<div class="page-head">
+  <div><h1>Channels &amp; leads</h1><p class="muted">Compare where customers come from, and keep an eye on how fast you reply and how many you close.</p></div>
+</div>
+
+<% running.concat(finished).forEach(function (t) { var r = t.r; var done = t.status === 'done'; %>
+  <section class="card" aria-label="<%= t.name %>">
+    <div class="row">
+      <div><h2 style="margin:0;font-size:1.15rem"><%= t.name %></h2>
+        <p class="small muted">Started <%= new Date(t.started_on + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) %><%= t.ends_on ? ', ends ' + new Date(t.ends_on + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '' %>. Time counted at <%= P.money(r.rate) %> an hour. Total cost <%= P.money(r.totalCost) %>.</p></div>
+      <span class="status <%= done ? 'status-supported' : 'status-running' %>"><%= done ? 'Finished' : 'Running' %></span>
+    </div>
+    <form method="post" action="/app/p/<%= project.id %>/channel-tests/<%= t.id %>">
+      <div class="channels" style="margin-top:1rem">
+        <% r.rows.forEach(function (c) { var win = (done ? t.winner : r.best) === c.name; %>
+          <div class="channel-col <%= win ? 'is-winner' : '' %>">
+            <input name="c_name" value="<%= c.name %>" aria-label="Channel name" style="font-weight:700;margin:0 0 .4rem" <%= done ? 'readonly' : '' %>>
+            <div class="form-grid">
+              <label style="margin:.3rem 0">Cash spent<input name="c_cash" inputmode="decimal" value="<%= c.cash %>" <%= done ? 'readonly' : '' %>></label>
+              <label style="margin:.3rem 0">Hours<input name="c_hours" inputmode="decimal" value="<%= c.hours %>" <%= done ? 'readonly' : '' %>></label>
+              <label style="margin:.3rem 0">Leads<input name="c_leads" inputmode="numeric" value="<%= c.leads %>" <%= done ? 'readonly' : '' %>></label>
+              <label style="margin:.3rem 0">Customers<input name="c_customers" inputmode="numeric" value="<%= c.customers %>" <%= done ? 'readonly' : '' %>></label>
+            </div>
+            <dl class="kv small" style="margin-top:.5rem">
+              <dt>Total cost</dt><dd><%= P.money(c.cost) %></dd>
+              <dt>Cost per lead</dt><dd><%= c.perLead == null ? '-' : P.money(c.perLead) %></dd>
+              <dt>Cost per customer</dt><dd><strong><%= c.perCustomer == null ? '-' : P.money(c.perCustomer) %></strong></dd>
+              <dt>Leads that bought</dt><dd><%= c.leadToCustomer == null ? '-' : c.leadToCustomer + '%' %></dd>
+            </dl>
+            <% if (win) { %><p class="small" style="margin-top:.5rem;font-weight:700;color:var(--green)"><%= done ? 'Winner' : 'Cheapest per ' + r.basis + ' so far' %></p><% } %>
+          </div>
+        <% }) %>
+      </div>
+      <% if (!done) { %>
+        <div class="form-grid" style="max-width:520px">
+          <label>Your hourly rate<input name="hourly_rate" inputmode="decimal" value="<%= t.hourly_rate %>"></label>
+        </div>
+        <label>Notes<textarea name="note" rows="2" maxlength="1000"><%= t.note || '' %></textarea></label>
+        <div class="cta-row">
+          <button class="btn btn-primary btn-sm" name="action" value="save">Save numbers</button>
+          <button class="btn btn-sm" name="action" value="finish">Finish test</button>
+          <button class="btn btn-sm btn-ghost btn-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete this channel test?')">Delete</button>
+        </div>
+      <% } else if (t.note) { %><p class="small" style="margin-top:.6rem"><%= t.note %></p><% } %>
+    </form>
+  </section>
+<% }) %>
+
+<details class="card" <%= tests.length ? '' : 'open' %>>
+  <summary><strong>Start a channel test</strong> <span class="small muted">Two or three channels, side by side.</span></summary>
+  <form method="post" action="/app/p/<%= project.id %>/channel-tests" style="margin-top:.8rem">
+    <div class="form-grid-3">
+      <label>Test name<input name="name" maxlength="100" required placeholder="e.g. Spring lunch test"></label>
+      <label>Your hourly rate <span class="hint">So hours and cash compare</span><input name="hourly_rate" inputmode="decimal" placeholder="$30"></label>
+      <label>Ends<input type="date" name="ends_on"></label>
+    </div>
+    <div class="channels">
+      <% [1, 2, 3].forEach(function (i) { %>
+        <div class="channel-col">
+          <label style="margin-top:0">Channel <%= i %><input name="c_name" maxlength="60" <%= i < 3 ? 'required' : '' %> placeholder="<%= ['Flyers', 'Instagram ads', 'Cold email'][i - 1] %>"></label>
+          <input type="hidden" name="c_cash" value="0"><input type="hidden" name="c_hours" value="0"><input type="hidden" name="c_leads" value="0"><input type="hidden" name="c_customers" value="0">
+        </div>
+      <% }) %>
+    </div>
+    <label>What stays the same across channels <span class="hint">Optional, for example budget, offer, price, landing page</span><input name="note" maxlength="1000"></label>
+    <button class="btn btn-primary btn-sm" style="margin-top:.6rem">Start test</button>
+  </form>
+</details>
+
+<section class="card" id="leads" aria-labelledby="l-h">
+  <div class="row"><h2 id="l-h" style="margin:0;font-size:1.15rem">Leads</h2>
+    <nav class="row-start small" aria-label="Filter leads"><a href="?#leads"<%- !stage ? ' style="font-weight:700"' : '' %>>All</a><% Object.keys(STAGES).forEach(function (k) { %><a href="?stage=<%= k %>#leads"<%- stage === k ? ' style="font-weight:700"' : '' %>><%= STAGES[k] %></a><% }) %></nav></div>
+  <div class="stat-row" style="margin-top:1rem">
+    <div><span class="small muted">Open</span><span class="stat-num"><%= stats.open %></span></div>
+    <div><span class="small muted">Close rate</span><span class="stat-num"><%= stats.closeRate == null ? '-' : stats.closeRate + '%' %></span><span class="tiny muted">Won of won and lost</span></div>
+    <div><span class="small muted">Typical first reply</span><span class="stat-num"><%= P.hoursText(stats.medianReplyHours) %></span><span class="tiny muted"><%= stats.within1h == null ? '' : stats.within1h + '% within an hour' %></span></div>
+    <div><span class="small muted">Won value</span><span class="stat-num"><%= P.money(stats.wonValue) %></span></div>
+  </div>
+  <% if (stats.byChannel.length > 1) { %><p class="small muted">By channel: <% stats.byChannel.forEach(function (c, i) { %><%= i ? '; ' : '' %><%= c.channel %> <%= c.leads %> lead<%= c.leads === 1 ? '' : 's' %>, <%= c.won %> won<% }) %>.</p><% } %>
+  <form method="post" action="/app/p/<%= project.id %>/leads" class="form-grid-3" style="align-items:end;margin-top:.6rem">
+    <label>Name<input name="name" maxlength="100" required></label>
+    <label>Channel<input name="channel" maxlength="60" list="channel-list"></label>
+    <label>Came in<input type="datetime-local" name="came_in_at"></label>
+    <label>Possible value<input name="value" inputmode="decimal"></label>
+    <label style="grid-column:span 2">Note<input name="note" maxlength="1000"></label>
+    <div><button class="btn btn-primary btn-sm">Add lead</button></div>
+  </form>
+  <datalist id="channel-list"><% stats.byChannel.forEach(function (c) { if (c.channel !== 'Not set') { %><option value="<%= c.channel %>"><% } }) %></datalist>
+  <% if (!shownLeads.length) { %><div class="empty" style="margin-top:1rem">No leads<%= stage ? ' at this stage' : ' yet' %>.</div><% } else { %>
+  <div class="table-wrap" style="margin-top:1rem"><table>
+    <thead><tr><th>Lead</th><th>Came in</th><th>First reply</th><th>Touches</th><th>Stage</th><th></th></tr></thead>
+    <tbody>
+      <% shownLeads.forEach(function (l) { var wait = l.first_reply_at ? (new Date(l.first_reply_at) - new Date(l.came_in_at)) / 3600000 : null; %>
+        <tr>
+          <td><strong><%= l.name %></strong><br><span class="tiny muted"><%= l.channel || '' %><%= l.value ? (l.channel ? ', ' : '') + P.money(l.value) : '' %></span><% if (l.note) { %><br><span class="tiny"><%= l.note %></span><% } %></td>
+          <td class="small"><%= fmtWhen(l.came_in_at) %></td>
+          <td class="small"><% if (l.first_reply_at) { %><%= P.hoursText(wait) %><% } else { %><form method="post" action="/app/p/<%= project.id %>/leads/<%= l.id %>"><input type="hidden" name="action" value="replied"><button class="btn btn-sm">I replied</button></form><% } %></td>
+          <td class="small"><%= l.touches %> <form method="post" action="/app/p/<%= project.id %>/leads/<%= l.id %>" class="inline"><input type="hidden" name="action" value="touch"><button class="btn-link tiny" aria-label="Add a touch">+1</button></form></td>
+          <td><form method="post" action="/app/p/<%= project.id %>/leads/<%= l.id %>"><input type="hidden" name="action" value="stage"><select name="stage" onchange="this.form.submit()" aria-label="Stage" style="margin:0;padding:.3rem .5rem"><% Object.keys(STAGES).forEach(function (k) { %><option value="<%= k %>" <%= l.stage === k ? 'selected' : '' %>><%= STAGES[k] %></option><% }) %></select><noscript><button class="btn btn-sm">Save</button></noscript></form></td>
+          <td><form method="post" action="/app/p/<%= project.id %>/leads/<%= l.id %>" data-confirm="Delete this lead?"><input type="hidden" name="action" value="delete"><button class="btn-link tiny" style="color:var(--muted)">Delete</button></form></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('../partials/foot') %>

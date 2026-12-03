@@ -8,7 +8,7 @@
     <h1>📈 Your app's users</h1>
     <p class="muted">Connect the database behind your app and NoBossly counts its users every <%= everyHours %> hours: how many, how many are new, and how many are active. It connects read-only and only ever counts.</p>
   </div>
-  <a class="btn btn-ghost btn-sm" href="/workspace">← Workspace</a>
+  <a class="btn btn-ghost btn-sm" href="/connections">Connections</a>
 </div>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 
@@ -56,7 +56,6 @@
           </div>
         <% }) %>
       </div>
-      <% if (c.config && Array.isArray(c.config.fill) && c.config.fill.length) { %><p class="muted small" style="margin:.6rem 0 0">Also fills in your dashboard numbers each time it counts. Change that in Settings.</p><% } %>
     <% } %>
   </section>
 <% }) %>

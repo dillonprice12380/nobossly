@@ -1,0 +1,108 @@
+<%- include('../partials/head') %>
+<% var claimText = {}; claims.forEach(function (c) { claimText[c.id] = c.statement; });
+   var fmtDate = function (d) { return d ? new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
+   var shown = filter ? evidence.filter(function (e) { return e.kind === filter; }) : evidence; %>
+<% if (msg) { %><p class="notice"><%= msg %></p><% } %>
+<div class="page-head">
+  <div><h1>Evidence</h1><p class="muted">What customers said and did, in one place, tied to the claim it supports or undercuts.</p></div>
+</div>
+
+<div class="app-grid">
+  <div>
+    <section class="card" aria-labelledby="t-h">
+      <div class="row"><h2 id="t-h" style="margin:0;font-size:1.15rem">Testimonials</h2><span class="small muted"><%= tcounts.collected %> collected, <%= tcounts.displayed %> shown<% if (tcounts.waiting) { %>, <%= tcounts.waiting %> waiting for email confirmation<% } %></span></div>
+      <p class="small" style="margin-top:.6rem">Send this link to customers. What they write is labeled <span class="pv pv-attested">Attested</span> once they confirm their email.</p>
+      <div class="row-start" style="margin:.5rem 0 .2rem">
+        <input id="collect-url" value="<%= collectUrl %>" readonly style="flex:1;min-width:14rem;margin:0">
+        <button type="button" class="btn btn-sm btn-primary" data-copy="#collect-url">Copy</button>
+        <form method="post" action="/app/p/<%= project.id %>/collect-link" data-confirm="Make a new link? The current one will stop working."><button class="btn btn-sm btn-ghost">New link</button></form>
+      </div>
+      <% if (!testimonials.length) { %><div class="empty" style="margin-top:.9rem">No testimonials yet.</div><% } %>
+      <ul class="list" style="margin-top:.6rem">
+        <% testimonials.forEach(function (t) { var lab = P.testimonialLabel(t); var canShow = t.source === 'self' || t.consent_public; %>
+          <li>
+            <div class="row">
+              <div class="row-start"><span class="pv pv-<%= lab %>"><%= P.LABELS[lab].text %></span><span class="chip"><%= K.RELATIONSHIPS[t.relationship] %></span><% if (t.source === 'form' && !t.email_confirmed_at) { %><span class="small muted">Email not confirmed yet</span><% } %><% if (!canShow) { %><span class="small muted">Private: not shared for public use</span><% } %></div>
+              <div class="row-start">
+                <% if (canShow) { %><form method="post" action="/app/p/<%= project.id %>/testimonials/<%= t.id %>"><input type="hidden" name="action" value="<%= t.displayed ? 'hide' : 'show' %>"><button class="btn btn-sm"><%= t.displayed ? 'Hide from page' : 'Show on page' %></button></form><% } %>
+                <form method="post" action="/app/p/<%= project.id %>/testimonials/<%= t.id %>" data-confirm="Delete this testimonial? It also leaves the collected count."><input type="hidden" name="action" value="delete"><button class="btn btn-sm btn-ghost btn-danger">Delete</button></form>
+              </div>
+            </div>
+            <blockquote style="margin:.5rem 0 .2rem">&ldquo;<%= t.quote %>&rdquo;</blockquote>
+            <% if (t.result) { %><p class="small">Result: <%= t.result %></p><% } %>
+            <p class="small muted"><%= t.author_name %><%= t.author_context ? ', ' + t.author_context : '' %>. <%= fmtDate(t.created_at) %></p>
+          </li>
+        <% }) %>
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="e-h">
+      <div class="row"><h2 id="e-h" style="margin:0;font-size:1.15rem">Notes, interviews and quotes</h2>
+        <nav class="row-start small" aria-label="Filter">
+          <a href="?"<%- !filter ? ' aria-current="page" style="font-weight:700"' : '' %>>All</a>
+          <% Object.keys(K.EVIDENCE_KINDS).forEach(function (k) { %><a href="?kind=<%= k %>"<%- filter === k ? ' aria-current="page" style="font-weight:700"' : '' %>><%= K.EVIDENCE_KINDS[k] %>s</a><% }) %>
+        </nav>
+      </div>
+      <% if (!shown.length) { %><div class="empty" style="margin-top:.9rem">Nothing logged yet. Every conversation with a customer is worth a line.</div><% } %>
+      <ul class="list" style="margin-top:.4rem">
+        <% shown.forEach(function (e) { %>
+          <li>
+            <div class="row">
+              <div class="row-start"><span class="chip"><%= K.EVIDENCE_KINDS[e.kind] %></span><% if (e.signal) { %><span class="status status-<%= e.signal === 'for' ? 'supported' : e.signal === 'against' ? 'refuted' : 'mixed' %>"><%= e.signal === 'for' ? 'For' : e.signal === 'against' ? 'Against' : 'Neutral' %></span><% } %><span class="small muted"><%= fmtDate(e.occurred_on) %></span></div>
+              <form method="post" action="/app/p/<%= project.id %>/evidence/<%= e.id %>/delete" data-confirm="Delete this?"><button class="btn-link small" style="color:var(--muted)">Delete</button></form>
+            </div>
+            <p style="margin-top:.3rem;font-weight:600"><%= e.title %><% if (e.source_name) { %> <span class="muted" style="font-weight:400">with <%= e.source_name %></span><% } %></p>
+            <% if (e.body) { %><p class="small" style="white-space:pre-line"><%= e.body %></p><% } %>
+            <% if (e.url) { %><p class="small"><a href="<%= e.url %>" rel="noopener nofollow" target="_blank">Open link</a></p><% } %>
+            <% if (e.claim_id && claimText[e.claim_id]) { %><p class="tiny muted">About: <%= claimText[e.claim_id] %></p><% } %>
+          </li>
+        <% }) %>
+      </ul>
+    </section>
+  </div>
+
+  <aside>
+    <section class="card">
+      <h2 style="font-size:1.05rem">Log evidence</h2>
+      <form method="post" action="/app/p/<%= project.id %>/evidence">
+        <label>Kind<select name="kind"><% Object.keys(K.EVIDENCE_KINDS).forEach(function (k) { %><option value="<%= k %>"><%= K.EVIDENCE_KINDS[k] %></option><% }) %></select></label>
+        <label>Title<input name="title" maxlength="140" required placeholder="e.g. Call with the office manager at Acme"></label>
+        <label>Who<input name="source_name" maxlength="120" placeholder="Optional"></label>
+        <label>What they said or did<textarea name="body" maxlength="5000" rows="4" placeholder="Their words are worth more than your summary."></textarea></label>
+        <div class="form-grid">
+          <label>Date<input type="date" name="occurred_on"></label>
+          <label>For or against?<select name="signal"><option value="">Not sure</option><option value="for">For the claim</option><option value="against">Against the claim</option><option value="neutral">Neutral</option></select></label>
+        </div>
+        <label>Claim<select name="claim_id"><option value="">None</option><% claims.forEach(function (c) { %><option value="<%= c.id %>"><%= c.statement.slice(0, 70) %></option><% }) %></select></label>
+        <label>Link <span class="hint">Optional: a recording, document or post</span><input name="url" type="url" maxlength="500"></label>
+        <button class="btn btn-primary btn-sm">Save</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2 style="font-size:1.05rem">Surveys</h2>
+      <% if (surveys.length) { %>
+        <ul class="list"><% surveys.forEach(function (s) { %><li class="row"><a href="/surveys/<%= s.id %>"><%= s.title %></a><span class="small muted"><%= s.response_count || 0 %> answers</span></li><% }) %></ul>
+      <% } else { %><p class="small muted">No surveys in this project yet.</p><% } %>
+      <p style="margin-top:.7rem"><a class="btn btn-sm" href="/surveys/new?project=<%= project.id %>">New survey</a></p>
+      <% if (otherSurveys.length) { %>
+        <details style="margin-top:.8rem"><summary class="small">Add an existing survey</summary>
+          <ul class="list"><% otherSurveys.forEach(function (s) { %><li class="row"><span class="small"><%= s.title %></span><form method="post" action="/app/p/<%= project.id %>/surveys/<%= s.id %>/link"><button class="btn btn-sm">Add</button></form></li><% }) %></ul>
+        </details>
+      <% } %>
+    </section>
+
+    <section class="card">
+      <h2 style="font-size:1.05rem">Add a testimonial yourself</h2>
+      <p class="small muted">For praise you received by email or in person. It shows as <span class="pv pv-self">Self-reported</span>. Customer-submitted ones carry more weight.</p>
+      <form method="post" action="/app/p/<%= project.id %>/testimonials">
+        <label>Quote<textarea name="quote" maxlength="1500" rows="3" required></textarea></label>
+        <label>Who said it<input name="author_name" maxlength="80" required></label>
+        <label>Their role or company<input name="author_context" maxlength="120"></label>
+        <label>Relationship<select name="relationship"><% Object.keys(K.RELATIONSHIPS).forEach(function (k) { %><option value="<%= k %>"><%= K.RELATIONSHIPS[k] %></option><% }) %></select></label>
+        <button class="btn btn-sm">Add</button>
+      </form>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/foot') %>

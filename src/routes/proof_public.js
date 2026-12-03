@@ -1,0 +1,135 @@
+// Public pages, no account needed:
+//
+//   /proof/:slug             a published proof page
+//   /proof/:slug/badge.svg   the embeddable badge
+//   /t/:token                a project's testimonial form
+//   /t/confirm/:code         the link in the confirmation email
+//
+// They read and write with the service client, and only ever touch what a
+// published page shows or what a customer submits.
+
+const express = require('express');
+const crypto = require('crypto');
+const P = require('../proof/numbers');
+const K = require('../proof/kinds');
+const S = require('../proof/store');
+const page = require('../proof/page');
+const mailer = require('../mailer');
+const { serviceClient } = require('../supabase');
+
+const router = express.Router();
+const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+const text = (v, n) => String(v == null ? '' : v).replace(/\r\n/g, '\n').trim().slice(0, n);
+const SITE = () => (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, '');
+const sc = () => { try { return serviceClient(); } catch (_) { return null; } };
+const unavailable = res => res.status(503).render('error', { title: 'Unavailable', message: 'This page is not available right now. Please try again later.' });
+
+// A small in-memory limit on testimonial submissions per address.
+const hits = new Map();
+function limited(ip, max = 8, windowMs = 3600000) {
+  const now = Date.now();
+  const list = (hits.get(ip) || []).filter(t => now - t < windowMs);
+  list.push(now); hits.set(ip, list);
+  if (hits.size > 5000) hits.clear();
+  return list.length > max;
+}
+
+router.get('/proof/:slug', async (req, res, next) => {
+  try {
+    const db = sc();
+    if (!db) return unavailable(res);
+    const data = await S.publicProof(db, String(req.params.slug).toLowerCase());
+    if (!data) return res.status(404).render('error', { title: 'Not found', message: 'This proof page is not published, or the link is wrong.' });
+    const m = page.build(data);
+    res.set('Cache-Control', 'public, max-age=300');
+    res.render('proof/page', {
+      title: m.name + ' proof', m, P, bare: true,
+      metaDescription: (m.headline ? m.headline + '. ' : '') + 'Numbers and testimonials for ' + m.name + ', each labeled by where it came from.',
+      canonicalUrl: SITE() + '/proof/' + m.slug
+    });
+  } catch (e) { next(e); }
+});
+
+router.get('/proof/:slug/badge.svg', async (req, res) => {
+  const db = sc();
+  let since = null, ok = false;
+  if (db && P.isSlug(req.params.slug)) {
+    const { data } = await db.from('projects').select('id, created_at, proof_published').eq('slug', req.params.slug).maybeSingle();
+    if (data && data.proof_published) { ok = true; since = new Date(data.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); }
+  }
+  const right = ok ? 'since ' + since : 'not published';
+  res.type('image/svg+xml').set('Cache-Control', 'public, max-age=3600').send(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="40" viewBox="0 0 220 40" role="img" aria-label="Proof on NoBossly ${right}">
+<rect width="220" height="40" rx="8" fill="#12261d"/><rect x="118" y="5" width="97" height="30" rx="15" fill="#ddf1e7"/>
+<text x="14" y="25" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#fff">Proof on NoBossly</text>
+<text x="166.5" y="24.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#0b6e4b">${right}</text></svg>`);
+});
+
+// ------------------------------------------------------- testimonial form
+async function formProject(db, token) {
+  if (!/^[a-f0-9]{24}$/.test(String(token || ''))) return null;
+  const { data: p } = await db.from('projects').select('id, user_id, name, kind, one_liner, archived_at').eq('collect_token', token).maybeSingle();
+  if (!p || p.archived_at) return null;
+  const { data: o } = await db.from('profiles').select('display_name, username').eq('id', p.user_id).maybeSingle();
+  return Object.assign(p, { owner: (o && (o.display_name || o.username)) || null });
+}
+
+router.get('/t/:token', async (req, res, next) => {
+  try {
+    const db = sc();
+    if (!db) return unavailable(res);
+    if (req.params.token === 'confirm') return res.redirect('/');
+    const p = await formProject(db, req.params.token);
+    if (!p) return res.status(404).render('error', { title: 'Not found', message: 'This testimonial link is not active. Ask the person who sent it for a new one.' });
+    res.render('proof/testimonial_form', { title: 'Write a testimonial for ' + p.name, p, K, err: null, values: {}, sent: false, noindex: true, narrow: true });
+  } catch (e) { next(e); }
+});
+
+router.post('/t/:token', async (req, res, next) => {
+  try {
+    const db = sc();
+    if (!db) return unavailable(res);
+    const p = await formProject(db, req.params.token);
+    if (!p) return res.status(404).render('error', { title: 'Not found', message: 'This testimonial link is not active.' });
+    const v = {
+      author_name: str(req.body.author_name, 80), author_email: str(req.body.author_email, 200).toLowerCase(),
+      author_context: str(req.body.author_context, 120), relationship: Object.prototype.hasOwnProperty.call(K.RELATIONSHIPS, req.body.relationship) ? req.body.relationship : 'other',
+      quote: text(req.body.quote, 1500), result: str(req.body.result, 300), consent_public: req.body.consent_public === '1'
+    };
+    const again = err => res.status(400).render('proof/testimonial_form', { title: 'Write a testimonial for ' + p.name, p, K, err, values: v, sent: false, noindex: true, narrow: true });
+    if (req.body.website) return res.render('proof/testimonial_form', { title: 'Thank you', p, K, err: null, values: {}, sent: true, noindex: true, narrow: true });   // honeypot
+    if (!v.author_name) return again('Add your name.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.author_email)) return again('Add an email address so you can confirm it was you.');
+    if (v.quote.length < 10) return again('Write a sentence or two.');
+    if (limited(req.ip)) return again('Too many submissions from this connection. Please try again later.');
+    const code = crypto.randomBytes(18).toString('base64url');
+    const { error } = await db.from('testimonials').insert({
+      project_id: p.id, user_id: p.user_id, source: 'form', author_name: v.author_name, author_email: v.author_email,
+      author_context: v.author_context || null, relationship: v.relationship, quote: v.quote, result: v.result || null,
+      consent_public: v.consent_public, email_token: code, displayed: true
+    });
+    if (error) { console.error('[testimonial]', error.message); return again('That did not save. Please try again.'); }
+    await mailer.send('testimonial_confirm', v.author_email, v.author_name.split(' ')[0], { sb: db, template: { project: p.name, owner: p.owner, link: SITE() + '/t/confirm/' + code } });
+    res.render('proof/testimonial_form', { title: 'Thank you', p, K, err: null, values: {}, sent: true, noindex: true, narrow: true });
+  } catch (e) { next(e); }
+});
+
+router.get('/t/confirm/:code', async (req, res, next) => {
+  try {
+    const db = sc();
+    if (!db) return unavailable(res);
+    const code = String(req.params.code || '');
+    let ok = false, name = null;
+    if (/^[A-Za-z0-9_-]{20,40}$/.test(code)) {
+      const { data } = await db.from('testimonials').select('id, project_id, email_confirmed_at').eq('email_token', code).maybeSingle();
+      if (data) {
+        if (!data.email_confirmed_at) await db.from('testimonials').update({ email_confirmed_at: new Date().toISOString() }).eq('id', data.id);
+        const { data: p } = await db.from('projects').select('name').eq('id', data.project_id).maybeSingle();
+        ok = true; name = p && p.name;
+      }
+    }
+    res.render('proof/confirmed', { title: ok ? 'Confirmed' : 'Link not found', ok, name, noindex: true, narrow: true });
+  } catch (e) { next(e); }
+});
+
+module.exports = router;

@@ -182,7 +182,7 @@ const form = s => Object.fromEntries(new URLSearchParams(s));
   }
   const body = Buffer.from(JSON.stringify({ shop_domain: 'my-shop.myshopify.com' }));
   ok('privacy webhooks: Shopify\'s signature over the raw body is checked', shopify.validWebhook(body, crypto.createHmac('sha256', 'shp-secret').update(body).digest('base64')) && !shopify.validWebhook(body, 'nope'));
-  ok('...and they are mounted before the body parsers', read('server.js').indexOf("app.post('/webhooks/shopify', express.raw") < read('server.js').indexOf('app.use(express.json())'));
+  ok('...and they are mounted before the body parsers', read('server.js').indexOf("app.post('/webhooks/shopify', express.raw") < read('server.js').indexOf('app.use(express.json('));
   const shopPage = render('budget_connect_shopify.ejs', { conn: null, ready: true, msg: null, everyHours: 6, oneClick: true });
   ok('the Shopify page leads with Connect Shopify when set up', !shopPage.startsWith('ERR') && shopPage.includes('action="/budget/connect/shopify/start"'), shopPage.startsWith('ERR') ? shopPage.slice(0, 200) : undefined);
 

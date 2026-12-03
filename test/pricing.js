@@ -116,7 +116,6 @@ ok('a tier with no offer attached still renders at list price',
    headline(renderPricing([{ key: 'month', name: 'M', price_cents: 1200, interval_label: 'per month' }]))
      .some(h => h.startsWith('$12')));
 
-ok('the strike-through has a style to render with', /\.price \.was/.test(read('public/css/style.css')));
 
 // ---------------------------------------------------------------------------
 console.log('\nThe markdown is what it says it is:');

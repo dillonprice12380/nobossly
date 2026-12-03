@@ -76,12 +76,5 @@ walk(path.join(ROOT, 'src'), '.js').forEach(f => {
 ok('no em dashes in strings members can read (src)', !srcDash.length, srcDash.join(', '));
 ok('no British spellings in strings members can read (src)', !srcBrit.length, srcBrit.join(', '));
 
-// --- the old saved answers are reworded by the migration ---------------------
-const mig = fs.readFileSync(path.join(ROOT, 'migrations/2026-11-30_answers_plain_punctuation.sql'), 'utf8');
-const pairs = [...mig.matchAll(/\['([^']+)',\s+'([^']+)'\]/g)].map(m => [m[1], m[2]]);
-const paths = fs.readFileSync(path.join(ROOT, 'src/paths.js'), 'utf8');
-ok('every reworded option has a migration from its old saved wording',
-  pairs.length >= 13 && pairs.every(([o, n]) => !paths.includes("'" + o + "'") && paths.includes("'" + n + "'")));
-
 console.log(fail ? `\n${fail} failed` : '\nAll good');
 process.exit(fail ? 1 : 0);

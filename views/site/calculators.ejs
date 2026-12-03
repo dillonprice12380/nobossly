@@ -1,0 +1,13 @@
+<%- include('../partials/head') %>
+<section class="hero" style="padding-bottom:2rem">
+  <div class="wrap"><h1>Free calculators</h1><p class="lead">Quick arithmetic for people building their own income. No signup, and nothing you type leaves your browser.</p></div>
+</section>
+<section class="band-tight">
+  <div class="wrap">
+    <div class="types">
+      <% Object.keys(CALCS).forEach(function (k) { %><a href="/calculators/<%= k %>"><strong><%= CALCS[k].title %></strong><span><%= CALCS[k].blurb %></span></a><% }) %>
+    </div>
+    <p class="muted small" style="margin-top:1.4rem">These are rough estimates to help you plan, not tax, legal or financial advice.</p>
+  </div>
+</section>
+<%- include('../partials/foot') %>

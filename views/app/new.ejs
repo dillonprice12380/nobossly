@@ -1,0 +1,20 @@
+<%- include('../partials/head', { narrow: true }) %>
+<h1><%= first ? 'Your first project' : 'Start a project' %></h1>
+<p class="lead" style="margin-top:.6rem">A project is one business or idea. You can have several, and each keeps its own numbers and proof page.</p>
+<% if (err) { %><p class="error"><%= err %></p><% } %>
+<form method="post" action="/app/new" class="card" style="margin-top:1.4rem">
+  <fieldset style="border:0;padding:0;margin:0">
+    <legend style="padding:0;margin-bottom:.6rem">What are you building?</legend>
+    <div class="kind-pick">
+      <% K.LIST.forEach(function (k) { %>
+        <label><input type="radio" name="kind" value="<%= k.key %>" <%= kind === k.key || (!kind && k.key === 'startup') ? 'checked' : '' %> required><span><strong><%= k.label %></strong><span class="muted small"><%= k.blurb %></span></span></label>
+      <% }) %>
+    </div>
+  </fieldset>
+  <label>Project name<input name="name" maxlength="80" required placeholder="e.g. Ana's Bakery, The Weekly Grind, Lumen app"></label>
+  <label>One line about it <span class="hint">Optional. Shown on your proof page.</span><input name="one_liner" maxlength="160" placeholder="e.g. Sourdough and lunch boxes for offices in Springfield"></label>
+  <label>Monthly income goal <span class="hint">Optional. The number you are working toward, for example what would replace your paycheck. You can change it any time.</span><input name="goal_monthly" inputmode="decimal" placeholder="$4,500"></label>
+  <p class="small muted">Not sure? <a href="/calculators/quit-number" target="_blank" rel="noopener">Work out your number</a>.</p>
+  <div class="cta-row"><button class="btn btn-primary btn-lg">Create project</button></div>
+</form>
+<%- include('../partials/foot') %>

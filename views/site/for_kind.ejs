@@ -1,0 +1,36 @@
+<%- include('../partials/head') %>
+<section class="hero" style="padding-bottom:2.4rem">
+  <div class="wrap">
+    <p class="muted"><a href="/for">Who it's for</a> / <%= k.label %></p>
+    <h1 style="max-width:22ch;margin-top:.6rem"><%= copy.h1 %></h1>
+    <p class="lead"><%= copy.lead %></p>
+    <div class="cta-row"><a class="btn btn-primary btn-lg" href="/signup?kind=<%= k.key %>">Start a <%= k.short.toLowerCase() %> project</a><a class="btn btn-lg" href="/proof-example">See an example page</a></div>
+  </div>
+</section>
+<section class="band band-white">
+  <div class="wrap grid-3">
+    <div>
+      <h2 style="font-size:1.25rem">What you can prove</h2>
+      <ul class="ticks" style="margin-top:.6rem"><% copy.prove.forEach(function (x) { %><li><%= x %></li><% }) %></ul>
+    </div>
+    <div>
+      <h2 style="font-size:1.25rem">Numbers it starts with</h2>
+      <ul class="ticks" style="margin-top:.6rem"><% k.metrics.forEach(function (m) { %><li><%= m.label %></li><% }) %><li>Income toward your monthly goal</li></ul>
+    </div>
+    <div>
+      <h2 style="font-size:1.25rem">Connections to use first</h2>
+      <ul class="ticks" style="margin-top:.6rem"><% k.connect.forEach(function (c) { var x = K.CONNECT[c]; if (x) { %><li><%= x.label %></li><% } }) %></ul>
+    </div>
+  </div>
+</section>
+<section class="band">
+  <div class="wrap split">
+    <div><h2>Who your proof page is for</h2><p class="lead" style="margin-top:.4rem"><%= copy.show %>.</p></div>
+    <div>
+      <p style="color:var(--ink-2)">Your page shows your goal and progress, the numbers you choose, the tests you finished and what customers wrote, each labeled verified, imported, attested or self-reported. You decide what is public, and income can show as a range.</p>
+      <p style="margin-top:.8rem"><a href="/proof-labels">How the labels work</a></p>
+    </div>
+  </div>
+</section>
+<section class="band band-ink"><div class="wrap center"><h2>Free for <%= k.label.toLowerCase() %>s</h2><div class="cta-row" style="justify-content:center"><a class="btn btn-primary btn-lg" href="/signup?kind=<%= k.key %>">Start free</a></div></div></section>
+<%- include('../partials/foot') %>

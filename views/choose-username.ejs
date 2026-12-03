@@ -1,7 +1,7 @@
 <%- include('partials/head') %>
 <div class="auth-card card">
   <h2>Pick your username</h2>
-  <p class="muted">You're almost in. Choose how you'll appear to the NoBossly community.</p>
+  <p class="muted">You're almost in. Choose a username. It appears on your proof pages if you do not set a display name.</p>
   <% if (error) { %><p class="error"><%= error %></p><% } %>
   <form method="post" action="/choose-username">
     <label>Display name <span class="muted small">(your real name or whatever you'd like shown)</span>

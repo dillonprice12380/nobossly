@@ -7,7 +7,6 @@
 // reached, the member is pointed at the quest or trophy that records it, and
 // claims it the usual way — a proof note, a member's confirmation.
 
-const ladders = require('./ladders');
 
 const round2 = n => Math.round(n * 100) / 100;
 const ym = d => String(d || '').slice(0, 7);
@@ -96,13 +95,9 @@ function summary(income, expenses, now = new Date()) {
 }
 
 // The money gates on this member's own ladder, each with the rung it sits on.
-function gatesOnPath(path) {
-  const out = [];
-  (ladders.ladderFor(path || 'default') || []).forEach(r => (r.gates || []).forEach(g => {
-    const def = MONEY_GATES.find(d => d.title === g.title);
-    if (def) out.push(Object.assign({ level: r.level, rung: r.title }, def));
-  }));
-  return out;
+// The ladder is gone (2026-12-03), so there are no money gates to claim.
+function gatesOnPath() {
+  return [];
 }
 
 /**

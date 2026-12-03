@@ -59,59 +59,6 @@ console.log('\nThe log reads honestly:');
 }
 
 // ---------------------------------------------------------------------------
-console.log('\nA reached money rung is pointed at, never awarded:');
-{
-  const log = [pay('2026-08-02', 300), pay('2026-09-05', 1200)];
-  const s = income.summary(log, [], NOW);
-  const titles = income.claimPrompts('freelancer', s, new Set()).map(c => c.title);
-  ok('a $1,200 month reaches the freelancer\'s first sale, first $100 and $1k month',
-     ['Make your first sale', 'Earn Your First $100', 'Hit a $1k month'].every(t => titles.includes(t)), titles.join(', '));
-  ok('...but not three $1k months in a row', !titles.includes('Three $1k months in a row'));
-
-  const held = income.claimPrompts('freelancer', s, new Set(['Make your first sale', 'Earn Your First $100']));
-  ok('a quest already completed is not asked for again', !held.some(c => c.title === 'Make your first sale'),
-     held.map(c => c.title).join(', '));
-  ok('quests go to the quest board, trophies to the trophies page',
-     held.every(c => c.href === (c.kind === 'quest' ? '/quests' : '/trophies')));
-
-  const run = income.summary([pay('2026-07-01', 1000), pay('2026-08-01', 1100), pay('2026-09-01', 1300)], [], NOW);
-  ok('three $1k months in a row is seen', run.run1k === 3);
-  const broken = income.summary([pay('2026-06-01', 1000), pay('2026-07-01', 400), pay('2026-08-01', 1000), pay('2026-09-01', 1000)], [], NOW);
-  ok('...and a dip in between breaks the run', broken.run1k === 2);
-
-  const loss = income.summary([pay('2026-09-01', 200)], [cost('2026-09-02', 500)], NOW);
-  ok('a month that cost more than it made is not profitable', loss.profitableMonth === false);
-
-  // The point of the whole rule: nothing in the income path writes a
-  // completion, a trophy or XP.
-  const src = read('src/income.js') + read('src/routes/budget.js');
-  const writes = ['awardXP', 'award_xp', 'complete_quest_for', 'claim_trophy_for', "from('challenge_completions').insert", "from('user_milestones').insert"]
-    .filter(w => src.includes(w));
-  ok('logging income awards nothing by itself', writes.length === 0, writes.join(', ') || 'clean');
-
-  ok('every money gate the log knows is a real gate on some ladder',
-     income.MONEY_GATES.every(g => require('../src/ladders').SLUGS.some(p => income.gatesOnPath(p).some(x => x.title === g.title))));
-}
-
-// ---------------------------------------------------------------------------
-console.log('\nThe next money rung is forecast from the logged pace:');
-{
-  // Freelancer Level 7 → the next money rung is "Hit a $1k month" at Level 8.
-  const s = income.summary([pay('2026-07-01', 500), pay('2026-08-01', 550), pay('2026-09-01', 605)], [], NOW);
-  const next = income.nextMoneyRung('freelancer', 7, s, NOW);
-  ok('it names the rung on the member\'s own ladder', next && next.title === 'Hit a $1k month' && next.level === 8,
-     next && `${next.title}, Level ${next.level} ${next.rung}`);
-  ok('...and when the logged pace gets there', next && next.eta && next.eta.months > 0 && next.eta.months < 12,
-     next && next.eta && `${next.eta.months} months, ${next.eta.month}`);
-
-  const flat = income.summary([pay('2026-09-01', 500)], [], NOW);
-  const noPace = income.nextMoneyRung('freelancer', 7, flat, NOW);
-  ok('with no growth measured there is no date, not a made-up one', noPace && noPace.eta === null);
-
-  ok('a rung already passed is not forecast', income.nextMoneyRung('freelancer', 10, s, NOW) === null);
-}
-
-// ---------------------------------------------------------------------------
 console.log('\nTax deductions come from the budget, by category:');
 {
   ok('a standard business category counts by default', calc.isDeductible({}, 'Software & Subscriptions', STANDARD));
@@ -150,32 +97,13 @@ console.log('\nThe pages render with a log and without one:');
     paid: true, msg: null, insights: null, launchBudget: null, launchBudgetUsd: 0, suggestion: [], starterMonths: 3,
     budgetCategories: STANDARD, incomeLog: [{ id: 'i1', amount: 1200, entry_date: '2026-09-01', source: 'Acme' }],
     incomeSum: s, setAsideRate: 26.1, claims,
-    moneyTools: require('../src/path_dashboards').moneyToolsFor('freelancer'), moneyMetrics: []
+    moneyTools: [], moneyMetrics: []
   });
   let html = '';
   try { html = render('budget.ejs', budgetData(income.claimPrompts('freelancer', s, new Set()))); } catch (e) { ok('the Money page renders', false, e.message); }
   ok('the Money page shows the log and the set-aside rate', html.includes('$1,200.00') && html.includes('26.1%'));
-  ok('...and points at the reached rung', html.includes('Hit a $1k month') && html.includes('href="/quests"'));
-
-  // The Quit-Date Planner was retired (2026-11-02); the Money page carries the
-  // money tools instead.
-  ok('the Money page lists the money tools', html.includes('Money tools') && html.includes('href="/tools/pricing"') && html.includes('href="/tools/tax"'));
-
-  let t = '';
-  try {
-    t = render('tools/tax.ejs', {
-      year: 2026, thisYear: 2026, sum: calc.taxSummary({ income: [{ date: '2026-05-10', amount: 1000, fromLog: true }] }, 2026),
-      settings: {}, income: [{ id: 'x', date: '2026-05-10', amount: 1000, fromLog: true }], deductions: [], miles: [], payments: [],
-      brackets: calc.FED_BRACKETS, today: '2026-10-15', m: null,
-      categories: STANDARD.map(c => ({ name: c, on: calc.isDeductible({}, c, STANDARD) }))
-    });
-  } catch (e) { ok('the tax tool renders', false, e.message); }
-  ok('the tax tool reads income from the log, with no second form for it',
-     t.includes('From your income log') && !t.includes('action="/tools/tax/income"'));
-  ok('...and a logged payment has no delete button there (it is deleted from the Money page)',
-     !t.includes('/tools/tax/income/x/delete'));
-  ok('...and lists the budget categories to count', t.includes('name="deductible" value="Software &amp; Subscriptions" checked')
-     && t.includes('name="deductible" value="Travel &amp; Vehicle" >'));
+  ok('...and no ladder prompts or old tool links', !html.includes('/quests') && !html.includes('/tools/') && !html.includes('/workspace'));
+  ok('...and points at the calculators instead', html.includes('/calculators/tax-set-aside'));
 }
 
 console.log(fail ? `\n${fail} failing\n` : '\nAll good\n');

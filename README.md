@@ -1,6 +1,6 @@
 # NoBossly
 
-A free community for people working their way out of the 9 to 5: pick a path → take on real-world quests → run sprints → climb a ten-rung ladder with XP, levels, streaks and peer feedback. Five planning tools live under `/tools`, free for every member.
+The free proof workspace for people building their own income: test what matters, log what customers say, connect your real numbers and share a proof page where every number is labeled verified, imported, attested or self-reported. See [`docs/proof-workspace.md`](docs/proof-workspace.md).
 
 ## Stack
 Node.js (Express + EJS) · Supabase (auth + Postgres with RLS)

@@ -1,0 +1,60 @@
+<%- include('../partials/head') %>
+<p class="muted small"><a href="/calculators">Calculators</a> / <%= c.title %></p>
+<h1 style="margin-top:.4rem"><%= c.title %></h1>
+<p class="lead" style="margin-top:.5rem"><%= c.blurb %></p>
+<div class="calc" style="margin-top:2rem" data-calc="<%= key %>">
+  <form class="card" onsubmit="return false" aria-label="Inputs">
+    <% if (key === 'quit-number') { %>
+      <label>Take-home pay you want to replace, per month<input name="pay" inputmode="decimal" value="4000"></label>
+      <label>Benefits your job pays that you would cover, per month <span class="hint">Health insurance, retirement match and so on</span><input name="benefits" inputmode="decimal" value="600"></label>
+      <label>Business costs, per month <span class="hint">Software, supplies, fees</span><input name="costs" inputmode="decimal" value="300"></label>
+      <label>Share of income to set aside for taxes (%) <span class="hint">Pick your own rate; it depends on where you live and how much you earn</span><input name="tax" inputmode="decimal" value="25"></label>
+    <% } else if (key === 'freelance-rate') { %>
+      <label>Income you want per year, after taxes<input name="income" inputmode="decimal" value="60000"></label>
+      <label>Business costs per year<input name="costs" inputmode="decimal" value="4000"></label>
+      <label>Share to set aside for taxes (%)<input name="tax" inputmode="decimal" value="25"></label>
+      <div class="form-grid">
+        <label>Billable hours per week<input name="hours" inputmode="decimal" value="25"></label>
+        <label>Weeks off per year<input name="off" inputmode="decimal" value="6"></label>
+      </div>
+    <% } else if (key === 'tax-set-aside') { %>
+      <label>Payment or income received<input name="amount" inputmode="decimal" value="2500"></label>
+      <label>Share to set aside (%) <span class="hint">Choose your own rate, or ask an accountant for one</span><input name="tax" inputmode="decimal" value="25"></label>
+      <label>Income so far this year<input name="ytd" inputmode="decimal" value="18000"></label>
+    <% } else if (key === 'break-even') { %>
+      <label>Fixed costs per month <span class="hint">Rent, software, insurance, your own pay if you want</span><input name="fixed" inputmode="decimal" value="2200"></label>
+      <label>Price per sale<input name="price" inputmode="decimal" value="45"></label>
+      <label>Cost per sale <span class="hint">Materials, shipping, payment fees</span><input name="unit" inputmode="decimal" value="18"></label>
+    <% } else if (key === 'customer-cost') { %>
+      <div class="form-grid">
+        <label>Cash spent winning customers<input name="cash" inputmode="decimal" value="600"></label>
+        <label>Hours spent<input name="hours" inputmode="decimal" value="20"></label>
+      </div>
+      <label>Your hourly rate <span class="hint">So your time counts as a cost</span><input name="rate" inputmode="decimal" value="30"></label>
+      <label>Customers won<input name="customers" inputmode="decimal" value="8"></label>
+      <div class="form-grid">
+        <label>Average sale<input name="sale" inputmode="decimal" value="80"></label>
+        <label>Profit margin (%)<input name="margin" inputmode="decimal" value="60"></label>
+      </div>
+      <div class="form-grid">
+        <label>Purchases per customer per year<input name="freq" inputmode="decimal" value="4"></label>
+        <label>Years a customer stays<input name="years" inputmode="decimal" value="2"></label>
+      </div>
+    <% } %>
+  </form>
+  <div class="calc-out card" aria-live="polite">
+    <p class="small muted" data-out="label"></p>
+    <p class="calc-big" data-out="big">-</p>
+    <p class="small muted" data-out="sub"></p>
+    <div class="calc-lines" data-out="lines"></div>
+    <noscript><p class="warn">This calculator needs JavaScript.</p></noscript>
+    <div class="callout" style="margin-top:1.2rem">
+      <p class="small"><strong>Track the real number.</strong> NoBossly reads your income from Stripe, Shopify and more, and shows your progress toward a goal like this one.</p>
+      <p style="margin-top:.6rem"><a class="btn btn-primary btn-sm" href="/signup">Start free</a></p>
+    </div>
+  </div>
+</div>
+<p class="tiny muted" style="margin-top:1.4rem">A rough estimate to help you plan, not tax, legal or financial advice. Nothing you type is sent anywhere.</p>
+<p class="small" style="margin-top:1rem">Other calculators: <% Object.keys(CALCS).filter(function (k) { return k !== key; }).forEach(function (k, i) { %><%= i ? ', ' : '' %><a href="/calculators/<%= k %>"><%= CALCS[k].title %></a><% }) %>.</p>
+<script src="/js/calculators.js?v=1"></script>
+<%- include('../partials/foot') %>
