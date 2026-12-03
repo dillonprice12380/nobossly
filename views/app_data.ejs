@@ -31,12 +31,12 @@
         <form method="post" action="/app-data/<%= c.id %>/disconnect" class="inline" onsubmit="return confirm('Disconnect this database? Its counts are deleted too.')"><button class="btn btn-ghost btn-sm">Disconnect</button></form>
       </div>
     </div>
-    <% if (c.status === 'error' && c.last_error) { %><p class="small ad-err"><%= c.last_error %></p><% } %>
+    <% if (c.last_error && c.status !== 'setup') { %><p class="small ad-err"><% if (c.status !== 'error') { %>Some counts could not be updated. <% } %><%= c.last_error %></p><% } %>
     <% if (c.status !== 'setup') { %>
       <div class="ad-trackers">
         <% trs.forEach(function (s) { var t = s.tracker; %>
           <div class="ad-tr">
-            <div class="ad-tr-head"><strong><%= t.label %></strong><% if (t.filter) { %> <span class="muted small"><%= t.filter.column %> = <%= t.filter.value %></span><% } %></div>
+            <div class="ad-tr-head"><strong><%= t.label %></strong><% if (t.filter) { %> <span class="muted small"><%= t.filter.column %> = <%= t.filter.value %></span><% } %><% var counted = c.last_synced_at ? new Date(c.last_synced_at).toISOString().slice(0, 10) : null; if (s.lastDay && counted && s.lastDay < counted) { %> <span class="small ad-err" style="margin:0">Not counted since <%= new Date(s.lastDay + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) %></span><% } %></div>
             <div class="ad-tiles">
               <div class="ad-tile"><span>Total</span><b><%= num(s.total) %></b></div>
               <% if (t.created) { %><div class="ad-tile"><span>New this week</span><b><%= num(s.new7) %></b><em><%= num(s.new30) %> in 30 days</em></div><% } %>

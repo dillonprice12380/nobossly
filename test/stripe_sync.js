@@ -163,7 +163,7 @@ function fakeSc(store) {
       { id: 'c2', user_id: 'b', provider: 'stripe', status: 'error', imported_count: 0 }], revenue_entries: [] };
     const r = await stripe.runAll(fakeSc(store), { fetchImpl: fakeStripe([charge('ch_z', '2026-11-02', 700)]), now: NOW });
     ok('the timer syncs every connection that is due, each into its own log', r.connections === 2 && r.imported === 2 && store.revenue_entries.filter(x => x.user_id === 'a').length === 1 && store.revenue_entries.filter(x => x.user_id === 'b').length === 1);
-    ok('server.js runs it on a timer', /stripeSync\.runAll\(sc\)/.test(read('server.js')));
+    ok('server.js runs it on a timer', /stripeSync\.runAll\(sc/.test(read('src/sync_runner.js')) && /syncRunner\.runAll\(sc\)/.test(read('server.js')));
   }
 
   console.log('\nThe connect page, end to end:');

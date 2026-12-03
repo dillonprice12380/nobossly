@@ -271,6 +271,8 @@ async function sync(sc, conn, opts = {}) {
     const got = await KINDS[conn.kind].countTrackers(p, trackers, Object.assign({}, opts, { now: nowMs })).catch(e => ({ error: 'Counting failed: ' + String(e && e.message || e).slice(0, 120) }));
     if (got.error) return C.fail(sc, conn, got.error, now);
     results = got.results;
+    // A filter that can never match is a problem to fix, not a real zero.
+    for (const tr of trackers) { const why = TR.filterProblem(tr); if (why) results[tr.key] = { error: why }; }
   } else {
     trackers = [{ key: 'users', label: 'Users', created: 'built-in', active: conn.kind === 'wordpress' ? null : 'built-in' }];
     const got = await KINDS[conn.kind].counts(p, conn.config || {}, Object.assign({}, opts, { now: nowMs })).catch(e => ({ error: 'Counting failed: ' + String(e && e.message || e).slice(0, 120) }));
@@ -336,7 +338,7 @@ function summary(rows, now = new Date()) {
     weeks.push({ from, to, n: list.filter(r => r.day >= from && r.day <= to).reduce((a, r) => a + (r.new_items || 0), 0) });
   }
   return {
-    total: last ? Number(last.total) : null, active7: last ? last.active_7d : null, active30: last ? last.active_30d : null,
+    total: last ? Number(last.total) : null, active7: last ? last.active_7d : null, active30: last ? last.active_30d : null, lastDay: last ? String(last.day).slice(0, 10) : null,
     hasNew, new7: hasNew ? sumSince(7) : null, new30: hasNew ? sumSince(30) : null, weeks, max: Math.max(1, ...weeks.map(w => w.n))
   };
 }
