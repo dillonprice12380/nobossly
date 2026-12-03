@@ -254,6 +254,20 @@ details > summary { cursor: pointer; }
 .hero-note { margin-top: .8rem; color: var(--muted); font-size: .9rem; }
 @media (max-width: 920px) { .hero-grid { grid-template-columns: 1fr; gap: 2.2rem; } }
 
+/* The homepage explainer video, right under the hero. */
+.home-video { padding: 0 0 3.6rem; }
+.video-frame { position: relative; border-radius: var(--r-lg); overflow: hidden; background: var(--ink);
+  box-shadow: 0 30px 60px -30px rgba(18, 38, 29, .45); aspect-ratio: 16 / 9; }
+.video-frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.video-sound { position: absolute; top: 1rem; right: 1rem; font: 600 .9rem/1 var(--font-body); color: var(--ink);
+  background: #fff; border: 0; border-radius: 999px; padding: .65rem 1rem; cursor: pointer; box-shadow: var(--shadow); }
+.video-sound:hover { background: var(--green-soft); }
+.video-sound:focus-visible { outline: none; box-shadow: var(--focus); }
+.video-caption { display: grid; grid-template-columns: .9fr 1.1fr; gap: 2rem; margin-top: 1.2rem; align-items: baseline; }
+.video-caption h2 { font-size: 1.35rem; }
+.video-caption p { color: var(--ink-2); }
+@media (max-width: 760px) { .video-caption { grid-template-columns: 1fr; gap: .4rem; } .home-video { padding-bottom: 2.6rem; } }
+
 /* The proof card: what a NoBossly proof page looks like, in small. */
 .proof-card { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: hidden; }
 .proof-card-head { padding: 1.1rem 1.25rem .9rem; border-bottom: 1px solid var(--line-2); display: flex; justify-content: space-between; gap: .8rem; align-items: flex-start; }
