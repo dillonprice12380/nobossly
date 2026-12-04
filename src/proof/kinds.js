@@ -93,8 +93,8 @@ const get = k => KINDS[isKind(k) ? k : 'other'];
 const CONNECT = {
   stripe: { label: 'Stripe', href: '/budget/connect/stripe' },
   shopify: { label: 'Shopify', href: '/budget/connect/shopify' },
-  gumroad: { label: 'Gumroad', href: '/budget/connect' },
-  square: { label: 'Square', href: '/budget/connect' },
+  gumroad: { label: 'Gumroad', href: '/budget/connect', soon: true },
+  square: { label: 'Square', href: '/budget/connect', soon: true },
   lemon: { label: 'Stripe or other payments', href: '/budget/connect' },
   affiliate: { label: 'Affiliate networks', href: '/budget/connect' },
   app_data: { label: 'Your app database', href: '/app-data' },

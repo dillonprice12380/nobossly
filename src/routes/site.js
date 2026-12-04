@@ -25,7 +25,8 @@ router.get('/', (req, res) => {
   if (req.user && !req.query.home) return res.redirect('/app');
   render(res, 'site/home', 'NoBossly', 'NoBossly is a free proof workspace for founders, creators, freelancers and local businesses. Test what matters, log what customers say, connect your real numbers and share one page that shows it working.', { bare: true });
 });
-router.get('/how-it-works', (req, res) => render(res, 'site/how', 'How it works', 'Projects, claims and tests, evidence and testimonials, connected numbers, channel tests, leads and a proof page where every number is labeled by where it came from.', { bare: true }));
+router.get('/how-it-works', (req, res) => render(res, 'site/how', 'How it works', 'Projects, claims and tests, evidence and testimonials, connected numbers, channel tests, leads and a proof page where every number is labeled by where it came from.', { bare: true,
+  sources: ['stripe', 'shopify', 'affiliate', 'app_data', 'csv', 'hand', 'quotes'].map(c => ({ key: c, name: SOURCES[c][0], label: SOURCES[c][1], text: SOURCES[c][2] })) }));
 router.get('/for', (req, res) => render(res, 'site/for_index', 'Who it\'s for', 'NoBossly works for startups, content creators, freelancers, local businesses, online stores and publishers. Each starts with the numbers that matter for that kind of business.', { bare: true }));
 // Background loops for the top of a builder-type page (silent, decorative).
 // Big screens get the full-quality file; phones, tablets and data-saver
@@ -89,7 +90,8 @@ const SOURCES = {
   hand: ['Typed in by you', 'self', "Anything you type in yourself shows as Self-reported. It still counts, and readers can see where it came from."],
   quotes: ['Customer quotes', 'attested', 'Testimonials from people who confirm their email show as Attested.']
 };
-const sourcesFor = k => k.connect.filter(c => c !== 'csv' && SOURCES[c]).slice(0, 2).concat(['csv', 'hand', 'quotes'])
+const LIVE = ['stripe', 'shopify', 'affiliate', 'app_data', 'lemon'];
+const sourcesFor = k => k.connect.filter(c => LIVE.includes(c)).slice(0, 2).concat(['csv', 'hand', 'quotes'])
   .map(c => ({ key: c, name: SOURCES[c][0], label: SOURCES[c][1], text: SOURCES[c][2] }));
 
 // How each builder type reads in a title ("NoBossly for local businesses").
@@ -355,7 +357,7 @@ const FOR = {
     "uses": [
       [
         "Connect where the money comes in",
-        "Link your affiliate networks, Gumroad or Stripe, and commissions and sales come in on their own with the verified label. A sponsorship paid by bank transfer can be imported or added by hand."
+        "Link your affiliate networks or Stripe, and commissions and sales come in on their own with the verified label. Gumroad sales or a sponsorship paid by bank transfer can come in as a CSV or be added by hand."
       ],
       [
         "Track the audience numbers you care about",
@@ -380,9 +382,9 @@ const FOR = {
           "verified"
         ],
         [
-          "Ebook sales on Gumroad",
+          "Ebook sales, Gumroad export",
           "$610",
-          "verified"
+          "imported"
         ],
         [
           "Sponsor payments",
@@ -452,7 +454,7 @@ const FOR = {
       ],
       [
         "Keep your income in one place",
-        "Connect Stripe or Square, or import a CSV from your invoicing tool. Your monthly income and your pace toward your goal update on their own."
+        "Connect Stripe, or import a CSV from Square or your invoicing tool. Your monthly income and your pace toward your goal update on their own."
       ],
       [
         "Check your rate against your goal",
@@ -516,7 +518,7 @@ const FOR = {
   },
   "local": {
     "h1": "Proof for a local business, from the register to the reviews",
-    "lead": "Sales from Square or Stripe, repeat customers, and what regulars say, on one page you can show a landlord, a lender or a new partner.",
+    "lead": "Sales from Stripe or your register, repeat customers, and what regulars say, on one page you can show a landlord, a lender or a new partner.",
     "prove": [
       "People nearby come back",
       "Your offer brings in new customers",
@@ -533,7 +535,7 @@ const FOR = {
     "uses": [
       [
         "Connect your register",
-        "Hook up Square or Stripe and sales come in on their own. Use something else, or take a lot of cash? Import a CSV export or add your totals by hand."
+        "Connect Stripe and sales come in on their own. On Square or another register? Import a CSV export for now, or add your totals by hand. Square is next on the list to connect directly."
       ],
       [
         "Track the numbers you already watch",
@@ -586,8 +588,8 @@ const FOR = {
     "calc": "break-even",
     "faq": [
       [
-        "Do I need Square?",
-        "No. Square and Stripe connect directly, and anything else can come in as a CSV export from your register or bookkeeping software."
+        "Do I need a particular register?",
+        "No. Stripe connects directly today and Square is coming next. Anything else can come in as a CSV export from your register or bookkeeping software."
       ],
       [
         "Can I show my landlord a range instead of exact sales?",
@@ -622,7 +624,7 @@ const FOR = {
     "uses": [
       [
         "Connect Shopify",
-        "Paste an access token from your Shopify admin and paid orders come in on their own. Selling on Gumroad or through Stripe too? Connect those as well."
+        "Paste an access token from your Shopify admin and paid orders come in on their own. Selling through Stripe too? Connect it as well, and bring other channels in as a CSV."
       ],
       [
         "Watch reorders, not only orders",
