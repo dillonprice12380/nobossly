@@ -418,14 +418,14 @@ router.post('/p/:id/channel-tests', async (req, res) => {
   const p = req.project, url = base(p) + '/channels';
   const name = str(req.body.name, 100);
   const channels = channelsFrom(req.body);
-  if (!name || channels.length < 2) return back(res, url, 'Name the test and at least two channels.');
+  if (!name || channels.length < 2) return back(res, url, 'Add a name and at least two channels to compare.');
   const { error } = await req.sb.from('channel_tests').insert({
     project_id: p.id, user_id: req.user.id, name, channels, hourly_rate: Math.max(0, numOrNull(req.body.hourly_rate) || 0),
     started_on: dateOrNull(req.body.started_on) || new Date().toISOString().slice(0, 10), ends_on: dateOrNull(req.body.ends_on),
     note: text(req.body.note, 1000) || null
   });
   if (error) return fail(res, url, error);
-  back(res, url, 'Channel test started.');
+  back(res, url, 'Comparison started.');
 });
 
 router.post('/p/:id/channel-tests/:tid', async (req, res) => {
@@ -441,7 +441,7 @@ router.post('/p/:id/channel-tests/:tid', async (req, res) => {
     ({ error } = await q().update(patch).eq('id', req.params.tid).eq('project_id', p.id));
   }
   if (error) return fail(res, url, error);
-  back(res, url, req.body.action === 'finish' ? 'Test finished.' : req.body.action === 'delete' ? 'Test deleted.' : 'Numbers saved.');
+  back(res, url, req.body.action === 'finish' ? 'Marked finished.' : req.body.action === 'delete' ? 'Comparison deleted.' : 'Numbers saved.');
 });
 
 router.post('/p/:id/leads', async (req, res) => {

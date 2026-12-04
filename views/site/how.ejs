@@ -43,25 +43,25 @@
   <div class="wrap split">
     <div>
       <h2>Claims and tests</h2>
-      <p style="color:var(--ink-2)">A claim is something that must be true for the business to work. Rate how much would break if it were false, then test the riskiest ones first.</p>
+      <p style="color:var(--ink-2)">A claim is something you want to be able to show, like "people will pay $20 a month." Mark how much each one matters to you, and keep every result with its date.</p>
       <ul class="ticks" style="margin-top:1rem">
-        <li>Each test records what you changed, what you measured, what stayed the same, the sample size and what counts as a yes.</li>
-        <li>Record the result as supported, refuted or mixed, plus what you learned. The claim updates to match.</li>
+        <li>Each test notes what you'll try, how you'll know and what success looks like. Add a deadline if you want a nudge.</li>
+        <li>Record whether the claim held up, plus what you learned. The claim updates to match.</li>
         <li>Everything is dated, so your proof page shows a real history instead of a summary written after the fact.</li>
       </ul>
     </div>
     <div class="demo" data-claims>
-      <p class="demo-title">Try it: set the risk, then sort</p>
+      <p class="demo-title">Try it: mark what matters, then sort</p>
       <ol class="claim-list">
-        <li data-claim data-risk="2"><span class="claim-text">They come back the next week</span><span class="claim-risk" role="group" aria-label="Risk for: They come back the next week"></span><span class="status status-untested" data-status>Untested</span></li>
-        <li data-claim data-risk="5"><span class="claim-text">People will pay $20 a month</span><span class="claim-risk" role="group" aria-label="Risk for: People will pay $20 a month"></span><span class="status status-untested" data-status>Untested</span></li>
-        <li data-claim data-risk="3"><span class="claim-text">Instagram brings buyers cheaply</span><span class="claim-risk" role="group" aria-label="Risk for: Instagram brings buyers cheaply"></span><span class="status status-untested" data-status>Untested</span></li>
+        <li data-claim data-risk="2"><span class="claim-text">They come back the next week</span><span class="claim-risk" role="group" aria-label="How much it matters: They come back the next week"></span><span class="status status-untested" data-status>Untested</span></li>
+        <li data-claim data-risk="5"><span class="claim-text">People will pay $20 a month</span><span class="claim-risk" role="group" aria-label="How much it matters: People will pay $20 a month"></span><span class="status status-untested" data-status>Untested</span></li>
+        <li data-claim data-risk="3"><span class="claim-text">Instagram brings buyers cheaply</span><span class="claim-risk" role="group" aria-label="How much it matters: Instagram brings buyers cheaply"></span><span class="status status-untested" data-status>Untested</span></li>
       </ol>
-      <div class="demo-row"><button type="button" class="btn btn-sm" data-sort>Sort by risk</button></div>
+      <div class="demo-row"><button type="button" class="btn btn-sm" data-sort>Most important first</button></div>
       <div class="demo-result" data-result-box>
-        <p class="small muted">Record a result for the riskiest claim:</p>
+        <p class="small muted">Record a result for the top claim:</p>
         <div class="seg" role="group" aria-label="Test result">
-          <button type="button" data-result="supported">Supported</button><button type="button" data-result="refuted">Refuted</button><button type="button" data-result="mixed">Mixed</button>
+          <button type="button" data-result="supported">Held up</button><button type="button" data-result="refuted">Didn't</button><button type="button" data-result="mixed">Mixed</button>
         </div>
         <p class="small" data-result-note></p>
       </div>
@@ -131,23 +131,23 @@
   <div class="wrap split">
     <div>
       <h2>Channels and leads</h2>
-      <p style="color:var(--ink-2)">Find out where customers actually come from.</p>
+      <p style="color:var(--ink-2)">See where customers come from, and what each one cost you to find.</p>
       <ul class="ticks" style="margin-top:1rem">
-        <li>Compare up to three channels side by side. Enter cash spent, hours, leads and customers, and NoBossly works out the cost per lead and per customer, with your time counted at your own hourly rate.</li>
-        <li>Keep a light list of leads with when they came in, when you first replied and where they ended up. See your typical reply time and close rate.</li>
+        <li>Put the places you find customers next to each other. Enter what you spent, the hours it took and the customers it brought, and NoBossly works out what each customer cost. Counting your time is up to you.</li>
+        <li>Keep a simple list of people who might buy: where they came from, what they might be worth and where they ended up.</li>
       </ul>
     </div>
     <div class="demo" data-channels>
-      <p class="demo-title">Try it: which channel is cheapest?</p>
-      <label class="demo-inline">Your time is worth <span class="money-in">$<input type="number" min="0" max="1000" value="30" data-rate aria-label="Hourly rate in dollars"></span> an hour</label>
-      <div class="ch-table" role="table" aria-label="Channel test">
+      <p class="demo-title">Try it: what does each customer cost?</p>
+      <label class="demo-inline">Count my time at <span class="money-in">$<input type="number" min="0" max="1000" value="25" data-rate aria-label="Value of an hour of your time in dollars"></span> an hour <span class="small muted">(optional, set 0 to skip)</span></label>
+      <div class="ch-table" role="table" aria-label="Where customers come from">
         <div class="ch-row ch-head" role="row"><span role="columnheader">Channel</span><span role="columnheader">Cash</span><span role="columnheader">Hours</span><span role="columnheader">Customers</span></div>
-        <div class="ch-row" role="row" data-ch><span role="cell">Flyers</span><span role="cell" class="money-in">$<input type="number" min="0" value="100" data-k="cash" aria-label="Flyers cash spent"></span><span role="cell"><input type="number" min="0" value="10" data-k="hours" aria-label="Flyers hours"></span><span role="cell"><input type="number" min="0" value="4" data-k="cust" aria-label="Flyers customers"></span></div>
+        <div class="ch-row" role="row" data-ch><span role="cell">Local events</span><span role="cell" class="money-in">$<input type="number" min="0" value="100" data-k="cash" aria-label="Local events cash spent"></span><span role="cell"><input type="number" min="0" value="10" data-k="hours" aria-label="Local events hours"></span><span role="cell"><input type="number" min="0" value="4" data-k="cust" aria-label="Local events customers"></span></div>
         <div class="ch-row" role="row" data-ch><span role="cell">Instagram ads</span><span role="cell" class="money-in">$<input type="number" min="0" value="300" data-k="cash" aria-label="Instagram ads cash spent"></span><span role="cell"><input type="number" min="0" value="2" data-k="hours" aria-label="Instagram ads hours"></span><span role="cell"><input type="number" min="0" value="3" data-k="cust" aria-label="Instagram ads customers"></span></div>
-        <div class="ch-row" role="row" data-ch><span role="cell">Cold email</span><span role="cell" class="money-in">$<input type="number" min="0" value="0" data-k="cash" aria-label="Cold email cash spent"></span><span role="cell"><input type="number" min="0" value="12" data-k="hours" aria-label="Cold email hours"></span><span role="cell"><input type="number" min="0" value="1" data-k="cust" aria-label="Cold email customers"></span></div>
+        <div class="ch-row" role="row" data-ch><span role="cell">Newsletter</span><span role="cell" class="money-in">$<input type="number" min="0" value="0" data-k="cash" aria-label="Newsletter cash spent"></span><span role="cell"><input type="number" min="0" value="12" data-k="hours" aria-label="Newsletter hours"></span><span role="cell"><input type="number" min="0" value="1" data-k="cust" aria-label="Newsletter customers"></span></div>
       </div>
       <div class="ch-bars" data-ch-bars aria-live="polite"></div>
-      <p class="small muted">Cost per customer counts your hours at your rate, so a free channel that eats your week doesn't look free.</p>
+      <p class="small muted">With your time counted, something free that eats your weekend stops looking free.</p>
     </div>
   </div>
 </section>
@@ -217,5 +217,5 @@
   </div>
 </section>
 <script src="/js/for.js?v=1" defer></script>
-<script src="/js/how.js?v=1" defer></script>
+<script src="/js/how.js?v=2" defer></script>
 <%- include('../partials/foot') %>

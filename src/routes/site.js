@@ -386,7 +386,7 @@ const FOR = {
       ],
       [
         "Run small tests and keep the results",
-        "Each test records what you changed, what you measured and what counts as a pass. When it's done, mark the claim supported, refuted or mixed. Six months from now you'll have a dated record instead of a fuzzy memory."
+        "Each test notes what you tried and what success would look like. When it's done, mark whether the claim held up. Six months from now you'll have a dated record instead of a fuzzy memory."
       ],
       [
         "Connect Stripe and your app",
@@ -483,7 +483,7 @@ const FOR = {
       ],
       [
         "Test where new followers come from",
-        "Run up to three channels side by side, say short clips, a podcast guest spot and a newsletter swap. Log the time and money each one took, and see what each new subscriber or customer cost you."
+        "Put the places you're growing next to each other, say short clips, a podcast guest spot and a newsletter swap. Log the money and time each one took, and see what each new subscriber or customer cost you."
       ]
     ],
     "example": {
@@ -745,8 +745,8 @@ const FOR = {
         "Track orders, average order value and how many buyers come back. A short weekly note keeps track of what changed, like a price test or a stockout."
       ],
       [
-        "Compare channels side by side",
-        "Test up to three channels at once, like paid social, influencer posts and email. Log what each cost in money and hours, and see the cost per customer for each."
+        "See what each customer costs",
+        "Wherever buyers come from, whether that's ads, creators or email, log what it took in money and time and see what each customer cost you."
       ],
       [
         "Collect buyer reviews that hold up",
