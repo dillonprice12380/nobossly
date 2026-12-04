@@ -1,5 +1,10 @@
 <%- include('../partials/head') %>
-<section class="hero" style="padding-bottom:2.4rem">
+<section class="hero<%= bg ? ' hero-video' : '' %>"<% if (!bg) { %> style="padding-bottom:2.4rem"<% } %>>
+  <% if (bg) { %>
+  <video class="hero-bg" data-bg-video src="<%= bg %>.mp4?v=1" poster="<%= bg %>.jpg?v=1" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
+  <div class="hero-scrim" aria-hidden="true"></div>
+  <button type="button" class="hero-pause" data-bg-pause hidden>Pause background</button>
+  <% } %>
   <div class="wrap">
     <p class="muted"><a href="/for">Who it's for</a> / <%= k.label %></p>
     <h1 style="max-width:22ch;margin-top:.6rem"><%= copy.h1 %></h1>

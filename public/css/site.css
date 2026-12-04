@@ -287,6 +287,21 @@ details > summary { cursor: pointer; }
 .hero-note { margin-top: .8rem; color: var(--muted); font-size: .9rem; }
 @media (max-width: 920px) { .hero-grid { grid-template-columns: 1fr; gap: 2.2rem; } }
 
+/* A builder-type page with a background loop behind the hero. */
+.hero-video { position: relative; overflow: hidden; background: var(--navy); padding: 6rem 0 5.4rem; }
+.hero-video .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero-scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20, 40, 75, .93) 0%, rgba(20, 40, 75, .80) 48%, rgba(20, 40, 75, .50) 100%); }
+.hero-video .wrap { position: relative; z-index: 1; }
+.hero-video h1 { color: #fff; }
+.hero-video .lead { color: var(--navy-text-soft); }
+.hero-video .muted, .hero-video .muted a { color: var(--navy-muted); }
+.hero-video .muted a:hover { color: #fff; }
+.hero-video .btn:not(.btn-primary) { border-color: transparent; }
+.hero-pause { position: absolute; right: 1rem; bottom: 1rem; z-index: 2; font: 600 .82rem/1 var(--font-body); color: #fff;
+  background: rgba(20, 40, 75, .55); border: 1px solid rgba(255, 255, 255, .35); border-radius: 999px; padding: .5rem .85rem; cursor: pointer; }
+.hero-pause:hover { background: rgba(20, 40, 75, .8); }
+.hero-pause:focus-visible { outline: none; box-shadow: var(--focus); }
+
 /* The homepage explainer video, right under the hero. */
 .home-video { padding: 0 0 3.6rem; }
 .video-frame { position: relative; border-radius: var(--r-lg); overflow: hidden; background: var(--ink);
