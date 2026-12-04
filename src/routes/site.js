@@ -66,6 +66,13 @@ const FOR_BG = {
     poster: '/video/for-ecommerce.jpg?v=1',
     beats: [4.5, 9, 12.5, 15.5, 19],
     glints: [1.4, 9.6, 19.6]
+  },
+  publisher: {
+    large: '/video/for-publisher-1080.mp4?v=1',
+    small: '/video/for-publisher.mp4?v=1',
+    poster: '/video/for-publisher.jpg?v=1',
+    beats: [4.5, 9, 12.5, 15.5, 19],
+    glints: [1.4, 9.6, 19.6]
   }
 };
 // How each builder type reads in a title ("NoBossly for local businesses").
