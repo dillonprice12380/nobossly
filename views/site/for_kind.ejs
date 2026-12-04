@@ -31,12 +31,50 @@
 </section>
 <section class="band">
   <div class="wrap split">
-    <div><h2>Who your proof page is for</h2><p class="lead" style="margin-top:.4rem"><%= copy.show %>.</p></div>
-    <div>
-      <p style="color:var(--ink-2)">Your page shows your goal and progress, the numbers you choose, the tests you finished and what customers wrote, each labeled verified, imported, attested or self-reported. You decide what is public, and income can show as a range.</p>
-      <p style="margin-top:.8rem"><a href="/proof-labels">How the labels work</a></p>
+    <div><h2><%= copy.problem.h %></h2></div>
+    <div class="for-copy"><% copy.problem.p.forEach(function (x) { %><p><%= x %></p><% }) %></div>
+  </div>
+</section>
+<section class="band band-white">
+  <div class="wrap">
+    <div class="section-head"><h2>How <%= who %> use NoBossly</h2></div>
+    <div class="for-uses">
+      <% copy.uses.forEach(function (u) { %><div><h3><%= u[0] %></h3><p><%= u[1] %></p></div><% }) %>
     </div>
   </div>
 </section>
-<section class="band band-ink"><div class="wrap center"><h2>Free for <%= k.label.toLowerCase() %>s</h2><div class="cta-row" style="justify-content:center"><a class="btn btn-primary btn-lg" href="/signup?kind=<%= k.key %>">Start free</a></div></div></section>
+<section class="band">
+  <div class="wrap split">
+    <div>
+      <h2>Who your proof page is for</h2>
+      <p class="lead" style="margin-top:.4rem"><%= copy.show %>.</p>
+      <p style="color:var(--ink-2);margin-top:1rem">Your page shows your goal and progress, the numbers you choose, the tests you finished and what customers wrote, each labeled verified, imported, attested or self-reported. You decide what's public, and income can show as a range.</p>
+      <p style="margin-top:.8rem"><a href="/proof-labels">How the labels work</a> or <a href="/proof-example">see a full example page</a></p>
+    </div>
+    <% var LB = { verified: ['pv-verified', 'Verified'], imported: ['pv-imported', 'Imported'], attested: ['pv-attested', 'Attested'], self: ['pv-self', 'Self-reported'] }; %>
+    <div class="proof-card" aria-label="Example of a NoBossly proof page for <%= k.label.toLowerCase() %>">
+      <div class="proof-card-head"><div><strong><%= copy.example.name %></strong><span class="small muted"><%= copy.example.kind %></span></div></div>
+      <div class="proof-card-body">
+        <div class="proof-rows">
+          <% copy.example.rows.forEach(function (r) { %><div class="proof-row"><span><%= r[0] %></span><b><%= r[1] %></b><span class="pv <%= LB[r[2]][0] %>"><%= LB[r[2]][1] %></span></div><% }) %>
+        </div>
+        <div class="proof-quote">&ldquo;<%= copy.example.quote[0] %>&rdquo;
+          <footer><span><%= copy.example.quote[1] %></span><span class="pv pv-attested">Attested</span></footer>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="band band-white">
+  <div class="wrap split">
+    <div>
+      <h2>Questions <%= who %> ask</h2>
+      <% if (calc) { %><div class="callout" style="margin-top:1.2rem"><strong><%= calc.title %> calculator</strong><p style="margin-top:.3rem;color:var(--ink-2)"><%= calc.blurb %> Free, no signup.</p><p style="margin-top:.5rem"><a href="/calculators/<%= calc.key %>">Open the calculator</a></p></div><% } %>
+    </div>
+    <div class="faq">
+      <% copy.faq.forEach(function (f) { %><details><summary><%= f[0] %></summary><p><%= f[1] %></p></details><% }) %>
+    </div>
+  </div>
+</section>
+<section class="band band-ink"><div class="wrap center"><h2>Free for <%= who %></h2><p style="margin-top:.4rem">Set up your first project in a few minutes. No card needed.</p><div class="cta-row" style="justify-content:center"><a class="btn btn-primary btn-lg" href="/signup?kind=<%= k.key %>">Start free</a></div></div></section>
 <%- include('../partials/foot') %>

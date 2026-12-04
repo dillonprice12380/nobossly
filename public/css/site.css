@@ -407,6 +407,13 @@ details > summary { cursor: pointer; }
 
 .callout { border-left: 4px solid var(--marigold); background: #fff; padding: 1.1rem 1.25rem; border-radius: 0 var(--r) var(--r) 0; }
 
+/* Builder-type pages */
+.for-copy p { color: var(--ink-2); font-size: 1.06rem; }
+.for-uses { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.6rem 2.6rem; }
+.for-uses h3 { font-size: 1.12rem; margin-bottom: .35rem; padding-top: .9rem; border-top: 3px solid var(--marigold); }
+.for-uses p { color: var(--ink-2); }
+@media (max-width: 760px) { .for-uses { grid-template-columns: 1fr; gap: 1.2rem; } }
+
 /* Blog */
 .post-list { display: grid; gap: 0; border-top: 1px solid var(--line); }
 .post-item { display: grid; grid-template-columns: 9rem 1fr; gap: 1.5rem; padding: 1.4rem 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); }
