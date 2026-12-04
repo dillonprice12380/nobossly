@@ -52,6 +52,13 @@ const FOR_BG = {
     poster: '/video/for-freelance.jpg?v=1',
     beats: [4.5, 9, 12.5, 15.5, 19],
     glints: [1.4, 9.6, 19.6]
+  },
+  local: {
+    large: '/video/for-local-1080.mp4?v=1',
+    small: '/video/for-local.mp4?v=1',
+    poster: '/video/for-local.jpg?v=1',
+    beats: [4.5, 9, 12.5, 15.5, 19],
+    glints: [1.4, 9.6, 19.6]
   }
 };
 router.get('/for/:kind', (req, res, next) => {
