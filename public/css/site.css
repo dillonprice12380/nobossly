@@ -871,3 +871,22 @@ details > summary { cursor: pointer; }
 .ch-connectors select { margin: 0; }
 .ch-ig-btn { display: inline-flex; align-items: center; gap: .45rem; }
 .btn .ch-acct-badge { width: 18px; height: 18px; border-radius: 5px; margin-right: .1rem; }
+/* channels: a connected Instagram account over time */
+.ig-card { margin-top: .8rem; border: 1px solid var(--line); border-radius: var(--r); padding: .9rem 1rem; background: linear-gradient(180deg, #fff, var(--mist)); }
+.ig-head { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
+.ig-head img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #d6249f; }
+.ig-counts { display: flex; gap: .9rem; flex-wrap: wrap; font-size: .85rem; color: var(--slate); margin-top: .1rem; }
+.ig-counts b { color: var(--navy); }
+.ig-tabs { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .8rem; }
+.ig-tabs button { font: inherit; font-size: .8rem; font-weight: 600; padding: .3rem .65rem; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--slate); cursor: pointer; }
+.ig-tabs button[aria-selected="true"] { background: var(--navy); color: #fff; border-color: var(--navy); }
+.ig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: .8rem; }
+.ig-sub { font-weight: 700; color: var(--navy); font-size: .9rem; display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
+.ig-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: .5rem; margin: .5rem 0 0; }
+.ig-stats div { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: .45rem .55rem; }
+.ig-stats dt { font-size: .72rem; color: var(--stone); }
+.ig-stats dd { margin: 0; font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
+.ig-top { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; margin-top: .6rem; }
+.ig-top a { display: grid; gap: .2rem; text-decoration: none; color: var(--slate); font-size: .7rem; }
+.ig-top img, .ig-noimg { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--rule-2); display: block; }
+@media (max-width: 760px) { .ig-grid { grid-template-columns: 1fr; } }

@@ -243,6 +243,35 @@ function channelImpact(channels, { entries = [], linkDays = [], links = [], lead
   return { rows, totals, rankBy: key, rate, top: rows.length && val(rows[0]) > 0 && val(rows[0]) !== Infinity ? rows[0].name : null };
 }
 
+// A connected Instagram account over set windows: what its posts earned
+// (posts published in the window, lifetime totals per post) and what the
+// account did (daily totals, as far back as NoBossly has read).
+const IG_WINDOWS = [['1', 'Last 24 hours'], ['7', '7 days'], ['30', '30 days'], ['60', '60 days'], ['90', '90 days'], ['182', '6 months'], ['365', '1 year'], ['all', 'All time']];
+function instagramSummary(conn, media = [], days = [], { now = new Date() } = {}) {
+  const meta = (conn && conn.meta) || {};
+  const sumOf = (list, k) => { const has = list.some(x => x[k] != null); return has ? list.reduce((s, x) => s + (Number(x[k]) || 0), 0) : null; };
+  const sortedDays = days.filter(d => d.connection_id === conn.id).sort((a, b) => String(a.day).localeCompare(String(b.day)));
+  const firstDay = sortedDays.find(d => d.views != null || d.reach != null || d.likes != null);
+  const windows = IG_WINDOWS.map(([key, label]) => {
+    const cutoff = key === 'all' ? null : new Date(now.getTime() - Number(key) * 86400000);
+    const posts = media.filter(m => m.connection_id === conn.id && (!cutoff || new Date(m.posted_at) >= cutoff));
+    const dayCut = cutoff ? cutoff.toISOString().slice(0, 10) : null;
+    // Days are whole days; "last 24 hours" uses yesterday, the latest full day.
+    const ds = sortedDays.filter(d => (!dayCut || d.day >= dayCut) && d.day < now.toISOString().slice(0, 10) && (d.views != null || d.reach != null || d.likes != null));
+    const snaps = sortedDays.filter(d => d.followers_total != null && (!dayCut || d.day >= dayCut));
+    const top = posts.slice().sort((a, b) => ((Number(b.interactions) || (Number(b.likes) || 0) + (Number(b.comments) || 0)) - (Number(a.interactions) || (Number(a.likes) || 0) + (Number(a.comments) || 0)))).slice(0, 4);
+    return {
+      key, label,
+      posts: { count: posts.length, likes: sumOf(posts, 'likes'), comments: sumOf(posts, 'comments'), saves: sumOf(posts, 'saves'), shares: sumOf(posts, 'shares'), views: sumOf(posts, 'views'), reach: sumOf(posts, 'reach'), interactions: sumOf(posts, 'interactions'), top },
+      account: { days: ds.length, views: sumOf(ds, 'views'), likes: sumOf(ds, 'likes'), comments: sumOf(ds, 'comments'), saves: sumOf(ds, 'saves'), shares: sumOf(ds, 'shares'), interactions: sumOf(ds, 'interactions'), linkTaps: sumOf(ds, 'link_taps'),
+        followersGained: snaps.length > 1 ? Number(snaps[snaps.length - 1].followers_total) - Number(snaps[0].followers_total) : null,
+        partial: !!(cutoff && firstDay && firstDay.day > dayCut) || key === 'all' }
+    };
+  });
+  return { id: conn.id, name: conn.account_name, posts: meta.posts ?? null, followers: meta.followers ?? null, following: meta.following ?? null, picture: meta.picture || null,
+    displayName: meta.name || null, since: firstDay ? firstDay.day : null, postsRead: media.filter(m => m.connection_id === conn.id).length, windows };
+}
+
 // A CSV export from an ad platform, social network or email tool, turned into
 // one row per month. `map` names the column for each field.
 const CHANNEL_FIELDS = ['spend', 'reach', 'clicks', 'followers', 'leads', 'customers', 'revenue'];
@@ -378,6 +407,6 @@ function firstSteps(p, { claims = 0, evidence = 0, connections = 0, incomeRows =
 
 module.exports = {
   LABELS, PROVIDERS, originOf, providerLabel, counts, monthsBack, income, band, money, num, fmtUnit,
-  metricSummary, channelResults, channelImpact, channelCsvGuess, channelCsvPlan, CHANNEL_KINDS, CHANNEL_FIELDS, RANK_BY, leadStats, hoursText, claimCounts, byRisk, testimonialLabel, testimonialCounts,
+  metricSummary, channelResults, channelImpact, instagramSummary, IG_WINDOWS, channelCsvGuess, channelCsvPlan, CHANNEL_KINDS, CHANNEL_FIELDS, RANK_BY, leadStats, hoursText, claimCounts, byRisk, testimonialLabel, testimonialCounts,
   weekStart, slugify, newSlug, isSlug, firstSteps
 };

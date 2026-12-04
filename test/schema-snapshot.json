@@ -11,7 +11,8 @@
     "Updated 2026-11-02 after applying private_cohorts.",
     "Updated 2026-11-02 after applying group_checkins and dropping the AI-era tables.",
     "Updated 2026-12-04 after applying channels (channels, channel_entries, channel_links, channel_link_days, projects.hour_value).",
-    "Updated 2026-12-04 after applying channel_connections (channel_connections, channel_connection_days, channels.connection_id)."
+    "Updated 2026-12-04 after applying channel_connections (channel_connections, channel_connection_days, channels.connection_id).",
+    "Updated 2026-12-04 after applying channel_media (channel_media; daily likes, comments, saves, shares, interactions)."
   ],
   "columns": {
     "accountability_pairs": [
@@ -184,11 +185,16 @@
       "xp_reward"
     ],
     "channel_connection_days": [
+      "comments",
       "connection_id",
       "day",
       "followers_total",
+      "interactions",
+      "likes",
       "link_taps",
       "reach",
+      "saves",
+      "shares",
       "updated_at",
       "views"
     ],
@@ -243,6 +249,25 @@
       "target_url",
       "updated_at",
       "user_id"
+    ],
+    "channel_media": [
+      "caption",
+      "comments",
+      "connection_id",
+      "insights_at",
+      "interactions",
+      "likes",
+      "media_id",
+      "media_type",
+      "permalink",
+      "posted_at",
+      "product_type",
+      "reach",
+      "saves",
+      "shares",
+      "thumb_url",
+      "updated_at",
+      "views"
     ],
     "channels": [
       "archived_at",

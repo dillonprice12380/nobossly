@@ -25,8 +25,13 @@ const GRAPH = 'https://graph.instagram.com';
 const VERSION = 'v25.0';
 const SCOPES = ['instagram_business_basic', 'instagram_business_manage_insights'];
 const FIRST_DAYS = 28;      // the first read goes back four weeks
+const HISTORY_DAYS = 90;    // then later reads fill in, back to about three months
+const BACKFILL_STEP = 31;   // older days per read while filling in
+const MAX_POSTS = 1000;     // posts listed per account
+const POST_INSIGHTS_PER_READ = 150;
 const OVERLAP_DAYS = 3;     // Instagram can fill a day in up to 48 hours late
-const METRICS = ['views', 'reach', 'profile_links_taps'];
+const METRICS = ['views', 'reach', 'profile_links_taps', 'likes', 'comments', 'saves', 'shares', 'total_interactions'];
+const POST_METRICS = ['views', 'reach', 'saved', 'shares', 'total_interactions'];
 
 // The app ID is public (it appears in every login link); the secret is not and
 // only ever comes from the environment.
@@ -70,9 +75,9 @@ async function exchange(code, { fetchImpl = fetch, now = new Date() } = {}) {
 }
 
 async function profile(token, { fetchImpl = fetch } = {}) {
-  const r = await call(fetchImpl, GRAPH + '/' + VERSION + '/me?' + form({ fields: 'user_id,username,followers_count,media_count,account_type', access_token: token }), { headers: { Accept: 'application/json' } });
+  const r = await call(fetchImpl, GRAPH + '/' + VERSION + '/me?' + form({ fields: 'user_id,username,name,followers_count,follows_count,media_count,account_type,profile_picture_url', access_token: token }), { headers: { Accept: 'application/json' } });
   if (r.status !== 200 || !r.body || !(r.body.user_id || r.body.id)) return { error: explain(r.status, r.body) };
-  return { id: String(r.body.user_id || r.body.id), username: r.body.username || null, followers: r.body.followers_count == null ? null : Number(r.body.followers_count), media: r.body.media_count, account_type: r.body.account_type || null };
+  return { id: String(r.body.user_id || r.body.id), username: r.body.username || null, name: r.body.name || null, followers: r.body.followers_count == null ? null : Number(r.body.followers_count), following: r.body.follows_count == null ? null : Number(r.body.follows_count), media: r.body.media_count == null ? null : Number(r.body.media_count), picture: r.body.profile_picture_url || null, account_type: r.body.account_type || null };
 }
 
 // A long-lived token can be refreshed once it is a day old; do it when less
@@ -120,6 +125,78 @@ async function dayInsights(fetchImpl, token, userId, day, skip) {
   return { values };
 }
 
+const dayRow = (id, d, v, now) => ({
+  connection_id: id, day: dayKey(d), views: v.views ?? null, reach: v.reach ?? null, link_taps: v.profile_links_taps ?? null,
+  likes: v.likes ?? null, comments: v.comments ?? null, saves: v.saves ?? null, shares: v.shares ?? null, interactions: v.total_interactions ?? null, updated_at: now.toISOString()
+});
+
+// Every post on the account (newest first, up to MAX_POSTS) with its likes and
+// comments, then lifetime insights for the posts that need them: new ones,
+// anything from the last 60 days, and older ones once a week.
+async function syncMedia(sc, conn, token, userId, { fetchImpl = fetch, now = new Date() } = {}) {
+  const list = [];
+  let url = GRAPH + '/' + VERSION + '/' + encodeURIComponent(userId) + '/media?' + form({ fields: 'id,caption,media_type,media_product_type,timestamp,permalink,like_count,comments_count,thumbnail_url,media_url', limit: 100, access_token: token });
+  while (url && list.length < MAX_POSTS) {
+    const r = await call(fetchImpl, url, { headers: { Accept: 'application/json' } });
+    if (r.status !== 200 || !r.body || !Array.isArray(r.body.data)) return { posts: list.length, error: list.length ? null : explain(r.status, r.body) };
+    list.push(...r.body.data);
+    url = r.body.paging && r.body.paging.next && /^https:\/\/graph\.instagram\.com\//.test(r.body.paging.next) ? r.body.paging.next : null;
+  }
+  if (!list.length) return { posts: 0 };
+  const { data: known } = await sc.from('channel_media').select('media_id, insights_at, posted_at').eq('connection_id', conn.id).limit(5000);
+  const seen = new Map((known || []).map(k => [k.media_id, k]));
+  const base = list.slice(0, MAX_POSTS).filter(m => m.id && m.timestamp).map(m => ({
+    connection_id: conn.id, media_id: String(m.id), posted_at: new Date(m.timestamp).toISOString(), media_type: m.media_type || null, product_type: m.media_product_type || null,
+    permalink: m.permalink && /^https:\/\/(www\.)?instagram\.com\//.test(m.permalink) ? m.permalink : null, caption: m.caption ? String(m.caption).replace(/\s+/g, ' ').slice(0, 160) : null,
+    thumb_url: (m.thumbnail_url || m.media_url) && /^https:\/\//.test(m.thumbnail_url || m.media_url) && String(m.thumbnail_url || m.media_url).length <= 2000 ? (m.thumbnail_url || m.media_url) : null,
+    likes: m.like_count == null ? null : Math.max(0, Number(m.like_count)), comments: m.comments_count == null ? null : Math.max(0, Number(m.comments_count)), updated_at: now.toISOString()
+  }));
+  for (let i = 0; i < base.length; i += 200) {
+    const { error } = await sc.from('channel_media').upsert(base.slice(i, i + 200), { onConflict: 'connection_id,media_id' });
+    if (error) return { posts: base.length, error: 'Could not save your Instagram posts. We will try again later.' };
+  }
+  const recent = now.getTime() - 60 * 86400000, weekAgo = now.getTime() - 7 * 86400000;
+  const need = base.filter(m => {
+    const k = seen.get(m.media_id);
+    return !k || !k.insights_at || new Date(m.posted_at).getTime() > recent || new Date(k.insights_at).getTime() < weekAgo;
+  }).slice(0, POST_INSIGHTS_PER_READ);
+  const skip = {};
+  for (const m of need) {
+    const got = await postInsights(fetchImpl, token, m.media_id, skip[m.product_type || m.media_type] = skip[m.product_type || m.media_type] || new Set());
+    if (got.error) return { posts: base.length, error: got.error };
+    const v = got.values;
+    await sc.from('channel_media').update({ views: v.views ?? null, reach: v.reach ?? null, saves: v.saved ?? null, shares: v.shares ?? null, interactions: v.total_interactions ?? null, insights_at: now.toISOString() })
+      .eq('connection_id', conn.id).eq('media_id', m.media_id);
+  }
+  return { posts: base.length };
+}
+
+// One post's lifetime insights, skipping metrics its kind of post doesn't have.
+async function postInsights(fetchImpl, token, mediaId, skip) {
+  const ask = metrics => call(fetchImpl, GRAPH + '/' + VERSION + '/' + encodeURIComponent(mediaId) + '/insights?' + form({ metric: metrics.join(','), access_token: token }), { headers: { Accept: 'application/json' } });
+  const read = body => {
+    const out = {};
+    ((body && body.data) || []).forEach(m => {
+      const v = Array.isArray(m.values) && m.values.length ? Number(m.values[0].value) : (m.total_value ? Number(m.total_value.value) : null);
+      if (v != null && isFinite(v)) out[m.name] = Math.max(0, Math.round(v));
+    });
+    return out;
+  };
+  const want = POST_METRICS.filter(m => !skip.has(m));
+  if (!want.length) return { values: {} };
+  const r = await ask(want);
+  if (r.status === 200) return { values: read(r.body) };
+  if (r.status !== 400 || (r.body && r.body.error && r.body.error.code === 190)) return { error: explain(r.status, r.body) };
+  const values = {};
+  for (const m of want) {
+    const one = await ask([m]);
+    if (one.status === 200) Object.assign(values, read(one.body));
+    else if (one.status === 400 && !(one.body && one.body.error && one.body.error.code === 190)) skip.add(m);
+    else return { error: explain(one.status, one.body), values };
+  }
+  return { values };
+}
+
 // Read the days since the last read (four weeks the first time) and today's
 // follower count, into channel_connection_days.
 async function sync(sc, conn, { fetchImpl = fetch, now = new Date() } = {}) {
@@ -143,8 +220,22 @@ async function sync(sc, conn, { fetchImpl = fetch, now = new Date() } = {}) {
   for (let d = new Date(from); d < today; d = new Date(d.getTime() + 86400000)) {
     const got = await dayInsights(fetchImpl, token, me.id, d, skip);
     if (got.error) { error = got.error; break; }
-    rows.push({ connection_id: conn.id, day: dayKey(d), views: got.values.views ?? null, reach: got.values.reach ?? null, link_taps: got.values.profile_links_taps ?? null, updated_at: now.toISOString() });
+    rows.push(dayRow(conn.id, d, got.values, now));
     lastGood = dayKey(d);
+  }
+  // Fill in older days, a month or so per read, back to HISTORY_DAYS.
+  const meta = conn.meta || {};
+  let historyFrom = meta.history_from || (conn.synced_through ? dayKey(new Date(today.getTime() - FIRST_DAYS * 86400000)) : dayKey(from));
+  const floor = dayKey(new Date(today.getTime() - HISTORY_DAYS * 86400000));
+  if (!error && historyFrom > floor) {
+    const end = new Date(historyFrom + 'T00:00:00Z');
+    const start = new Date(Math.max(new Date(floor + 'T00:00:00Z').getTime(), end.getTime() - BACKFILL_STEP * 86400000));
+    for (let d = new Date(start); d < end; d = new Date(d.getTime() + 86400000)) {
+      const got = await dayInsights(fetchImpl, token, me.id, d, skip);
+      if (got.error) { error = got.error; break; }
+      rows.push(dayRow(conn.id, d, got.values, now));
+    }
+    if (!error) historyFrom = dayKey(start);
   }
   if (me.followers != null) rows.push({ connection_id: conn.id, day: dayKey(today), followers_total: me.followers, updated_at: now.toISOString() });
   // Today's row only carries the follower count; days already read keep their numbers.
@@ -154,10 +245,15 @@ async function sync(sc, conn, { fetchImpl = fetch, now = new Date() } = {}) {
     if (full.length) { const { error: e1 } = await sc.from('channel_connection_days').upsert(full, { onConflict: 'connection_id,day' }); if (e1) return fail('Could not save the numbers from Instagram. We will try again later.'); }
     if (snap.length) { const { error: e2 } = await sc.from('channel_connection_days').upsert(snap, { onConflict: 'connection_id,day', ignoreDuplicates: false }); if (e2) return fail('Could not save the numbers from Instagram. We will try again later.'); }
   }
-  const patch = { status: error && !rows.length ? 'error' : 'active', last_error: error ? String(error).slice(0, 300) : null, last_synced_at: now.toISOString(), account_name: me.username ? '@' + me.username : conn.account_name };
+  const posts = error ? { posts: 0 } : await syncMedia(sc, conn, token, me.id, { fetchImpl, now });
+  if (posts.error) error = posts.error;
+  const patch = {
+    status: error && !rows.length ? 'error' : 'active', last_error: error ? String(error).slice(0, 300) : null, last_synced_at: now.toISOString(), account_name: me.username ? '@' + me.username : conn.account_name,
+    meta: Object.assign({}, meta, { history_from: historyFrom, posts: me.media, followers: me.followers, following: me.following, picture: me.picture, name: me.name, account_type: me.account_type, read_at: now.toISOString() })
+  };
   if (lastGood) patch.synced_through = lastGood;
   await sc.from('channel_connections').update(patch).eq('id', conn.id);
-  return { days: rows.length, error };
+  return { days: rows.length, posts: posts.posts || 0, media: me.media, followers: me.followers, error };
 }
 
 // Meta's deauthorize and data-deletion callbacks send a signed_request:
@@ -172,4 +268,4 @@ function parseSignedRequest(signed, secret = process.env.INSTAGRAM_APP_SECRET) {
   try { return JSON.parse(Buffer.from(payload.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')); } catch (_) { return null; }
 }
 
-module.exports = { configured, authUrl, exchange, profile, refreshIfDue, dayInsights, sync, parseSignedRequest, SCOPES, METRICS, FIRST_DAYS };
+module.exports = { configured, authUrl, exchange, profile, refreshIfDue, dayInsights, postInsights, syncMedia, sync, parseSignedRequest, SCOPES, METRICS, POST_METRICS, FIRST_DAYS, HISTORY_DAYS };

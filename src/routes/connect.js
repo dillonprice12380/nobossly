@@ -228,7 +228,7 @@ router.get('/connect/instagram/callback', async (req, res, next) => {
     if (ctx.channel) await req.sb.from('channels').update({ connection_id: id }).eq('id', ctx.channel).eq('user_id', req.user.id);
     const { data: conn } = await sc.from('channel_connections').select('*').eq('id', id).maybeSingle();
     const r = conn ? await C.instagram.sync(sc, conn) : { days: 0 };
-    go(res, back, name + ' connected, read-only. ' + (r.error ? r.error : 'Brought in ' + Math.max(0, r.days - 1) + ' days of views, reach and link taps, plus today\'s followers.'));
+    go(res, back, name + ' connected, read-only. ' + (r.error ? r.error : (r.media != null ? r.media + ' posts and ' : '') + (r.followers != null ? r.followers + ' followers. ' : '') + 'Brought in your posts\' likes, comments, saves and views, and ' + Math.max(0, r.days - 1) + ' days of account activity. Older days keep filling in, back to three months.'));
   } catch (e) { next(e); }
 });
 
