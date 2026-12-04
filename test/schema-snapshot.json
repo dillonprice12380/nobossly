@@ -10,7 +10,8 @@
     "Updated 2026-11-02 after applying income_log, personal_info_filter, phase1_public_side, workspace_foundations and lock_down_all_function_grants.",
     "Updated 2026-11-02 after applying private_cohorts.",
     "Updated 2026-11-02 after applying group_checkins and dropping the AI-era tables.",
-    "Updated 2026-12-04 after applying channels (channels, channel_entries, channel_links, channel_link_days, projects.hour_value)."
+    "Updated 2026-12-04 after applying channels (channels, channel_entries, channel_links, channel_link_days, projects.hour_value).",
+    "Updated 2026-12-04 after applying channel_connections (channel_connections, channel_connection_days, channels.connection_id)."
   ],
   "columns": {
     "accountability_pairs": [
@@ -182,6 +183,30 @@
       "title",
       "xp_reward"
     ],
+    "channel_connection_days": [
+      "connection_id",
+      "day",
+      "followers_total",
+      "link_taps",
+      "reach",
+      "updated_at",
+      "views"
+    ],
+    "channel_connections": [
+      "account_id",
+      "account_name",
+      "created_at",
+      "id",
+      "last_error",
+      "last_synced_at",
+      "meta",
+      "provider",
+      "secret_id",
+      "status",
+      "synced_through",
+      "token_expires_at",
+      "user_id"
+    ],
     "channel_entries": [
       "channel_id",
       "clicks",
@@ -221,6 +246,7 @@
     ],
     "channels": [
       "archived_at",
+      "connection_id",
       "created_at",
       "id",
       "kind",
@@ -1442,6 +1468,15 @@
         "monthly",
         "one_time",
         "sprint"
+      ]
+    },
+    "channel_connections": {
+      "provider": [
+        "instagram"
+      ],
+      "status": [
+        "active",
+        "error"
       ]
     },
     "channel_entries": {

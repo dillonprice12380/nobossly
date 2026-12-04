@@ -146,6 +146,39 @@ const hidden = page.build(Object.assign({}, data, { project: Object.assign({}, d
 ok('sections the owner turns off are not built at all', hidden.income === null && hidden.tests === null && hidden.testimonials.length === 0 && hidden.sources.length === 0);
 ok('...yet the collected count is still known', hidden.tcounts.collected === 4);
 
+// Instagram: read-only, and refuses a token with more than it asked for.
+(async () => {
+  const IG = require('../src/connections/instagram');
+  process.env.INSTAGRAM_APP_ID = 'app'; process.env.INSTAGRAM_APP_SECRET = 'shh';
+  const u = new URL(IG.authUrl('st'));
+  ok('Instagram asks only for basic and insights permissions', u.searchParams.get('scope') === 'instagram_business_basic,instagram_business_manage_insights' && u.searchParams.get('state') === 'st' && /\/budget\/connect\/instagram\/callback$/.test(u.searchParams.get('redirect_uri')));
+  const fake = (perms, type = 'MEDIA_CREATOR') => async (url) => ({
+    status: 200, json: async () => /oauth\/access_token/.test(url) ? { data: [{ access_token: 'short', user_id: 1, permissions: perms }] }
+      : /ig_exchange_token/.test(url) ? { access_token: 'long', expires_in: 5184000 } : { user_id: '1784', username: 'northside', followers_count: 230, account_type: type }
+  });
+  const good = await IG.exchange('abc#_', { fetchImpl: fake('instagram_business_basic,instagram_business_manage_insights') });
+  const extra = await IG.exchange('abc', { fetchImpl: fake('instagram_business_basic,instagram_business_manage_insights,instagram_business_content_publish') });
+  const personal = await IG.exchange('abc', { fetchImpl: fake('instagram_business_basic,instagram_business_manage_insights', 'PERSONAL') });
+  ok('Instagram: a read-only token becomes a long-lived one with the account', good.token === 'long' && good.account.username === 'northside' && good.account.id === '1784');
+  ok('Instagram: a token that could post is refused', !!extra.error && !extra.token);
+  ok('Instagram: a personal account is turned away with how to switch', !!personal.error && /professional/.test(personal.error));
+  // One day's insights: if the group is refused, metrics are asked one by one.
+  const calls = [];
+  const dayFetch = async (url) => { const m = new URL(url).searchParams.get('metric'); calls.push(m); return m.includes(',') ? { status: 400, json: async () => ({ error: { code: 100, message: 'bad metric' } }) }
+    : m === 'profile_links_taps' ? { status: 400, json: async () => ({ error: { code: 100 } }) } : { status: 200, json: async () => ({ data: [{ name: m, total_value: { value: m === 'views' ? 410 : 120 } }] }) }; };
+  const skip = new Set();
+  const day = await IG.dayInsights(dayFetch, 'tok', '1784', new Date('2026-11-20T00:00:00Z'), skip);
+  ok('Instagram: a metric the account lacks is skipped, the rest still count', day.values.views === 410 && day.values.reach === 120 && day.values.profile_links_taps === undefined && skip.has('profile_links_taps'));
+  // Meta's signed_request is checked against the app secret.
+  const payload = Buffer.from(JSON.stringify({ user_id: '1784', algorithm: 'HMAC-SHA256' })).toString('base64url');
+  const sig = require('crypto').createHmac('sha256', 'shh').update(payload).digest('base64url');
+  ok('Instagram: Meta\'s deletion requests are verified before anything is deleted', IG.parseSignedRequest(sig + '.' + payload).user_id === '1784' && IG.parseSignedRequest('AAAA.' + payload) === null);
+  delete process.env.INSTAGRAM_APP_ID; delete process.env.INSTAGRAM_APP_SECRET;
+})();
+// A connected account's views, link taps and follower change add to the channel.
+const igImp = P.channelImpact([{ id: 'a', name: 'Instagram', connection_id: 'k' }], { connDays: [{ connection_id: 'k', day: '2026-11-01', views: 100, link_taps: 3 }, { connection_id: 'k', day: '2026-11-02', views: 50, link_taps: 1, followers_total: 200 }, { connection_id: 'k', day: '2026-11-09', followers_total: 230 }] }).rows[0];
+ok('channels: a connected Instagram adds views as reach, link taps as clicks, and followers gained', igImp.reach === 150 && igImp.clicks === 4 && igImp.followers === 30 && igImp.sources.includes('connector'));
+
 // publicProof: unpublished pages exist only for their owner.
 const fakeDb = proj => ({ from: table => { const q = new Proxy({}, { get: (t, k) => k === 'maybeSingle' ? () => Promise.resolve({ data: table === 'projects' ? proj : {}, error: null }) : k === 'then' ? (res => res({ data: [], error: null })) : () => q }); return q; } });
 const draft = { id: 'p9', user_id: 'owner', slug: 'draft-abcd', proof_published: false, proof_settings: {}, created_at: '2026-01-01' };
@@ -177,8 +210,9 @@ const pages = {
   'app/numbers.ejs': Object.assign({}, proj, { income: inc, metrics: [Object.assign({ label: 'Orders', unit: 'number', public: true, source: 'manual' }, m), { id: 'm9', label: 'Users', unit: 'number', source: 'app_tracker', public: false }], sums: { m1: ms, m9: P.metricSummary({ id: 'm9' }, []) }, values: [], allSources: ['stripe', 'csv'], trackers: [{ ref: 'c:t1', label: 'App: Users' }], today: '2026-12-03' }),
   'app/channels.ejs': Object.assign({}, proj, (() => {
     const chs = [{ id: 'c1', name: 'Instagram', kind: 'social' }, { id: 'c2', name: 'Events', kind: 'events', tracker_ref: 'k:t1', tracker_as: 'leads' }, { id: 'c3', name: 'Old', kind: 'other', archived_at: '2026-11-01' }];
-    const dd = { channels: chs, entries: [{ id: 'e1', channel_id: 'c1', period_start: '2026-11-01', period_end: '2026-11-30', spend: 100, hours: 2, reach: 5000, clicks: 40, customers: 2, source: 'csv' }], links: [{ id: 'l1', channel_id: 'c1', code: 'abc1234', target_url: 'https://x.y/z', clicks: 7 }], linkDays: [{ link_id: 'l1', day: '2026-11-20', clicks: 7 }], leads: [{ id: 'l', name: 'Acme', stage: 'won', channel: 'events', value: 300, came_in_at: '2026-11-21T10:00:00Z', touches: 1 }], trackerDays: [{ connection_id: 'k', tracker: 't1', day: '2026-11-22', new_items: 5 }], trackers: [{ ref: 'k:t1', label: 'App: Users' }] };
-    return { d: dd, impact: P.channelImpact(chs, Object.assign({}, dd, { hourValue: 20 })), win: '90', WINDOWS: { 30: 'Last 30 days', 90: 'Last 90 days' }, rankBy: 'customers', site: 'https://nobossly.com', archived: [chs[2]], leads: dd.leads, stats: P.leadStats(dd.leads), stage: '', open: 'c1', project: Object.assign({}, project, { hour_value: 20 }) };
+    const dd = { channels: chs, entries: [{ id: 'e1', channel_id: 'c1', period_start: '2026-11-01', period_end: '2026-11-30', spend: 100, hours: 2, reach: 5000, clicks: 40, customers: 2, source: 'csv' }], links: [{ id: 'l1', channel_id: 'c1', code: 'abc1234', target_url: 'https://x.y/z', clicks: 7 }], linkDays: [{ link_id: 'l1', day: '2026-11-20', clicks: 7 }], leads: [{ id: 'l', name: 'Acme', stage: 'won', channel: 'events', value: 300, came_in_at: '2026-11-21T10:00:00Z', touches: 1 }], trackerDays: [{ connection_id: 'k', tracker: 't1', day: '2026-11-22', new_items: 5 }], trackers: [{ ref: 'k:t1', label: 'App: Users' }], accounts: [{ id: 'ig1', provider: 'instagram', account_name: '@northside', status: 'active', last_synced_at: '2026-12-04T10:00:00Z' }], connDays: [{ connection_id: 'ig1', day: '2026-11-20', views: 900, link_taps: 12 }] };
+    chs[0].connection_id = 'ig1';
+    return { d: dd, impact: P.channelImpact(chs, Object.assign({}, dd, { hourValue: 20 })), win: '90', WINDOWS: { 30: 'Last 30 days', 90: 'Last 90 days' }, rankBy: 'customers', site: 'https://nobossly.com', igReady: true, archived: [chs[2]], leads: dd.leads, stats: P.leadStats(dd.leads), stage: '', open: 'c1', project: Object.assign({}, project, { hour_value: 20 }) };
   })()),
   'app/channel_import.ejs': Object.assign({}, proj, { channel: { id: 'c1', name: 'Instagram' }, headers: ['Date', 'Impressions', 'Link clicks'], sample: [['2026-11-01', '100', '4']], map: { date: '0', reach: '1', clicks: '2' }, plan: { months: [{ period_start: '2026-11-01', rows: 1, reach: 100, clicks: 4 }], used: 1, skipped: 0 }, csv: 'Date,Impressions\n', filename: 'x.csv' }),
   'app/proof.ejs': Object.assign({}, proj, { metrics: [{ id: 'm1', label: 'Orders', public: true }], tcounts: P.testimonialCounts(ts), s: {}, proofUrl: 'https://nobossly.com/proof/x', site: 'https://nobossly.com' }),

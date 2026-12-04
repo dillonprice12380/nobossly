@@ -38,6 +38,26 @@ app.use((req, res, next) => {
 const billing = require('./src/routes/billing');
 app.post('/billing/webhook', express.raw({ type: '*/*' }), billing.webhook);
 app.post('/billing/paypal/webhook', express.raw({ type: '*/*' }), billing.paypalWebhook);
+// Meta's callbacks for the Instagram connection: a member removed NoBossly in
+// Instagram (deauthorize) or asked for their data to be deleted. Both delete
+// the connection, its token and the numbers read from it.
+const igForget = async (req) => {
+  const ig = require('./src/connections/instagram');
+  const p = ig.parseSignedRequest(req.body && req.body.signed_request);
+  if (!p || !p.user_id) return null;
+  let sc = null; try { sc = serviceClient(); } catch (_) { return null; }
+  const { data } = await sc.from('channel_connections').select('id').eq('provider', 'instagram').eq('account_id', String(p.user_id));
+  for (const c of data || []) await sc.rpc('channel_disconnect', { p_id: c.id });
+  return String(p.user_id);
+};
+app.post('/webhooks/instagram/deauthorize', express.urlencoded({ extended: false }), (req, res, next) => igForget(req).then(() => res.json({ ok: true })).catch(next));
+app.post('/webhooks/instagram/data-deletion', express.urlencoded({ extended: false }), (req, res, next) => igForget(req).then(uid => {
+  if (!uid) return res.status(400).json({ error: 'invalid signed_request' });
+  const code = require('crypto').createHash('sha256').update('ig-del:' + uid).digest('hex').slice(0, 16);
+  res.json({ url: (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, '') + '/webhooks/instagram/deletion-status?code=' + code, confirmation_code: code });
+}).catch(next));
+app.get('/webhooks/instagram/deletion-status', (req, res) => res.type('text/plain').send('NoBossly has deleted the Instagram connection, its access token and every number read from it. Confirmation code: ' + String(req.query.code || '').replace(/[^a-f0-9]/g, '').slice(0, 16)));
+
 app.post('/webhooks/shopify', express.raw({ type: '*/*' }), (req, res, next) => require('./src/connections/shopify').webhook(req, res, { service: () => { try { return serviceClient(); } catch (_) { return null; } } }).catch(next));
 // Connector syncs, started by the Supabase cron job (src/sync_runner.js).
 app.post('/internal/run-syncs', (req, res, next) => require('./src/sync_runner').handler({ service: () => serviceClient() })(req, res).catch(next));

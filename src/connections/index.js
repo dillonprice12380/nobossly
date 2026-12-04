@@ -7,6 +7,7 @@ const gumroad = require('./gumroad');
 const square = require('./square');
 const plaid = require('./plaid');
 const affiliates = require('./affiliates');
+const instagram = require('./instagram');   // feeds channels, not the income log (src/channel_connectors.js)
 
 const EVERY_HOURS = 6;
 const PROVIDERS = {
@@ -49,4 +50,4 @@ async function runAll(sc, { now = new Date(), limit = 50 } = {}) {
   return out;
 }
 
-module.exports = { EVERY_HOURS, PROVIDERS, AFFILIATES, ALL, affiliates, due, runAll, shopify, gumroad, square, plaid };
+module.exports = { EVERY_HOURS, PROVIDERS, AFFILIATES, ALL, affiliates, due, runAll, shopify, gumroad, square, plaid, instagram };

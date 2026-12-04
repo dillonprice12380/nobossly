@@ -411,7 +411,10 @@ async function channelData(req, p) {
   const trackerDays = ids.length ? await S.rows(req.sb.from('app_tracker_days').select('connection_id, tracker, day, new_items').in('connection_id', ids).not('new_items', 'is', null).limit(10000)) : [];
   const trackers = [];
   conns.data.forEach(c => ((c.config && c.config.trackers) || []).forEach(t => trackers.push({ ref: c.id + ':' + t.key, label: (c.label || 'App') + ': ' + t.label })));
-  return { channels, entries, links, leads, linkDays, trackerDays, trackers };
+  const accounts = await S.rows(req.sb.from('channel_connections').select('id, provider, account_id, account_name, token_expires_at, status, last_error, last_synced_at, synced_through, created_at').eq('user_id', req.user.id).order('created_at'));
+  const usedIds = [...new Set(channels.map(c => c.connection_id).filter(Boolean))];
+  const connDays = usedIds.length ? await S.rows(req.sb.from('channel_connection_days').select('connection_id, day, views, reach, link_taps, followers_total').in('connection_id', usedIds).order('day').limit(10000)) : [];
+  return { channels, entries, links, leads, linkDays, trackerDays, trackers, accounts, connDays };
 }
 
 router.get('/p/:id/channels', async (req, res, next) => {
@@ -423,7 +426,7 @@ router.get('/p/:id/channels', async (req, res, next) => {
     const impact = P.channelImpact(d.channels, Object.assign({}, d, { since: sinceFor(win), hourValue: p.hour_value, rankBy }));
     const site = (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, '');
     res.render('app/channels', {
-      title: 'Channels & leads', tab: 'channels', impact, win, WINDOWS, rankBy, d, site,
+      title: 'Channels & leads', tab: 'channels', impact, win, WINDOWS, rankBy, d, site, igReady: require('../connections/instagram').configured(),
       archived: d.channels.filter(c => c.archived_at),
       leads: d.leads, stats: P.leadStats(d.leads), stage: ['new', 'contacted', 'meeting', 'proposal', 'won', 'lost'].includes(req.query.stage) ? req.query.stage : '',
       open: S.isId(req.query.c) ? req.query.c : null
@@ -466,6 +469,12 @@ router.post('/p/:id/channels/:cid', async (req, res) => {
     case 'delete': ({ error } = await q().delete().eq('id', c.id)); msg = 'Channel deleted, with its numbers and links.'; break;
     case 'archive': ({ error } = await q().update({ archived_at: new Date().toISOString() }).eq('id', c.id)); msg = 'Channel archived.'; break;
     case 'restore': ({ error } = await q().update({ archived_at: null }).eq('id', c.id)); msg = 'Channel restored.'; break;
+    case 'connection': {
+      const id = S.isId(req.body.connection_id) ? req.body.connection_id : null;
+      if (id) { const { data: own } = await req.sb.from('channel_connections').select('id').eq('id', id).maybeSingle(); if (!own) return back(res, url, 'That account was not found.'); }
+      ({ error } = await q().update({ connection_id: id }).eq('id', c.id));
+      msg = id ? 'Account connected to ' + c.name + '. Its numbers now count here.' : 'Account unlinked from ' + c.name + '.'; break;
+    }
     case 'tracker': {
       const ref = str(req.body.tracker_ref, 120);
       ({ error } = await q().update({ tracker_ref: ref || null, tracker_as: ref ? pick(req.body.tracker_as, { leads: 1, customers: 1 }, 'leads') : null }).eq('id', c.id));
