@@ -38,6 +38,13 @@ const FOR_BG = {
     poster: '/video/for-startup.jpg?v=1',
     beats: [4, 8.5, 11, 14, 18, 21],
     glints: [1.2, 9.1, 19.2]
+  },
+  creator: {
+    large: '/video/for-creator-1080.mp4?v=1',
+    small: '/video/for-creator.mp4?v=1',
+    poster: '/video/for-creator.jpg?v=1',
+    beats: [4.5, 9, 13, 16, 19.5],
+    glints: [1.4, 10, 17]
   }
 };
 router.get('/for/:kind', (req, res, next) => {
