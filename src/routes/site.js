@@ -40,7 +40,7 @@ const FOR_BG = {
     glints: [1.2, 9.1, 19.2]
   },
   creator: {
-    large: '/video/for-creator-1080.mp4?v=1',
+    large: 'https://pub-95ede4ca0cce4b26aa322170b1a5b9f1.r2.dev/Video%20Clips/NoBossly%20creator%20background%20loop.mp4',
     small: '/video/for-creator.mp4?v=1',
     poster: '/video/for-creator.jpg?v=1',
     beats: [4.5, 9, 13, 16, 19.5],
