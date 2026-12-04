@@ -61,10 +61,14 @@ const FOR_BG = {
     glints: [1.4, 9.6, 19.6]
   }
 };
+// How each builder type reads in a title ("NoBossly for local businesses").
+const FOR_PLURAL = { startup: 'startups and apps', creator: 'content creators', freelance: 'freelancers and service businesses',
+  local: 'local businesses', ecommerce: 'online stores and products', publisher: 'publishers and affiliates' };
 router.get('/for/:kind', (req, res, next) => {
   if (!K.isKind(req.params.kind) || req.params.kind === 'other') return next();
   const k = K.get(req.params.kind);
-  render(res, 'site/for_kind', 'NoBossly for ' + k.label.toLowerCase() + 's', 'A free proof workspace for ' + k.label.toLowerCase() + 's: the numbers to track, the connections to use and a proof page for ' + k.proofFor + '.', { bare: true, k, copy: FOR[k.key], bg: FOR_BG[k.key] || null });
+  const who = FOR_PLURAL[k.key] || k.label.toLowerCase();
+  render(res, 'site/for_kind', 'NoBossly for ' + who, 'A free proof workspace for ' + who + ': the numbers to track, the connections to use and a proof page for ' + k.proofFor + '.', { bare: true, k, copy: FOR[k.key], bg: FOR_BG[k.key] || null });
 });
 router.get('/proof-labels', (req, res) => render(res, 'site/labels', 'Proof labels', 'Every number and quote on NoBossly is labeled verified, imported, attested or self-reported, so readers know what they are looking at.', { bare: true }));
 router.get('/pricing', (req, res) => render(res, 'site/pricing', 'Pricing', 'NoBossly is free. A paid plan for extras will come later, and anything free today stays free.', { bare: true }));
