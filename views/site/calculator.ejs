@@ -57,4 +57,5 @@
 <p class="tiny muted" style="margin-top:1.4rem">A rough estimate to help you plan, not tax, legal or financial advice. Nothing you type is sent anywhere.</p>
 <p class="small" style="margin-top:1rem">Other calculators: <% Object.keys(CALCS).filter(function (k) { return k !== key; }).forEach(function (k, i) { %><%= i ? ', ' : '' %><a href="/calculators/<%= k %>"><%= CALCS[k].title %></a><% }) %>.</p>
 <script src="/js/calculators.js?v=1"></script>
+<script src="/js/extras.js?v=1" defer></script>
 <%- include('../partials/foot') %>

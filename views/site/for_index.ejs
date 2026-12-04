@@ -5,8 +5,18 @@
     <p class="lead">Anyone building their own income who needs to show it is working, first to themselves and then to customers, partners and anyone else who asks.</p>
   </div>
 </section>
+<section class="band-tight" data-types-wrap hidden>
+  <div class="wrap">
+    <div class="type-pick" data-types='<%- JSON.stringify(types).replace(/'/g, "&#39;") %>'>
+      <p class="tp-ask">What are you building?</p>
+      <div class="tp-tabs" role="tablist" aria-label="Kinds of business"></div>
+      <div class="tp-panel" role="tabpanel" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
 <section class="band-tight">
   <div class="wrap">
+    <h2 class="tp-all">All six, side by side</h2>
     <div class="types">
       <% K.LIST.filter(function (k) { return k.key !== 'other'; }).forEach(function (k) { %>
         <a href="/for/<%= k.key %>"><strong><%= k.label %></strong><span><%= k.blurb %> Starts with: <%= k.metrics.map(function (m) { return m.label.toLowerCase(); }).join(', ') %>.</span></a>
@@ -15,4 +25,5 @@
     <p class="muted" style="margin-top:1.4rem">Something else? Start a blank project and add your own numbers.</p>
   </div>
 </section>
+<script src="/js/extras.js?v=1" defer></script>
 <%- include('../partials/foot') %>

@@ -1,4 +1,5 @@
 <%- include('../partials/head') %>
+<div class="read-progress" aria-hidden="true"><span data-read-progress></span></div>
 <article>
   <header class="post-head">
     <p class="small muted"><a href="/blog">Blog</a></p>
@@ -15,4 +16,5 @@
   <h2 style="font-size:1.2rem">More from the blog</h2>
   <ul class="list"><% more.forEach(function (p) { %><li><a href="/blog/<%= p.slug %>"><%= p.title %></a></li><% }) %></ul>
 <% } %>
+<script src="/js/extras.js?v=1" defer></script>
 <%- include('../partials/foot') %>

@@ -3,7 +3,11 @@
   <div class="wrap"><h1>Help</h1><p class="lead">Short answers to the common questions. Anything else: <a href="mailto:hello@nobossly.com">hello@nobossly.com</a>.</p></div>
 </section>
 <section class="band-tight">
-  <div class="wrap faq" style="max-width:820px">
+  <div class="wrap" style="max-width:820px">
+    <label class="help-search" data-help-search-wrap hidden><span class="sr-only">Search the answers</span><input type="search" placeholder="Search the answers, like &ldquo;delete&rdquo; or &ldquo;Stripe&rdquo;" data-help-search="#help-faq" autocomplete="off"><span class="small muted" data-help-count aria-live="polite"></span></label>
+    <p class="help-empty" data-help-empty hidden>Nothing matches that. Try another word, or write to <a href="mailto:hello@nobossly.com">hello@nobossly.com</a>.</p>
+  </div>
+  <div class="wrap faq" id="help-faq" style="max-width:820px">
     <h2>Projects</h2>
     <details><summary>What is a project?</summary><p>One business or idea. It has its own goal, claims, tests, evidence, tracked numbers and proof page. Your income log and connections are shared across projects, and each project chooses which income sources count toward its goal.</p></details>
     <details><summary>How is progress to my goal worked out?</summary><p>Your average monthly income over the last three full months, compared with your monthly goal. This month so far is shown separately.</p></details>
@@ -20,4 +24,5 @@
     <details><summary>How do I delete my account?</summary><p>In <a href="/account">account settings</a>. Everything is removed after seven days, and you can cancel during that time.</p></details>
   </div>
 </section>
+<script src="/js/extras.js?v=1" defer></script>
 <%- include('../partials/foot') %>
