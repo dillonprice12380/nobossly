@@ -1,81 +1,221 @@
 <%- include('../partials/head') %>
+<% var LB = { verified: ['pv-verified', 'Verified'], imported: ['pv-imported', 'Imported'], attested: ['pv-attested', 'Attested'], self: ['pv-self', 'Self-reported'] }; %>
 <section class="hero" style="padding-bottom:2rem">
   <div class="wrap">
     <h1 style="max-width:18ch">How NoBossly works</h1>
-    <p class="lead">Each business or idea is a project. A project has a goal, the claims you need to prove, the evidence you collect, the numbers you track and a proof page that shows them. Here is every part.</p>
+    <p class="lead">Each business or idea is a project. A project has a goal, the claims you need to prove, the evidence you collect, the numbers you track and a proof page that shows them. Here's every part, and you can try most of them right on this page.</p>
+    <nav class="how-jump" aria-label="On this page">
+      <a href="#goal">Goal</a><a href="#claims">Claims and tests</a><a href="#evidence">Testimonials</a><a href="#numbers">Numbers</a><a href="#channels">Channels</a><a href="#checkin">Check-in</a><a href="#page">Proof page</a>
+    </nav>
   </div>
 </section>
 
-<section class="band band-white">
+<section class="band band-white" id="goal">
   <div class="wrap split">
-    <div><h2>Projects and your income goal</h2><p style="color:var(--ink-2)">Start a project and pick what you are building: a startup or app, content, freelance work, a local business, an online store or a publishing site. The project starts with numbers that fit it.</p></div>
-    <div><ul class="ticks">
-      <li>Set a monthly income goal, such as what would replace your paycheck, and a date if you have one.</li>
-      <li>Progress uses your average over the last three full months, so one good week does not move the bar.</li>
-      <li>Run several projects and choose which income sources belong to each.</li>
-    </ul></div>
-  </div>
-</section>
-
-<section class="band">
-  <div class="wrap split">
-    <div><h2>Claims and tests</h2><p style="color:var(--ink-2)">A claim is something that must be true for the business to work. Rate how much would break if it were false, then test the riskiest ones first.</p></div>
-    <div><ul class="ticks">
-      <li>Each test records what you changed, what you measured, what stayed the same, the sample size and what counts as a yes.</li>
-      <li>Record the result as supported, refuted or mixed, plus what you learned. The claim updates to match.</li>
-      <li>Everything is dated, so your proof page shows a real history rather than a summary written after the fact.</li>
-    </ul></div>
-  </div>
-</section>
-
-<section class="band band-white">
-  <div class="wrap split">
-    <div><h2>Evidence and testimonials</h2><p style="color:var(--ink-2)">What customers said and did, in one place, tied to the claim it supports or undercuts.</p></div>
-    <div><ul class="ticks">
-      <li>Log interviews, notes, quotes and links, marked for or against a claim.</li>
-      <li>Build a survey and share the link. Answers come back to the project.</li>
-      <li>Send customers a testimonial link. They write in their own words, state how they know you and confirm their email, which labels it <span class="pv pv-attested">Attested</span>.</li>
-      <li>Every testimonial counts toward the total on your proof page, shown or hidden.</li>
-    </ul></div>
-  </div>
-</section>
-
-<section class="band">
-  <div class="wrap split">
-    <div><h2>Numbers and connections</h2><p style="color:var(--ink-2)">Income and user counts fill in by themselves from the platforms you already use, and every connection is read-only.</p></div>
     <div>
-      <h3>Connected now</h3>
-      <p style="color:var(--ink-2)">Stripe, Shopify, impact.com, CJ, Awin, Rakuten Advertising, PartnerStack, ClickBank, Travelpayouts, Admitad, and user counts from your own app's database (Supabase, Postgres, MySQL, Firebase or WordPress).</p>
-      <h3 style="margin-top:1rem">Imported</h3>
-      <p style="color:var(--ink-2)">A CSV from PayPal, Etsy, Amazon Associates, your bank or anywhere else.</p>
-      <h3 style="margin-top:1rem">Coming next</h3>
-      <p style="color:var(--ink-2)">Gumroad, Square, PayPal, YouTube, Google Analytics and Search Console.</p>
-      <p style="margin-top:.8rem;color:var(--ink-2)">Add any other number by hand, with a baseline and a target. It shows as <span class="pv pv-self">Self-reported</span>.</p>
+      <h2>Projects and your income goal</h2>
+      <p style="color:var(--ink-2)">Start a project and pick what you're building: a startup or app, content, freelance work, a local business, an online store or a publishing site. The project starts with numbers that fit it.</p>
+      <ul class="ticks" style="margin-top:1rem">
+        <li>Set a monthly income goal, such as what would replace your paycheck, and a date if you have one.</li>
+        <li>Progress uses your average over the last three full months, so one good week doesn't move the bar.</li>
+        <li>Run several projects and choose which income sources belong to each.</li>
+      </ul>
+    </div>
+    <div class="demo" data-goal>
+      <p class="demo-title">Try it: your pace toward a goal</p>
+      <label class="demo-slider">Monthly goal <output data-out="goal">$4,500</output><input type="range" min="1000" max="10000" step="250" value="4500" data-in="goal"></label>
+      <div class="demo-months">
+        <label class="demo-slider">3 months ago <output data-out="m1">$2,400</output><input type="range" min="0" max="10000" step="100" value="2400" data-in="m1"></label>
+        <label class="demo-slider">2 months ago <output data-out="m2">$2,900</output><input type="range" min="0" max="10000" step="100" value="2900" data-in="m2"></label>
+        <label class="demo-slider">Last month <output data-out="m3">$3,300</output><input type="range" min="0" max="10000" step="100" value="3300" data-in="m3"></label>
+      </div>
+      <div class="demo-result">
+        <p><span class="goal-num" data-out="avg">$2,867</span> <span class="goal-of">a month, <span data-out="pct">64%</span> of your goal</span></p>
+        <div class="progress progress-lg" aria-hidden="true"><span data-bar style="width:64%"></span></div>
+      </div>
+      <label class="switch"><input type="checkbox" data-in="spike"> <span>Add a $3,000 week this month</span></label>
+      <p class="small muted" data-spike-note hidden>The bar doesn't move. This month isn't over, so it doesn't count yet. That's on purpose: one great week isn't a pace.</p>
     </div>
   </div>
 </section>
 
-<section class="band band-white">
+<section class="band" id="claims">
   <div class="wrap split">
-    <div><h2>Channels and leads</h2><p style="color:var(--ink-2)">Find out where customers actually come from.</p></div>
-    <div><ul class="ticks">
-      <li>Compare up to three channels side by side. Enter cash spent, hours, leads and customers, and NoBossly works out the cost per lead and per customer, with your time counted at your own hourly rate.</li>
-      <li>Keep a light list of leads with when they came in, when you first replied and where they ended up. See your typical reply time and close rate.</li>
-    </ul></div>
+    <div>
+      <h2>Claims and tests</h2>
+      <p style="color:var(--ink-2)">A claim is something that must be true for the business to work. Rate how much would break if it were false, then test the riskiest ones first.</p>
+      <ul class="ticks" style="margin-top:1rem">
+        <li>Each test records what you changed, what you measured, what stayed the same, the sample size and what counts as a yes.</li>
+        <li>Record the result as supported, refuted or mixed, plus what you learned. The claim updates to match.</li>
+        <li>Everything is dated, so your proof page shows a real history instead of a summary written after the fact.</li>
+      </ul>
+    </div>
+    <div class="demo" data-claims>
+      <p class="demo-title">Try it: set the risk, then sort</p>
+      <ol class="claim-list">
+        <li data-claim data-risk="2"><span class="claim-text">They come back the next week</span><span class="claim-risk" role="group" aria-label="Risk for: They come back the next week"></span><span class="status status-untested" data-status>Untested</span></li>
+        <li data-claim data-risk="5"><span class="claim-text">People will pay $20 a month</span><span class="claim-risk" role="group" aria-label="Risk for: People will pay $20 a month"></span><span class="status status-untested" data-status>Untested</span></li>
+        <li data-claim data-risk="3"><span class="claim-text">Instagram brings buyers cheaply</span><span class="claim-risk" role="group" aria-label="Risk for: Instagram brings buyers cheaply"></span><span class="status status-untested" data-status>Untested</span></li>
+      </ol>
+      <div class="demo-row"><button type="button" class="btn btn-sm" data-sort>Sort by risk</button></div>
+      <div class="demo-result" data-result-box>
+        <p class="small muted">Record a result for the riskiest claim:</p>
+        <div class="seg" role="group" aria-label="Test result">
+          <button type="button" data-result="supported">Supported</button><button type="button" data-result="refuted">Refuted</button><button type="button" data-result="mixed">Mixed</button>
+        </div>
+        <p class="small" data-result-note></p>
+      </div>
+    </div>
   </div>
 </section>
 
-<section class="band">
+<section class="band band-white" id="evidence">
   <div class="wrap split">
-    <div><h2>The weekly check-in</h2><p style="color:var(--ink-2)">One screen each week: tests that are due, numbers that came in on their own, and two questions. What did you learn, and what will you do next?</p></div>
-    <div><h2>The proof page</h2><p style="color:var(--ink-2)">A public page with your goal, income, numbers, tests and testimonials. You choose every section, and income can show as a range. Add the badge to your site or link it anywhere: a pitch, a sponsor email, a rental application, an accelerator form.</p><p style="margin-top:.8rem"><a href="/proof-example">See an example page</a></p></div>
+    <div>
+      <h2>Evidence and testimonials</h2>
+      <p style="color:var(--ink-2)">What customers said and did, in one place, tied to the claim it supports or undercuts.</p>
+      <ul class="ticks" style="margin-top:1rem">
+        <li>Log interviews, notes, quotes and links, marked for or against a claim.</li>
+        <li>Build a survey and share the link. Answers come back to the project.</li>
+        <li>Send customers a testimonial link. They write in their own words, say how they know you and confirm their email, which labels it <span class="pv pv-attested">Attested</span>.</li>
+        <li>Every testimonial counts toward the total on your proof page, shown or hidden.</li>
+      </ul>
+    </div>
+    <div class="demo" data-steps>
+      <p class="demo-title">How a testimonial becomes Attested</p>
+      <div class="steps-tabs" role="tablist" aria-label="Testimonial steps">
+        <button type="button" role="tab" data-step="0" aria-selected="true">1. You send a link</button>
+        <button type="button" role="tab" data-step="1" aria-selected="false">2. They write it</button>
+        <button type="button" role="tab" data-step="2" aria-selected="false">3. They confirm</button>
+        <button type="button" role="tab" data-step="3" aria-selected="false">4. It's labeled</button>
+      </div>
+      <div class="steps-stage" aria-live="polite">
+        <div class="t-card">
+          <div class="t-link" data-show="0">nobossly.com/t/<span>northside-lunch</span></div>
+          <div class="t-quote" data-show="1 2 3">&ldquo;<span data-type="We order every Thursday now. Delivery is on time and the team stopped arguing about where to eat.">We order every Thursday now. Delivery is on time and the team stopped arguing about where to eat.</span>&rdquo;</div>
+          <div class="t-meta" data-show="1 2 3">Priya S., office manager <span class="status status-supported">Paying customer</span></div>
+          <div class="t-mail" data-show="2 3"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#dcf0e7"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#0b6b4f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg> Email confirmed by Priya</div>
+          <span class="pv pv-attested pv-lg t-stamp" data-show="3">Attested</span>
+        </div>
+        <p class="steps-caption" data-caption>You send the customer your project's testimonial link by email, text or on a receipt.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="numbers">
+  <div class="wrap">
+    <div class="split">
+      <div><h2>Numbers and connections</h2><p style="color:var(--ink-2)">Income and user counts fill in by themselves from the platforms you already use, and every connection is read-only.</p></div>
+      <div>
+        <h3>Connected now</h3>
+        <p style="color:var(--ink-2)">Stripe, Shopify, impact.com, CJ, Awin, Rakuten Advertising, PartnerStack, ClickBank, Travelpayouts, Admitad, and user counts from your own app's database (Supabase, Postgres, MySQL, Firebase or WordPress).</p>
+        <h3 style="margin-top:1rem">Imported</h3>
+        <p style="color:var(--ink-2)">A CSV from PayPal, Etsy, Amazon Associates, your bank or anywhere else.</p>
+        <h3 style="margin-top:1rem">Coming next</h3>
+        <p style="color:var(--ink-2)">Gumroad, Square, PayPal, YouTube, Google Analytics and Search Console.</p>
+        <p style="margin-top:.8rem;color:var(--ink-2)">Add any other number by hand, with a baseline and a target. It shows as <span class="pv pv-self">Self-reported</span>.</p>
+      </div>
+    </div>
+    <div class="section-head" style="margin-top:2.6rem;margin-bottom:1rem"><h3 style="font-size:1.25rem">Where each number comes from, and the label it gets</h3><p class="small muted">Tap a source to see how it's labeled.</p></div>
+    <div class="flow" data-flow data-sources='<%- JSON.stringify(sources).replace(/'/g, "&#39;") %>'>
+      <ul class="flow-list">
+        <% sources.forEach(function (s) { %><li><strong><%= s.name %></strong> <span class="pv <%= LB[s.label][0] %>"><%= LB[s.label][1] %></span><br><span class="small muted"><%= s.text %></span></li><% }) %>
+      </ul>
+    </div>
+    <p class="flow-caption" data-flow-caption aria-live="polite"></p>
+  </div>
+</section>
+
+<section class="band band-white" id="channels">
+  <div class="wrap split">
+    <div>
+      <h2>Channels and leads</h2>
+      <p style="color:var(--ink-2)">Find out where customers actually come from.</p>
+      <ul class="ticks" style="margin-top:1rem">
+        <li>Compare up to three channels side by side. Enter cash spent, hours, leads and customers, and NoBossly works out the cost per lead and per customer, with your time counted at your own hourly rate.</li>
+        <li>Keep a light list of leads with when they came in, when you first replied and where they ended up. See your typical reply time and close rate.</li>
+      </ul>
+    </div>
+    <div class="demo" data-channels>
+      <p class="demo-title">Try it: which channel is cheapest?</p>
+      <label class="demo-inline">Your time is worth <span class="money-in">$<input type="number" min="0" max="1000" value="30" data-rate aria-label="Hourly rate in dollars"></span> an hour</label>
+      <div class="ch-table" role="table" aria-label="Channel test">
+        <div class="ch-row ch-head" role="row"><span role="columnheader">Channel</span><span role="columnheader">Cash</span><span role="columnheader">Hours</span><span role="columnheader">Customers</span></div>
+        <div class="ch-row" role="row" data-ch><span role="cell">Flyers</span><span role="cell" class="money-in">$<input type="number" min="0" value="100" data-k="cash" aria-label="Flyers cash spent"></span><span role="cell"><input type="number" min="0" value="10" data-k="hours" aria-label="Flyers hours"></span><span role="cell"><input type="number" min="0" value="4" data-k="cust" aria-label="Flyers customers"></span></div>
+        <div class="ch-row" role="row" data-ch><span role="cell">Instagram ads</span><span role="cell" class="money-in">$<input type="number" min="0" value="300" data-k="cash" aria-label="Instagram ads cash spent"></span><span role="cell"><input type="number" min="0" value="2" data-k="hours" aria-label="Instagram ads hours"></span><span role="cell"><input type="number" min="0" value="3" data-k="cust" aria-label="Instagram ads customers"></span></div>
+        <div class="ch-row" role="row" data-ch><span role="cell">Cold email</span><span role="cell" class="money-in">$<input type="number" min="0" value="0" data-k="cash" aria-label="Cold email cash spent"></span><span role="cell"><input type="number" min="0" value="12" data-k="hours" aria-label="Cold email hours"></span><span role="cell"><input type="number" min="0" value="1" data-k="cust" aria-label="Cold email customers"></span></div>
+      </div>
+      <div class="ch-bars" data-ch-bars aria-live="polite"></div>
+      <p class="small muted">Cost per customer counts your hours at your rate, so a free channel that eats your week doesn't look free.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="checkin">
+  <div class="wrap split">
+    <div>
+      <h2>The weekly check-in</h2>
+      <p style="color:var(--ink-2)">One screen each week: tests that are due, numbers that came in on their own, and two questions. What did you learn, and what will you do next? It takes a few minutes, and over a few months it becomes the history your proof page stands on.</p>
+    </div>
+    <div class="demo checkin" data-checkin>
+      <p class="demo-title">This week, Northside Lunch Co.</p>
+      <ul class="checkin-list">
+        <li data-ci><span class="ci-box"></span>Test due: flyers at 20 offices</li>
+        <li data-ci><span class="ci-box"></span>Stripe: 14 new payments came in on their own</li>
+        <li data-ci><span class="ci-box"></span>2 new testimonials, both confirmed</li>
+      </ul>
+      <div class="ci-q"><span class="small muted">What did you learn this week?</span><p data-ci-type="Offices order more on Thursdays than any other day.">Offices order more on Thursdays than any other day.</p></div>
+      <div class="ci-q"><span class="small muted">What will you do next?</span><p data-ci-type="Move the flyer drop to Wednesday afternoon.">Move the flyer drop to Wednesday afternoon.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band band-white" id="page">
+  <div class="wrap split">
+    <div>
+      <h2>The proof page</h2>
+      <p style="color:var(--ink-2)">A public page with your goal, income, numbers, tests and testimonials. You choose every section, and income can show as a range. Add the badge to your site or link it anywhere: a pitch, a sponsor email, a rental application, an accelerator form.</p>
+      <p style="margin-top:.8rem"><a href="/proof-example">See a full example page</a></p>
+      <div class="try" data-try-controls hidden>
+        <p class="try-title">Try the settings</p>
+        <label class="switch"><input type="checkbox" data-try-range> <span>Show money as a range</span></label>
+        <div class="try-filter" role="group" aria-label="Highlight numbers by label">
+          <span class="small muted">Highlight:</span>
+          <% ['verified', 'imported', 'self', 'attested'].forEach(function (l) { %><button type="button" class="pv <%= LB[l][0] %>" data-try-filter="<%= l %>" aria-pressed="false"><%= LB[l][1] %></button><% }) %>
+        </div>
+        <p class="small muted">Use the eye buttons on the card to hide a number. Hidden numbers aren't sent to your page at all.</p>
+      </div>
+    </div>
+    <div class="proof-card" data-try-card aria-label="Example of a NoBossly proof page">
+      <div class="proof-card-head"><div><strong>Northside Lunch Co.</strong><span class="small muted">Local business, example data</span></div><span class="pv pv-verified" data-try-share hidden></span></div>
+      <div class="proof-card-body">
+        <div>
+          <span class="goal-num">$3,120</span> <span class="goal-of">a month of a $4,500 goal</span>
+          <div class="progress" aria-hidden="true"><span style="width:69%"></span></div>
+        </div>
+        <div class="proof-rows">
+          <div class="proof-row" data-label="verified"><span>Card sales</span><b data-value="$2,560">$2,560</b><span class="pv pv-verified">Verified</span></div>
+          <div class="proof-row" data-label="imported"><span>Catering invoices</span><b data-value="$560">$560</b><span class="pv pv-imported">Imported</span></div>
+          <div class="proof-row" data-label="self"><span>Repeat customers</span><b data-value="38%">38%</b><span class="pv pv-self">Self-reported</span></div>
+          <div class="proof-row" data-label="self"><span>Flyer test: offices that reordered</span><b data-value="23">23</b><span class="pv pv-self">Self-reported</span></div>
+        </div>
+        <p class="small muted try-hidden-note" data-try-note hidden></p>
+        <div class="proof-quote" data-label="attested">&ldquo;We order every Thursday now. Delivery is on time and the team stopped arguing about where to eat.&rdquo;
+          <footer><span>Priya S., office manager. Paying customer.</span><span class="pv pv-attested">Attested</span></footer>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
 <section class="band band-ink">
   <div class="wrap center">
     <h2>Free to start, free to keep</h2>
+    <p style="margin-top:.4rem">Set up your first project in a few minutes. No card needed.</p>
     <div class="cta-row" style="justify-content:center"><a class="btn btn-primary btn-lg" href="/signup">Start free</a></div>
   </div>
 </section>
+<script src="/js/for.js?v=1" defer></script>
+<script src="/js/how.js?v=1" defer></script>
 <%- include('../partials/foot') %>

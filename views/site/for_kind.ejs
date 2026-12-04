@@ -25,7 +25,7 @@
     </div>
     <div>
       <h2 style="font-size:1.25rem">Connections to use first</h2>
-      <ul class="ticks" style="margin-top:.6rem"><% k.connect.forEach(function (c) { var x = K.CONNECT[c]; if (x) { %><li><%= x.label %></li><% } }) %></ul>
+      <ul class="ticks" style="margin-top:.6rem"><% k.connect.forEach(function (c) { var x = K.CONNECT[c]; if (x) { %><li><%= x.label %><% if (x.soon) { %> <span class="small muted">(coming next, CSV for now)</span><% } %></li><% } }) %></ul>
     </div>
   </div>
 </section>
