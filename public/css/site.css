@@ -810,3 +810,19 @@ details > summary { cursor: pointer; }
   .bump, .stamp-in, .slide-in, .hc-anim *, .tp-in *, .answered .sort-ans, .answered .sort-text::before { animation: none !important; }
   .mc-bar i, .quiz-dots i { transition: none; }
 }
+
+/* proof page: link status in the app, and the owner bar on the public page */
+.proof-status { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; border-radius: var(--r); padding: .75rem 1rem; margin: 0 0 1.2rem; border: 1px solid; }
+.proof-status p { margin: 0; flex: 1; min-width: 220px; }
+.proof-status.is-live { background: var(--pine-soft); border-color: var(--pine-line); color: var(--pine-2); }
+.proof-status.is-off { background: var(--marigold-soft); border-color: var(--marigold-line); color: var(--navy); }
+.ps-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.is-live .ps-dot { background: var(--pine); box-shadow: 0 0 0 4px rgba(11, 107, 79, .15); animation: ping-dot 2s ease-out infinite; }
+.is-off .ps-dot { background: var(--marigold); }
+@keyframes ping-dot { 70% { box-shadow: 0 0 0 9px rgba(11, 107, 79, 0); } }
+.owner-bar { background: var(--navy); color: #fff; padding: .6rem 0; font-size: .92rem; }
+.owner-bar.is-preview { background: var(--marigold-soft); color: var(--navy); border-bottom: 1px solid var(--marigold-line); }
+.owner-bar-in { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
+.owner-bar-in span { flex: 1; min-width: 240px; }
+.owner-bar .btn:not(.btn-primary) { background: #fff; }
+@media (prefers-reduced-motion: reduce) { .is-live .ps-dot { animation: none; } }
