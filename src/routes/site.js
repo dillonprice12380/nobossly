@@ -23,11 +23,13 @@ function render(res, view, title, metaDescription, extra = {}) {
 
 router.get('/', (req, res) => {
   if (req.user && !req.query.home) return res.redirect('/app');
-  render(res, 'site/home', 'NoBossly', 'NoBossly is a free proof workspace for founders, creators, freelancers and local businesses. Test what matters, log what customers say, connect your real numbers and share one page that shows it working.', { bare: true });
+  render(res, 'site/home', 'NoBossly', 'NoBossly is a free proof workspace for founders, creators, freelancers and local businesses. Test what matters, log what customers say, connect your real numbers and share one page that shows it working.', { bare: true,
+    sources: ['stripe', 'shopify', 'affiliate', 'csv', 'hand', 'quotes'].map(c => ({ key: c, name: SOURCES[c][0], label: SOURCES[c][1], text: SOURCES[c][2] })) });
 });
 router.get('/how-it-works', (req, res) => render(res, 'site/how', 'How it works', 'Projects, claims and tests, evidence and testimonials, connected numbers, channel tests, leads and a proof page where every number is labeled by where it came from.', { bare: true,
   sources: ['stripe', 'shopify', 'affiliate', 'app_data', 'csv', 'hand', 'quotes'].map(c => ({ key: c, name: SOURCES[c][0], label: SOURCES[c][1], text: SOURCES[c][2] })) }));
-router.get('/for', (req, res) => render(res, 'site/for_index', 'Who it\'s for', 'NoBossly works for startups, content creators, freelancers, local businesses, online stores and publishers. Each starts with the numbers that matter for that kind of business.', { bare: true }));
+router.get('/for', (req, res) => render(res, 'site/for_index', 'Who it\'s for', 'NoBossly works for startups, content creators, freelancers, local businesses, online stores and publishers. Each starts with the numbers that matter for that kind of business.', { bare: true,
+  types: K.LIST.filter(k => k.key !== 'other' && FOR[k.key]).map(k => ({ key: k.key, label: k.label, plural: FOR_PLURAL[k.key] || k.label.toLowerCase(), h1: FOR[k.key].h1, lead: FOR[k.key].lead, metrics: k.metrics.map(m => m.label), example: { name: FOR[k.key].example.name, rows: FOR[k.key].example.rows } })) }));
 // Background loops for the top of a builder-type page (silent, decorative).
 // Big screens get the full-quality file; phones, tablets and data-saver
 // visitors get the light copy of the same loop. `beats` are the cut times and
@@ -103,7 +105,18 @@ router.get('/for/:kind', (req, res, next) => {
   const who = FOR_PLURAL[k.key] || k.label.toLowerCase();
   render(res, 'site/for_kind', 'NoBossly for ' + who, 'A free proof workspace for ' + who + ': the numbers to track, the connections to use and a proof page for ' + k.proofFor + '.', { bare: true, k, who, sources: sourcesFor(k), copy: FOR[k.key], bg: FOR_BG[k.key] || null, calc: CALCS[FOR[k.key].calc] ? Object.assign({ key: FOR[k.key].calc }, CALCS[FOR[k.key].calc]) : null });
 });
-router.get('/proof-labels', (req, res) => render(res, 'site/labels', 'Proof labels', 'Every number and quote on NoBossly is labeled verified, imported, attested or self-reported, so readers know what they are looking at.', { bare: true }));
+// "Which label would it get?" on /proof-labels.
+const LABEL_QUIZ = [
+  { q: 'Your monthly sales, read from Stripe with a read-only key.', a: 'verified', why: 'It came straight from the source, and you can\'t edit it.' },
+  { q: 'A CSV of last year\'s Etsy orders that you downloaded and uploaded.', a: 'imported', why: 'The file came from Etsy, but it passed through your hands on the way in.' },
+  { q: 'A client wrote a review through your link and confirmed their email.', a: 'attested', why: 'The customer wrote it themselves and proved the email is theirs. The address is never shown.' },
+  { q: 'You typed in how many people came to your pop-up on Saturday.', a: 'self', why: 'You entered it by hand, so the page says it\'s yours.' },
+  { q: 'Daily signups counted from your app\'s database with a read-only login.', a: 'verified', why: 'NoBossly read the count itself. It keeps the daily number, never your users\' details.' },
+  { q: 'A nice comment from Instagram that you pasted in.', a: 'self', why: 'You copied it in, so it\'s yours to vouch for. Send that person your testimonial link if you want it attested.' },
+  { q: 'An earnings report you exported from Amazon Associates.', a: 'imported', why: 'A platform made the file, and you uploaded it.' }
+];
+router.get('/proof-labels', (req, res) => render(res, 'site/labels', 'Proof labels', 'Every number and quote on NoBossly is labeled verified, imported, attested or self-reported, so readers know what they are looking at.', { bare: true, quiz: LABEL_QUIZ,
+  sources: ['stripe', 'shopify', 'affiliate', 'app_data', 'csv', 'hand', 'quotes'].map(c => ({ key: c, name: SOURCES[c][0], label: SOURCES[c][1], text: SOURCES[c][2] })) }));
 router.get('/pricing', (req, res) => render(res, 'site/pricing', 'Pricing', 'NoBossly is free. A paid plan for extras will come later, and anything free today stays free.', { bare: true }));
 router.get('/about', (req, res) => render(res, 'site/about', 'About', 'Why NoBossly exists and who builds it.', { bare: true }));
 router.get('/what-we-dont-do', (req, res) => render(res, 'site/dont', 'What we don\'t do', 'NoBossly is a tool. It does not teach, coach, run courses or host a community.', { bare: true }));

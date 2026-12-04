@@ -2,12 +2,34 @@
 <section class="hero" style="padding-bottom:2rem">
   <div class="wrap"><h1>Free calculators</h1><p class="lead">Quick arithmetic for people building their own income. No signup, and nothing you type leaves your browser.</p></div>
 </section>
+<section class="band-tight" data-mini-calc-wrap hidden>
+  <div class="wrap">
+    <div class="mini-calc card" data-mini-calc>
+      <div class="mc-inputs">
+        <p class="mc-title">Try one right here: your quit-your-job number</p>
+        <label class="demo-slider">Take-home pay to replace, a month <output data-out="pay"></output><input type="range" data-in="pay" min="1000" max="12000" step="100" value="4000"></label>
+        <label class="demo-slider">Benefits you'd cover, a month <output data-out="benefits"></output><input type="range" data-in="benefits" min="0" max="2500" step="50" value="600"></label>
+        <label class="demo-slider">Business costs, a month <output data-out="costs"></output><input type="range" data-in="costs" min="0" max="5000" step="50" value="300"></label>
+        <label class="demo-slider">Set aside for taxes <output data-out="tax"></output><input type="range" data-in="tax" min="0" max="45" step="1" value="25"></label>
+      </div>
+      <div class="mc-result">
+        <span class="small muted">Your business needs to bring in about</span>
+        <strong class="mc-big"><span data-out="need"></span> <small>a month</small></strong>
+        <div class="mc-bar" aria-hidden="true"><i data-seg="pay"></i><i data-seg="benefits"></i><i data-seg="tax"></i><i data-seg="costs"></i></div>
+        <ul class="mc-key small"><li><i class="k-pay"></i>Pay</li><li><i class="k-benefits"></i>Benefits</li><li><i class="k-tax"></i>Taxes</li><li><i class="k-costs"></i>Costs</li></ul>
+        <p class="small" style="margin-top:.8rem"><a href="/calculators/quit-number">Open the full calculator</a></p>
+      </div>
+    </div>
+  </div>
+</section>
 <section class="band-tight">
   <div class="wrap">
+    <h2 class="tp-all">All the calculators</h2>
     <div class="types">
       <% Object.keys(CALCS).forEach(function (k) { %><a href="/calculators/<%= k %>"><strong><%= CALCS[k].title %></strong><span><%= CALCS[k].blurb %></span></a><% }) %>
     </div>
     <p class="muted small" style="margin-top:1.4rem">These are rough estimates to help you plan, not tax, legal or financial advice.</p>
   </div>
 </section>
+<script src="/js/extras.js?v=1" defer></script>
 <%- include('../partials/foot') %>

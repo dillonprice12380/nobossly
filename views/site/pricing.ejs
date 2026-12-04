@@ -41,4 +41,22 @@
     </div>
   </div>
 </section>
+<section class="band band-white" data-freecheck-wrap hidden>
+  <div class="wrap split">
+    <div>
+      <h2>Work out your price</h2>
+      <p style="margin-top:.6rem;color:var(--ink-2)">Tick what you'd use. We'll add it up.</p>
+    </div>
+    <div class="freecheck card" data-freecheck>
+      <% ['Projects with income goals', 'Claims, tests and evidence', 'Testimonial collection', 'Surveys with share links', 'All connections', 'Channel tests and leads', 'A public proof page and badge', 'Exporting your data'].forEach(function (f) { %>
+        <label class="fc-item"><input type="checkbox"> <span><%= f %></span></label>
+      <% }) %>
+      <div class="fc-foot">
+        <div><span class="small muted" data-fc-count></span><button type="button" class="linklike small" data-fc-all>Tick everything</button></div>
+        <div class="fc-total" data-fc-total><span>$0</span><small>a month, whatever you tick</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+<script src="/js/extras.js?v=1" defer></script>
 <%- include('../partials/foot') %>

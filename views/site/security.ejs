@@ -5,13 +5,34 @@
     <p class="lead">You are trusting NoBossly with your income and your customers' words. Here is exactly how we handle them.</p>
   </div>
 </section>
-<section class="band band-white">
+<section class="band band-white" data-perms-wrap hidden>
+  <div class="wrap split">
+    <div>
+      <h2>What each connection can do</h2>
+      <p style="margin-top:.6rem;color:var(--ink-2)">Pick a connection to see what it reads and what it can never touch.</p>
+    </div>
+    <div class="perms" data-perms='<%- JSON.stringify([
+      { name: "Stripe", how: "Connects with a restricted key. Full secret keys are refused.", rows: [["Read charges", 1], ["Read invoices", 1], ["Refund or charge a customer", 0], ["Pay out or move money", 0]] },
+      { name: "Shopify", how: "Asks only for permission to read orders.", rows: [["Read orders", 1], ["Edit or cancel orders", 0], ["Change products or prices", 0]] },
+      { name: "Affiliate networks", how: "Reads your reports from the network.", rows: [["Read earnings reports", 1], ["Change links or payout settings", 0]] },
+      { name: "Your app", how: "A database login that can only read the tables you choose.", rows: [["Count rows in the tables you choose, daily", 1], ["Keep your users\u2019 names or emails", 0], ["Change anything in your app", 0]] }
+    ]).replace(/'/g, "&#39;") %>'>
+      <div class="pm-tabs" role="tablist" aria-label="Connections"></div>
+      <div class="pm-body" role="tabpanel" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+<section class="band">
   <div class="wrap prose">
     <h2>Connections only read</h2>
     <p>Every connection asks for the least access that works and only reads. Stripe connects with a restricted key that can read charges and invoices and nothing else; full secret keys are refused. Shopify needs only permission to read orders. Affiliate networks are read for reports. App databases connect with a login that can only read the tables you choose, and NoBossly keeps daily counts, never your users' details.</p>
     <p>NoBossly cannot refund, charge, pay out, edit orders or change your app. You can disconnect at any time, and disconnecting deletes the stored key.</p>
     <h2>Keys are stored encrypted</h2>
     <p>Keys and tokens are stored encrypted in Supabase Vault. They can only be read by the server process that syncs your data, never by other members or by the pages you see. After you save a key, you only ever see its last four characters.</p>
+    <figure class="vault" data-vault>
+      <div class="vault-field"><span class="small muted">Stripe restricted key</span><code class="vault-key" data-full="rk_live_EXAMPLE-not-a-real-key-7f3Q">rk_live_EXAMPLE-not-a-real-key-7f3Q</code><span class="vault-lock" aria-hidden="true"></span></div>
+      <figcaption class="small muted">An example key. Once saved, this is all you or anyone else will see of it. <button type="button" class="linklike" data-vault-go>Watch again</button></figcaption>
+    </figure>
     <h2>Your data is yours alone</h2>
     <p>Every project, claim, note, number and testimonial is protected by row-level security in the database, so each member can only read and change their own. Nothing is public until you publish a proof page, and you choose each section on it.</p>
     <h2>Testimonial writers</h2>
@@ -22,4 +43,5 @@
     <p>Write to <a href="mailto:hello@nobossly.com">hello@nobossly.com</a>. We reply to security reports first.</p>
   </div>
 </section>
+<script src="/js/extras.js?v=1" defer></script>
 <%- include('../partials/foot') %>

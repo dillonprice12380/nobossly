@@ -1,4 +1,5 @@
 <%- include('../partials/head') %>
+<% var LB = { verified: ['pv-verified', 'Verified'], imported: ['pv-imported', 'Imported'], attested: ['pv-attested', 'Attested'], self: ['pv-self', 'Self-reported'] }; %>
 <section class="hero" style="padding-bottom:2rem">
   <div class="wrap">
     <h1 style="max-width:20ch">Proof labels</h1>
@@ -13,6 +14,27 @@
       <div><span class="pv pv-lg pv-attested">Attested</span><p>A testimonial written by the customer through the owner's link, with their stated relationship (paying customer, client, friend and so on) and a confirmed email address. The address is never shown.</p></div>
       <div><span class="pv pv-lg pv-self">Self-reported</span><p>Typed by the owner: a number entered by hand, a quote they received elsewhere, a claim and its result. Useful, and clearly marked as theirs.</p></div>
     </div>
+  </div>
+</section>
+<section class="band band-white" id="quiz">
+  <div class="wrap split">
+    <div>
+      <h2>Which label would it get?</h2>
+      <p style="margin-top:.6rem;color:var(--ink-2)">Seven quick ones. Pick the label you think each piece of proof would carry, and see why.</p>
+      <noscript><p class="small muted" style="margin-top:.6rem">The quiz needs JavaScript. The rule of thumb: read from the source is Verified, a file is Imported, a confirmed customer is Attested, and anything typed in is Self-reported.</p></noscript>
+    </div>
+    <div class="quiz" data-quiz='<%- JSON.stringify(quiz).replace(/'/g, "&#39;") %>'></div>
+  </div>
+</section>
+<section class="band">
+  <div class="wrap">
+    <div class="section-head"><h2>Where each label comes from</h2><p>Tap a source to see how it's labeled.</p></div>
+    <div class="flow" data-flow data-sources='<%- JSON.stringify(sources).replace(/'/g, "&#39;") %>'>
+      <ul class="flow-list">
+        <% sources.forEach(function (s) { %><li><strong><%= s.name %></strong> <span class="pv <%= LB[s.label][0] %>"><%= LB[s.label][1] %></span><br><span class="small muted"><%= s.text %></span></li><% }) %>
+      </ul>
+    </div>
+    <p class="flow-caption" data-flow-caption aria-live="polite"></p>
   </div>
 </section>
 <section class="band band-white">
@@ -34,4 +56,6 @@
     <p><a href="/proof-example">See the labels on an example page</a>.</p>
   </div>
 </section>
+<script src="/js/for.js?v=1" defer></script>
+<script src="/js/extras.js?v=1" defer></script>
 <%- include('../partials/foot') %>

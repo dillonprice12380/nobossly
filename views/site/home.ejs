@@ -1,4 +1,5 @@
 <%- include('../partials/head') %>
+<% var LB = { verified: ['pv-verified', 'Verified'], imported: ['pv-imported', 'Imported'], attested: ['pv-attested', 'Attested'], self: ['pv-self', 'Self-reported'] }; %>
 <section class="hero">
   <div class="wrap hero-grid">
     <div>
@@ -7,14 +8,14 @@
       <div class="cta-row"><a class="btn btn-primary btn-lg" href="/signup">Start free</a><a class="btn btn-lg" href="/proof-example">See an example page</a></div>
       <p class="hero-note">Free, with no card. For founders, creators, freelancers, local businesses, online stores and publishers.</p>
     </div>
-    <div class="proof-card" aria-label="Example of a NoBossly proof page">
+    <div class="proof-card hero-card" data-hero-card aria-label="Example of a NoBossly proof page">
       <div class="proof-card-head">
         <div><strong>Northside Lunch Co.</strong><span class="small muted">Local business, example data</span></div>
         <span class="pv pv-verified">82% verified</span>
       </div>
       <div class="proof-card-body">
         <div>
-          <span class="goal-num">$3,120</span> <span class="goal-of">a month of a $4,500 goal</span>
+          <span class="goal-num" data-countup="3120" data-prefix="$">$3,120</span> <span class="goal-of">a month of a $4,500 goal</span>
           <div class="progress" aria-hidden="true"><span style="width:69%"></span></div>
         </div>
         <div class="proof-rows">
@@ -47,11 +48,33 @@
   <div class="wrap split">
     <div>
       <h2>Screenshots are easy to fake. Real numbers are not.</h2>
-    </div>
-    <div>
-      <p class="lead" style="margin-top:0">Customers, sponsors, partners, lenders and programs have all seen a cropped revenue chart and a glowing quote with no name. What they trust is a number read from the source and words from a real customer.</p>
+      <p class="lead" style="margin-top:.8rem">Customers, sponsors, partners, lenders and programs have all seen a cropped revenue chart and a glowing quote with no name. What they trust is a number read from the source and words from a real customer.</p>
       <p style="margin-top:.8rem;color:var(--ink-2)">NoBossly reads your income from the platforms you already use, collects testimonials from customers who confirm their email, and keeps a dated record of what you tested and learned. Then it shows all of it, honestly labeled.</p>
     </div>
+    <figure class="ba" data-ba>
+      <div class="ba-pane ba-before" aria-hidden="true">
+        <div class="ba-shot">
+          <span class="ba-shot-title">Revenue this month</span>
+          <span class="ba-shot-num">$3,120</span>
+          <svg viewBox="0 0 300 80" preserveAspectRatio="none"><polyline points="0,70 40,62 80,66 120,44 160,48 200,30 240,26 300,6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="ba-crop"></span><span class="ba-q">?</span>
+        </div>
+        <span class="ba-tag">A screenshot: no source, no date</span>
+      </div>
+      <div class="ba-pane ba-after" aria-hidden="true">
+        <div class="ba-proof">
+          <span class="ba-shot-title">Revenue this month</span>
+          <span class="ba-shot-num">$3,120</span>
+          <span class="pv pv-verified pv-lg">Verified</span>
+          <span class="ba-source">Read from Stripe, updated today</span>
+          <span class="ba-bars"><i style="height:42%"></i><i style="height:55%"></i><i style="height:51%"></i><i style="height:68%"></i><i style="height:74%"></i><i style="height:90%"></i></span>
+        </div>
+        <span class="ba-tag ba-tag-after">On NoBossly: the source travels with the number</span>
+      </div>
+      <span class="ba-handle" aria-hidden="true"><i></i></span>
+      <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Slide to compare a screenshot with the same number on a NoBossly proof page">
+      <figcaption class="sr-only">Comparison: the same number, $3,120, as a bare screenshot and as a labeled row on a proof page that says it was read from Stripe.</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -77,7 +100,14 @@
       <div><span class="pv pv-lg pv-attested">Attested</span><p>Written by a customer who confirmed their email, with their relationship to you stated.</p></div>
       <div><span class="pv pv-lg pv-self">Self-reported</span><p>Entered by you. Still useful, and clearly marked as yours.</p></div>
     </div>
-    <p style="margin-top:1.4rem"><a href="/proof-labels">How the labels work</a></p>
+    <div class="section-head" style="margin-top:2.6rem"><h3>Where each label comes from</h3><p>Tap a source to see the label it gets.</p></div>
+    <div class="flow" data-flow data-sources='<%- JSON.stringify(sources).replace(/'/g, "&#39;") %>'>
+      <ul class="flow-list">
+        <% sources.forEach(function (s) { %><li><strong><%= s.name %></strong> <span class="pv <%= LB[s.label][0] %>"><%= LB[s.label][1] %></span><br><span class="small muted"><%= s.text %></span></li><% }) %>
+      </ul>
+    </div>
+    <p class="flow-caption" data-flow-caption aria-live="polite"></p>
+    <p style="margin-top:1.4rem"><a href="/proof-labels">How the labels work</a> or <a href="/proof-labels#quiz">test yourself on them</a></p>
   </div>
 </section>
 
@@ -145,4 +175,6 @@
     <div class="cta-row" style="justify-content:center"><a class="btn btn-primary btn-lg" href="/signup">Start free</a></div>
   </div>
 </section>
+<script src="/js/for.js?v=1" defer></script>
+<script src="/js/extras.js?v=1" defer></script>
 <%- include('../partials/foot') %>

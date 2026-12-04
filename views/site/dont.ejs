@@ -30,11 +30,31 @@
     </div>
   </div>
 </section>
-<section class="band">
+<section class="band" data-sorter-wrap hidden>
+  <div class="wrap split">
+    <div>
+      <h2>Does NoBossly do this?</h2>
+      <p style="margin-top:.6rem;color:var(--ink-2)">Answer yes or no for each one. It's a quick way to see where the line sits.</p>
+      <p class="sort-score small" aria-live="polite"></p>
+    </div>
+    <div class="sorter" data-sorter='<%- JSON.stringify([
+      { t: "Read your sales from Stripe", yes: true, why: "With a restricted key that can only read." },
+      { t: "Tell you what to build next", yes: false, why: "It keeps your record. The decisions stay yours." },
+      { t: "Collect testimonials from your customers", yes: true, why: "Through your link, and the customer confirms their email." },
+      { t: "Run a course or a cohort", yes: false, why: "No lessons, no bootcamps, no cohorts." },
+      { t: "Refund a customer for you", yes: false, why: "Connections only read. NoBossly can't move money." },
+      { t: "Work out your cost per customer", yes: true, why: "It does the arithmetic on the numbers you log." },
+      { t: "Rank you against other members", yes: false, why: "There's no leaderboard and no feed." },
+      { t: "Publish a page with every number labeled", yes: true, why: "Verified, imported, attested or self-reported, on every number and quote." }
+    ]).replace(/'/g, "&#39;") %>'><ol class="sort-list"></ol></div>
+  </div>
+</section>
+<section class="band band-white">
   <div class="wrap prose">
     <h2>Looking for coaching?</h2>
     <p>NoBossly doesn't offer it. If you want teaching or feedback from coaches, look for a mentor, a program or a local small business center near you.</p>
     <p>Whatever method you learn, from a book, a mentor or a program, NoBossly is a place to keep the record of applying it.</p>
   </div>
 </section>
+<script src="/js/extras.js?v=1" defer></script>
 <%- include('../partials/foot') %>
