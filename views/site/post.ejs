@@ -1,20 +1,111 @@
 <%- include('../partials/head') %>
+<link rel="stylesheet" href="/css/blog.css?v=1">
 <div class="read-progress" aria-hidden="true"><span data-read-progress></span></div>
-<article>
-  <header class="post-head">
-    <p class="small muted"><a href="/blog">Blog</a></p>
-    <h1 style="margin-top:.4rem"><%= post.title %></h1>
-    <p class="muted"><time datetime="<%= post.date %>"><%= new Date(post.date + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) %></time></p>
+<article class="bp">
+  <header class="bp-hero">
+    <canvas class="bp-hero-field" data-hero-field aria-hidden="true"></canvas>
+    <div class="bp-hero-in">
+      <nav class="bp-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/blog">Blog</a><span aria-hidden="true">/</span><span><%= post.category %></span></nav>
+      <h1 class="bp-title" data-kinetic><%= post.title %></h1>
+      <p class="bp-dek"><%= post.description %></p>
+      <div class="bp-meta">
+        <span class="bp-avatar" aria-hidden="true">D</span>
+        <span><span><a href="/about"><span>Dillon</span></a></span>, founder of NoBossly</span>
+        <span class="bp-dot" aria-hidden="true"></span>
+        <time datetime="<%= post.publish %>"><%= fmtDate(post.date) %></time>
+        <% if (post.updated !== post.date) { %><span class="bp-dot" aria-hidden="true"></span><span>Updated <time datetime="<%= post.updated %>"><%= fmtDate(post.updated) %></time></span><% } %>
+        <span class="bp-dot" aria-hidden="true"></span>
+        <span><%= post.minutes %> minute read</span>
+      </div>
+      <% if (post.audio) { %>
+      <button type="button" class="listen" data-listen data-src="<%= post.audio.src %>" data-length="<%= post.audio.length %>" data-chapters='<%- JSON.stringify(post.audio.chapters).replace(/'/g, "&#39;") %>'>
+        <span class="listen-ic" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg></span>
+        <span class="listen-txt"><span class="listen-label">Listen to this article</span><small><%= post.audio.minutes %> minutes, narrated</small></span>
+      </button>
+      <% } %>
+    </div>
   </header>
-  <div class="prose"><%- post.html %></div>
+
+  <div class="bp-body">
+    <aside class="bp-toc" aria-label="In this article">
+      <p class="bp-toc-h">In this article</p>
+      <ol>
+        <% if (post.answer) { %><li><a href="#short-answer">The short answer</a></li><% } %>
+        <% post.toc.forEach(function (t) { %><li><a href="#<%= t.id %>"><%= t.text %></a></li><% }) %>
+        <% if (post.faq && post.faq.length) { %><li><a href="#questions">Questions people ask</a></li><% } %>
+        <% if (post.sources && post.sources.length) { %><li><a href="#sources">Sources</a></li><% } %>
+      </ol>
+    </aside>
+
+    <div class="bp-main">
+      <% if (post.answer) { %>
+      <section class="post-answer reveal" id="short-answer" aria-labelledby="short-answer-h">
+        <h2 id="short-answer-h">The short answer</h2>
+        <p><%- post.answer %></p>
+      </section>
+      <% } %>
+      <% if (post.takeaways && post.takeaways.length) { %>
+      <section class="post-takeaways reveal" aria-label="Key takeaways">
+        <p class="pt-h">What to take from this</p>
+        <ul><% post.takeaways.forEach(function (t) { %><li><%- t %></li><% }) %></ul>
+      </section>
+      <% } %>
+
+      <div class="bp-prose"><%- post.html %></div>
+
+      <% if (post.faq && post.faq.length) { %>
+      <section class="bp-faq" id="questions" aria-labelledby="questions-h">
+        <h2 id="questions-h">Questions people ask</h2>
+        <% post.faq.forEach(function (f) { %><details><summary><%= f.q %></summary><p><%- f.a %></p></details><% }) %>
+      </section>
+      <% } %>
+
+      <% if (post.sources && post.sources.length) { %>
+      <section class="bp-sources" id="sources" aria-labelledby="sources-h">
+        <h2 id="sources-h">Sources</h2>
+        <ol><% post.sources.forEach(function (s) { %><li><a href="<%= s.url %>" rel="noopener" target="_blank"><%= s.name %></a><% if (s.publisher) { %>, <%= s.publisher %><% } %><% if (s.note) { %>. <span class="muted"><%= s.note %></span><% } %></li><% }) %></ol>
+      </section>
+      <% } %>
+
+      <section class="bp-cta" data-cta aria-labelledby="cta-h">
+        <div class="cta-art" aria-hidden="true">
+          <svg class="cta-orbit" viewBox="0 0 400 400">
+            <defs>
+              <radialGradient id="ctaGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#f2b33d" stop-opacity=".45"/><stop offset="1" stop-color="#f2b33d" stop-opacity="0"/></radialGradient>
+            </defs>
+            <circle cx="200" cy="200" r="190" fill="url(#ctaGlow)"/>
+            <circle class="ring r1" cx="200" cy="200" r="188"/>
+            <circle class="ring r2" cx="200" cy="200" r="138"/>
+            <circle class="goal-track" cx="200" cy="200" r="162"/>
+            <circle class="goal-arc" cx="200" cy="200" r="162" pathLength="100"/>
+            <g class="sat s1"><circle cx="388" cy="200" r="9"/></g>
+            <g class="sat s2"><circle cx="200" cy="12" r="7"/></g>
+            <g class="sat s3"><circle cx="338" cy="200" r="6"/></g>
+          </svg>
+          <div class="cta-card">
+            <span class="cta-card-name">Your project</span>
+            <span class="cta-card-num" data-cta-num>$0</span>
+            <span class="cta-card-sub">a month, read from the source</span>
+            <span class="cta-pills"><span class="pv pv-verified">Verified</span><span class="pv pv-attested">Attested</span><span class="pv pv-imported">Imported</span></span>
+          </div>
+        </div>
+        <div class="cta-copy">
+          <p class="cta-kicker"><%= post.cta && post.cta.kicker ? post.cta.kicker : 'Free, no card' %></p>
+          <h2 id="cta-h"><%= post.cta && post.cta.h ? post.cta.h : 'Keep a record you can trust' %></h2>
+          <p><%= post.cta && post.cta.p ? post.cta.p : 'NoBossly reads your real numbers, collects testimonials customers confirm, and shows the whole record on one page.' %></p>
+          <div class="cta-row"><a class="btn btn-lg cta-btn" href="/signup">Start your record, free</a><a class="cta-link" href="/how-it-works">See how it works</a></div>
+        </div>
+      </section>
+
+      <% if (more.length) { %>
+      <nav class="bp-more" aria-label="More from the blog">
+        <h2>Keep reading</h2>
+        <div class="bp-more-grid"><% more.forEach(function (p) { %><a href="/blog/<%= p.slug %>"><span class="small muted"><%= p.category %></span><strong><%= p.title %></strong><span class="small muted"><%= p.minutes %> minute read</span></a><% }) %></div>
+      </nav>
+      <% } %>
+    </div>
+  </div>
 </article>
-<div class="callout" style="margin:2.4rem 0">
-  <p><strong>NoBossly is a free proof workspace.</strong> Connect your numbers, collect testimonials customers confirm, and share a page that shows it working.</p>
-  <p style="margin-top:.6rem"><a class="btn btn-primary btn-sm" href="/signup">Start free</a></p>
-</div>
-<% if (more.length) { %>
-  <h2 style="font-size:1.2rem">More from the blog</h2>
-  <ul class="list"><% more.forEach(function (p) { %><li><a href="/blog/<%= p.slug %>"><%= p.title %></a></li><% }) %></ul>
-<% } %>
-<script src="/js/extras.js?v=1" defer></script>
+<script src="/js/blog.js?v=1" defer></script>
+<% if (post.script) { %><script src="/js/posts/<%= post.slug %>.js?v=<%= post.updated %>" defer></script><% } %>
 <%- include('../partials/foot') %>

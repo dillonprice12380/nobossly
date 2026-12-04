@@ -11,13 +11,15 @@
 <meta name="description" content="<%= _desc %>">
 <link rel="canonical" href="<%= _url %>">
 <% if (typeof noindex !== 'undefined' && noindex) { %><meta name="robots" content="noindex"><% } %>
-<meta property="og:type" content="website">
+<meta property="og:type" content="<%= typeof ogType !== 'undefined' && ogType ? ogType : 'website' %>">
 <meta property="og:site_name" content="NoBossly">
 <meta property="og:title" content="<%= _title %>">
 <meta property="og:description" content="<%= _desc %>">
 <meta property="og:url" content="<%= _url %>">
 <meta property="og:image" content="<%= _img %>">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="<%= _img %>">
+<% if (typeof headExtra !== 'undefined' && headExtra) { %><%- headExtra %><% } %>
 <meta name="theme-color" content="#14284b">
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/site.css?v=9">

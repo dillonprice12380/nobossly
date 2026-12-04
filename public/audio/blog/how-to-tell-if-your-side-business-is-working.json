@@ -1,0 +1,47 @@
+{
+ "duration": 489.96,
+ "voice": "Kokoro af_heart",
+ "version": 1,
+ "chapters": [
+  {
+   "id": "short-answer",
+   "title": "The short answer",
+   "t": 6.89
+  },
+  {
+   "id": "intro",
+   "title": "Introduction",
+   "t": 29.9
+  },
+  {
+   "id": "busy-is-a-poor-witness",
+   "title": "Busy is a poor witness",
+   "t": 101.25
+  },
+  {
+   "id": "the-five-numbers-that-tell-the-truth",
+   "title": "The five numbers that tell the truth",
+   "t": 127.61
+  },
+  {
+   "id": "run-the-check-on-your-own-numbers",
+   "title": "Run the check on your own numbers",
+   "t": 309.02
+  },
+  {
+   "id": "how-long-to-give-it-before-you-judge",
+   "title": "How long to give it before you judge",
+   "t": 338.02
+  },
+  {
+   "id": "what-the-numbers-can-and-cant-tell-you",
+   "title": "What the numbers can and can't tell you",
+   "t": 382.59
+  },
+  {
+   "id": "keep-the-record-somewhere-you-cant-fudge-it",
+   "title": "Keep the record somewhere you can't fudge it",
+   "t": 427.42
+  }
+ ]
+}

@@ -180,9 +180,14 @@ router.get('/calculators/:key', (req, res, next) => {
 
 // --------------------------------------------------------------------- blog
 const BLOG_DIR = path.join(__dirname, '..', '..', 'content', 'blog');
+// A post is content/blog/<slug>.md (simple front matter and the article in
+// Markdown, with raw HTML allowed for the interactive pieces) plus an optional
+// content/blog/<slug>.json holding the structured parts: the short answer,
+// takeaways, FAQ, sources and keywords. `publish` (ISO time) schedules a post;
+// it stays hidden everywhere until that moment, so posts can be queued ahead.
 let cache = null;
-function posts() {
-  if (cache && process.env.NODE_ENV === 'production') return cache;
+const slugify = t => String(t).toLowerCase().replace(/&#?\w+;/g, '').replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function loadPosts() {
   const list = [];
   for (const f of fs.existsSync(BLOG_DIR) ? fs.readdirSync(BLOG_DIR) : []) {
     if (!f.endsWith('.md')) continue;
@@ -192,22 +197,118 @@ function posts() {
     const meta = {};
     m[1].split('\n').forEach(line => { const i = line.indexOf(':'); if (i > 0) meta[line.slice(0, i).trim()] = line.slice(i + 1).trim().replace(/^"|"$/g, ''); });
     if (meta.draft === 'true') continue;
-    list.push({ slug: f.replace(/\.md$/, ''), title: meta.title, description: meta.description, date: meta.date, html: marked.parse(m[2]) });
+    const slug = f.replace(/\.md$/, '');
+    let extra = {};
+    const jf = path.join(BLOG_DIR, slug + '.json');
+    if (fs.existsSync(jf)) extra = JSON.parse(fs.readFileSync(jf, 'utf8'));
+    const toc = [];
+    const html = marked.parse(m[2]).replace(/<h2>([\s\S]*?)<\/h2>/g, (all, inner) => {
+      const id = slugify(inner);
+      toc.push({ id, text: inner.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&') });
+      return '<h2 id="' + id + '">' + inner + '</h2>';
+    });
+    const words = m[2].replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+    list.push(Object.assign({}, extra, {
+      slug, title: meta.title, description: meta.description, date: meta.date,
+      updated: meta.updated || meta.date, publish: meta.publish || (meta.date + 'T00:00:00-05:00'),
+      category: meta.category || 'Notes', script: fs.existsSync(path.join(__dirname, '..', '..', 'public', 'js', 'posts', slug + '.js')),
+      image: fs.existsSync(path.join(__dirname, '..', '..', 'public', 'img', 'blog', slug + '.png')) ? '/img/blog/' + slug + '.png' : null,
+      audio: audioFor(slug),
+      html, toc, words, minutes: Math.max(1, Math.round(words / 230))
+    }));
   }
-  list.sort((a, b) => String(b.date).localeCompare(String(a.date)) || a.title.localeCompare(b.title));
-  cache = list;
+  list.sort((a, b) => String(b.publish).localeCompare(String(a.publish)) || a.title.localeCompare(b.title));
   return list;
 }
-router.get('/blog', (req, res) => render(res, 'site/blog', 'Blog', 'Notes on proof, verified numbers and building your own income, from the people who make NoBossly.', { posts: posts(), narrow: true }));
+// Narrated audio made by scripts/narrate.py: <slug>.mp3 plus <slug>.json with
+// the length and the time each section starts.
+function audioFor(slug) {
+  const dir = path.join(__dirname, '..', '..', 'public', 'audio', 'blog');
+  if (!fs.existsSync(path.join(dir, slug + '.mp3')) || !fs.existsSync(path.join(dir, slug + '.json'))) return null;
+  const a = JSON.parse(fs.readFileSync(path.join(dir, slug + '.json'), 'utf8'));
+  const m = Math.floor(a.duration / 60), sec = Math.round(a.duration % 60);
+  return { src: '/audio/blog/' + slug + '.mp3?v=' + (a.version || 1), duration: a.duration, length: m + ':' + String(sec).padStart(2, '0'), minutes: Math.max(1, Math.round(a.duration / 60)), chapters: a.chapters || [], voice: a.voice };
+}
+function allPosts() {
+  if (!cache || process.env.NODE_ENV !== 'production') cache = loadPosts();
+  return cache;
+}
+// Published posts only, newest first. Scheduled posts appear on their own.
+function posts(now = Date.now()) { return allPosts().filter(p => new Date(p.publish).getTime() <= now); }
+
+const fmtDate = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+function postSchema(p) {
+  const url = SITE() + '/blog/' + p.slug;
+  const img = SITE() + (p.image || '/img/og-proof.png');
+  const org = { '@type': 'Organization', '@id': SITE() + '/#org', name: 'NoBossly', url: SITE() + '/', logo: { '@type': 'ImageObject', url: SITE() + '/img/og-proof.png' }, parentOrganization: { '@type': 'Organization', name: 'EnRoute Jobs, LLC' } };
+  const graph = [
+    org,
+    { '@type': 'Person', '@id': SITE() + '/about#dillon', name: 'Dillon', jobTitle: 'Founder of NoBossly', url: SITE() + '/about', worksFor: { '@id': SITE() + '/#org' } },
+    {
+      '@type': 'BlogPosting', '@id': url + '#article', mainEntityOfPage: { '@type': 'WebPage', '@id': url }, url,
+      headline: p.title, description: p.description, image: [img], inLanguage: 'en-US',
+      datePublished: p.publish, dateModified: (p.updated === p.date ? p.publish : p.updated + 'T09:00:00-05:00'),
+      author: { '@id': SITE() + '/about#dillon' }, publisher: { '@id': SITE() + '/#org' },
+      articleSection: p.category, wordCount: p.words, timeRequired: 'PT' + p.minutes + 'M',
+      keywords: (p.keywords || []).join(', '), abstract: p.answer || p.description,
+      about: (p.about || []).map(name => ({ '@type': 'Thing', name })),
+      citation: (p.sources || []).map(s => ({ '@type': 'CreativeWork', name: s.name, url: s.url, publisher: s.publisher })),
+      speakable: { '@type': 'SpeakableSpecification', cssSelector: ['.post-answer', '.post-takeaways'] },
+      isAccessibleForFree: true
+    },
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE() + '/' },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: SITE() + '/blog' },
+      { '@type': 'ListItem', position: 3, name: p.title, item: url }
+    ] }
+  ];
+  if (p.faq && p.faq.length) graph.push({ '@type': 'FAQPage', '@id': url + '#faq', mainEntity: p.faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a.replace(/<[^>]+>/g, '') } })) });
+  if (p.howto) graph.push({ '@type': 'HowTo', '@id': url + '#howto', name: p.howto.name, totalTime: p.howto.time, step: p.howto.steps.map((st, i) => ({ '@type': 'HowToStep', position: i + 1, name: st[0], text: st[1], url: url + '#' + (st[2] || '') })) });
+  return '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c') + '</script>';
+}
+
+router.get('/blog', (req, res) => {
+  const list = posts();
+  const schema = '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@type': 'Blog', name: 'The NoBossly blog', url: SITE() + '/blog', publisher: { '@type': 'Organization', name: 'NoBossly' },
+    blogPost: list.map(p => ({ '@type': 'BlogPosting', headline: p.title, url: SITE() + '/blog/' + p.slug, datePublished: p.publish })) }).replace(/</g, '\\u003c') + '</script>';
+  render(res, 'site/blog', 'Blog', 'Plain-spoken notes on proving your own business works: the numbers to watch, testimonials that hold up, and honest arithmetic for people building their own income.', { posts: list, fmtDate, bare: true, headExtra: schema });
+});
 router.get('/blog/:slug', (req, res) => {
   const post = posts().find(p => p.slug === req.params.slug);
-  if (!post) return res.redirect(301, '/blog');   // old posts from the previous site
-  render(res, 'site/post', post.title, post.description, { post, more: posts().filter(p => p.slug !== post.slug).slice(0, 3), narrow: true });
+  if (!post) {
+    // Scheduled but not out yet: a temporary redirect, so the URL works on the day. Anything else is an old post.
+    const queued = allPosts().some(p => p.slug === req.params.slug);
+    return res.redirect(queued ? 302 : 301, '/blog');
+  }
+  render(res, 'site/post', post.title, post.description, {
+    post, fmtDate, bare: true, ogType: 'article', ogImage: SITE() + (post.image || '/img/og-proof.png'), headExtra: postSchema(post),
+    more: posts().filter(p => p.slug !== post.slug).slice(0, 3)
+  });
 });
 router.get('/blog.rss', (req, res) => {
   const esc = s => String(s || '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-  const items = posts().map(p => `<item><title>${esc(p.title)}</title><link>${SITE()}/blog/${p.slug}</link><guid>${SITE()}/blog/${p.slug}</guid><pubDate>${new Date(p.date + 'T12:00:00Z').toUTCString()}</pubDate><description>${esc(p.description)}</description></item>`).join('');
+  const items = posts().map(p => `<item><title>${esc(p.title)}</title><link>${SITE()}/blog/${p.slug}</link><guid>${SITE()}/blog/${p.slug}</guid><pubDate>${new Date(p.publish).toUTCString()}</pubDate><description>${esc(p.description)}</description></item>`).join('');
   res.type('application/rss+xml').send(`<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>NoBossly blog</title><link>${SITE()}/blog</link><description>Notes on proof and building your own income.</description>${items}</channel></rss>`);
+});
+// A plain-text map of the site for AI assistants and answer engines (llmstxt.org).
+router.get('/llms.txt', (req, res) => {
+  const b = SITE();
+  const lines = [
+    '# NoBossly', '',
+    '> NoBossly is a free proof workspace for people building their own income: founders, creators, freelancers, local businesses, online stores and publishers. Members write down what they need to prove, collect testimonials customers confirm by email, connect real numbers read-only from Stripe, Shopify, affiliate networks or their own app, and share one proof page where every number and quote is labeled Verified, Imported, Attested or Self-reported. NoBossly is a product of EnRoute Jobs, LLC (Massachusetts). It does not teach, coach or move money.', '',
+    '## Product',
+    `- [How it works](${b}/how-it-works): the workspace, step by step`,
+    `- [Proof labels](${b}/proof-labels): what Verified, Imported, Attested and Self-reported mean`,
+    `- [Who it's for](${b}/for): startups, creators, freelancers, local businesses, online stores, publishers`,
+    `- [Security](${b}/security): read-only connections, encrypted keys, row-level security`,
+    `- [Pricing](${b}/pricing): free; anything free stays free`,
+    `- [What we don't do](${b}/what-we-dont-do)`, '',
+    '## Free calculators',
+    ...Object.keys(CALCS).map(k => `- [${CALCS[k].title}](${b}/calculators/${k}): ${CALCS[k].blurb}`), '',
+    '## Blog',
+    ...posts().map(p => `- [${p.title}](${b}/blog/${p.slug}): ${p.answer || p.description}`)
+  ];
+  res.type('text/plain').send(lines.join('\n') + '\n');
 });
 
 // --------------------------------------------------------------- legal pages
@@ -802,3 +903,4 @@ module.exports = router;
 module.exports.FOR = FOR;
 module.exports.CALCS = CALCS;
 module.exports.posts = posts;
+module.exports.allPosts = allPosts;
