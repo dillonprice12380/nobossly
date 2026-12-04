@@ -1,18 +1,18 @@
 <%- include('../partials/head') %>
-<% var STATUS = { untested: 'Untested', testing: 'Testing', supported: 'Supported', refuted: 'Refuted', mixed: 'Mixed' };
+<% var STATUS = { untested: 'Untested', testing: 'Testing', supported: 'Held up', refuted: 'Didn\'t hold up', mixed: 'Mixed' };
    var claimText = {}; claims.forEach(function (c) { claimText[c.id] = c.statement; });
    var fmtDate = function (d) { return d ? new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
-   var risk = function (n) { var s = '<span class="risk" title="Risk ' + n + ' of 5" aria-label="Risk ' + n + ' of 5">'; for (var i = 1; i <= 5; i++) s += '<i class="' + (i <= n ? 'on' : '') + '"></i>'; return s + '</span>'; }; %>
+   var risk = function (n) { var s = '<span class="risk" title="Matters ' + n + ' of 5" aria-label="Matters ' + n + ' of 5">'; for (var i = 1; i <= 5; i++) s += '<i class="' + (i <= n ? 'on' : '') + '"></i>'; return s + '</span>'; }; %>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 <div class="page-head">
-  <div><h1>Claims &amp; tests</h1><p class="muted">Claims are what must be true for this to work. Tests are how you find out.</p></div>
+  <div><h1>Claims &amp; tests</h1><p class="muted">Claims are the things you want to be able to show. Tests are how you check them, and the results become part of your record.</p></div>
 </div>
 
 <div class="app-grid">
   <div>
     <section class="card" aria-labelledby="claims-h">
       <h2 id="claims-h" style="font-size:1.15rem">Claims</h2>
-      <p class="small muted"><%= counts.total %> total: <%= counts.supported %> supported, <%= counts.refuted %> refuted, <%= counts.mixed %> mixed, <%= counts.testing %> testing, <%= counts.untested %> untested. Highest risk first.</p>
+      <p class="small muted"><%= counts.total %> total: <%= counts.supported %> held up, <%= counts.refuted %> didn't, <%= counts.mixed %> mixed, <%= counts.testing %> testing, <%= counts.untested %> not yet tested. The ones that matter most come first.</p>
       <% if (!claims.length) { %><div class="empty" style="margin-top:.8rem">No claims yet. Add one on the right.</div><% } %>
       <ul class="list">
         <% claims.forEach(function (c) { var e = ev[c.id]; %>
@@ -42,7 +42,7 @@
 
     <section class="card" aria-labelledby="open-h">
       <h2 id="open-h" style="font-size:1.15rem">Open tests</h2>
-      <% if (!open.length) { %><p class="muted small">Nothing running. Plan a test for your riskiest claim.</p><% } %>
+      <% if (!open.length) { %><p class="muted small">Nothing running. Plan a test for the claim that matters most to you.</p><% } %>
       <ul class="list">
         <% open.forEach(function (x) { %>
           <li>
@@ -52,11 +52,11 @@
                 <p style="margin-top:.35rem;font-weight:600"><%= x.title %></p>
                 <% if (x.claim_id && claimText[x.claim_id]) { %><p class="small muted">Tests: <%= claimText[x.claim_id] %></p><% } %>
                 <dl class="kv small" style="margin-top:.4rem">
-                  <% if (x.change) { %><dt>Changing</dt><dd><%= x.change %></dd><% } %>
-                  <% if (x.measure) { %><dt>Measuring</dt><dd><%= x.measure %></dd><% } %>
-                  <% if (x.keep_same) { %><dt>Kept the same</dt><dd><%= x.keep_same %></dd><% } %>
-                  <% if (x.sample_target) { %><dt>Sample</dt><dd><%= x.sample_target %></dd><% } %>
-                  <% if (x.threshold) { %><dt>Counts as a yes</dt><dd><%= x.threshold %></dd><% } %>
+                  <% if (x.change) { %><dt>Trying</dt><dd><%= x.change %></dd><% } %>
+                  <% if (x.measure) { %><dt>Watching</dt><dd><%= x.measure %></dd><% } %>
+                  <% if (x.keep_same) { %><dt>Notes</dt><dd><%= x.keep_same %></dd><% } %>
+                  <% if (x.sample_target) { %><dt>How many</dt><dd><%= x.sample_target %></dd><% } %>
+                  <% if (x.threshold) { %><dt>Success looks like</dt><dd><%= x.threshold %></dd><% } %>
                 </dl>
               </div>
               <div class="row-start">
@@ -75,13 +75,13 @@
         <form method="post" action="/app/p/<%= project.id %>/experiments/<%= edit.id %>">
           <input type="hidden" name="action" value="result">
           <fieldset><legend>What did it show?</legend>
-            <% [['supported', 'Supported the claim'], ['refuted', 'Refuted the claim'], ['mixed', 'Mixed or unclear']].forEach(function (o) { %>
+            <% [['supported', 'The claim held up'], ['refuted', 'It didn\'t hold up'], ['mixed', 'Mixed or unclear']].forEach(function (o) { %>
               <label class="check"><input type="radio" name="outcome" value="<%= o[0] %>" <%= edit.outcome === o[0] ? 'checked' : '' %> required> <%= o[1] %></label>
             <% }) %>
           </fieldset>
           <div class="form-grid">
             <label>Result number <span class="hint">Optional, for example 4 orders</span><input name="result_value" inputmode="decimal" value="<%= edit.result_value == null ? '' : edit.result_value %>"></label>
-            <% if (edit.threshold) { %><div><p class="small muted" style="margin-top:1rem">You said a yes would be: <strong><%= edit.threshold %></strong></p></div><% } %>
+            <% if (edit.threshold) { %><div><p class="small muted" style="margin-top:1rem">You said success looks like: <strong><%= edit.threshold %></strong></p></div><% } %>
           </div>
           <label>What happened<textarea name="result_note" maxlength="2000"><%= edit.result_note || '' %></textarea></label>
           <label>What you learned <span class="hint">Shown on your proof page if you share tests there.</span><textarea name="learned" maxlength="1000" rows="3"><%= edit.learned || '' %></textarea></label>
@@ -112,7 +112,7 @@
       <form method="post" action="/app/p/<%= project.id %>/claims">
         <label>The claim<textarea name="statement" maxlength="300" rows="2" required placeholder="<%= kind.claimHints[0] %>"></textarea></label>
         <label>Kind<select name="kind"><% Object.keys(K.CLAIM_KINDS).forEach(function (k) { %><option value="<%= k %>"><%= K.CLAIM_KINDS[k] %></option><% }) %></select></label>
-        <label>If this turned out false, how much would break? <span class="hint">1 is a little, 5 is everything.</span><select name="risk"><% [5, 4, 3, 2, 1].forEach(function (n) { %><option value="<%= n %>" <%= n === 3 ? 'selected' : '' %>><%= n %></option><% }) %></select></label>
+        <label>How much does this one matter? <span class="hint">1 is a little, 5 is a lot.</span><select name="risk"><% [5, 4, 3, 2, 1].forEach(function (n) { %><option value="<%= n %>" <%= n === 3 ? 'selected' : '' %>><%= n %></option><% }) %></select></label>
         <button class="btn btn-primary btn-sm">Add claim</button>
       </form>
       <% if (kind.claimHints.length > 1) { %><p class="tiny muted" style="margin-top:.8rem">Examples for <%= kind.label.toLowerCase() %> projects: <%= kind.claimHints.slice(1).join('; ') %>.</p><% } %>
@@ -123,14 +123,14 @@
       <form method="post" action="/app/p/<%= project.id %>/experiments">
         <label>Test name<input name="title" maxlength="140" required placeholder="e.g. Flyers at 20 offices"></label>
         <label>Claim it tests<select name="claim_id"><option value="">None</option><% claims.forEach(function (c) { %><option value="<%= c.id %>" <%= forClaim && forClaim.id === c.id ? 'selected' : '' %>><%= c.statement.slice(0, 70) %></option><% }) %></select></label>
-        <label>What you will change<textarea name="change" rows="2" maxlength="500"></textarea></label>
-        <label>What you will measure<input name="measure" maxlength="300" placeholder="e.g. orders, replies, signups"></label>
-        <label>What stays the same<textarea name="keep_same" rows="2" maxlength="500"></textarea></label>
+        <label>What you'll try<textarea name="change" rows="2" maxlength="500"></textarea></label>
+        <label>How you'll know <span class="hint">What you'll watch</span><input name="measure" maxlength="300" placeholder="e.g. orders, replies, signups"></label>
+        <label>Notes <span class="hint">Optional</span><textarea name="keep_same" rows="2" maxlength="500"></textarea></label>
         <div class="form-grid">
-          <label>Sample size<input name="sample_target" inputmode="numeric"></label>
+          <label>How many <span class="hint">Optional: people, orders or days</span><input name="sample_target" inputmode="numeric"></label>
           <label>Deadline<input type="date" name="deadline"></label>
         </div>
-        <label>What counts as a yes<input name="threshold" maxlength="300" placeholder="e.g. 3 orders or more"></label>
+        <label>Success looks like<input name="threshold" maxlength="300" placeholder="e.g. 3 orders or more"></label>
         <label class="check"><input type="checkbox" name="start" value="1" checked> Start it now</label>
         <button class="btn btn-primary btn-sm">Save test</button>
       </form>

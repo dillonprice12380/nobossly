@@ -59,10 +59,10 @@
     <section class="card" aria-labelledby="claims-h">
       <div class="row"><h2 id="claims-h" style="margin:0;font-size:1.15rem">What you are proving</h2><a class="small" href="/app/p/<%= project.id %>/tests">All claims</a></div>
       <% if (!claims.length) { %>
-        <div class="empty" style="margin-top:.8rem">No claims yet. Write down the things that must be true for this to work.<br><a class="btn btn-sm" href="/app/p/<%= project.id %>/tests#new-claim">Add a claim</a></div>
+        <div class="empty" style="margin-top:.8rem">No claims yet. Write down the things you want to be able to show.<br><a class="btn btn-sm" href="/app/p/<%= project.id %>/tests#new-claim">Add a claim</a></div>
       <% } else { %>
-        <p class="small muted" style="margin:.3rem 0 .4rem"><%= counts.supported %> supported, <%= counts.refuted %> refuted, <%= counts.testing %> being tested, <%= counts.untested %> untested.</p>
-        <ul class="list"><% claims.forEach(function (c) { %><li class="row"><span><%= c.statement %></span><span class="status status-<%= c.status %>"><%= { untested: 'Untested', testing: 'Testing', supported: 'Supported', refuted: 'Refuted', mixed: 'Mixed' }[c.status] %></span></li><% }) %></ul>
+        <p class="small muted" style="margin:.3rem 0 .4rem"><%= counts.supported %> held up, <%= counts.refuted %> didn't, <%= counts.testing %> being tested, <%= counts.untested %> not yet tested.</p>
+        <ul class="list"><% claims.forEach(function (c) { %><li class="row"><span><%= c.statement %></span><span class="status status-<%= c.status %>"><%= { untested: 'Untested', testing: 'Testing', supported: 'Held up', refuted: 'Didn\'t hold up', mixed: 'Mixed' }[c.status] %></span></li><% }) %></ul>
       <% } %>
     </section>
   </div>

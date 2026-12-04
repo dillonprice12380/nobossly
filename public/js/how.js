@@ -44,14 +44,14 @@
   if (claims) {
     var list = claims.querySelector('.claim-list');
     var items = function () { return [].slice.call(list.querySelectorAll('[data-claim]')); };
-    var STATUS = { supported: ['status-supported', 'Supported', 'Marked supported. Your proof page shows the test and the date it finished.'],
-      refuted: ['status-refuted', 'Refuted', "Marked refuted. That's useful too: you know before spending more on it."],
+    var STATUS = { supported: ['status-supported', 'Held up', 'Marked as held up. Your proof page shows the test and the date it finished.'],
+      refuted: ['status-refuted', 'Didn\'t hold up', "Marked as didn't hold up. That's useful too: you know before spending more on it."],
       mixed: ['status-mixed', 'Mixed', 'Marked mixed. Write down what you learned and run a sharper test.'] };
     items().forEach(function (li) {
       var box = li.querySelector('.claim-risk');
       for (var n = 1; n <= 5; n++) (function (n) {
         var b = document.createElement('button');
-        b.type = 'button'; b.setAttribute('aria-label', 'Risk ' + n + ' of 5');
+        b.type = 'button'; b.setAttribute('aria-label', 'Matters ' + n + ' of 5');
         b.addEventListener('click', function () { li.setAttribute('data-risk', n); paint(li); });
         box.appendChild(b);
       })(n);
@@ -135,7 +135,7 @@
         var w = x.per === null ? 0 : Math.max(4, x.per / max * 100);
         var win = best && x === best;
         return '<div class="ch-bar' + (win ? ' win' : '') + '"><span class="ch-name">' + x.name + '</span><span class="ch-track"><i style="width:' + (still ? w : 0) + '%" data-w="' + w + '"></i></span><span class="ch-val">' +
-          (x.per === null ? 'no customers yet' : money(x.per) + ' per customer') + (win ? ' <b>Lowest</b>' : '') + '</span></div>';
+          (x.per === null ? 'no customers yet' : money(x.per) + ' per customer') + (win ? ' <b>Best value</b>' : '') + '</span></div>';
       }).join('');
       if (!still) requestAnimationFrame(function () { [].slice.call(barsBox.querySelectorAll('i')).forEach(function (i) { i.style.width = i.getAttribute('data-w') + '%'; }); });
     }

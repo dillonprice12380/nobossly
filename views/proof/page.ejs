@@ -1,7 +1,7 @@
 <%- include('../partials/head') %>
 <% var fmtMonth = function (d) { return d ? new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : ''; };
    var fmtDay = function (d) { return d ? new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
-   var OUT = { supported: 'Supported', refuted: 'Refuted', mixed: 'Mixed' }; %>
+   var OUT = { supported: 'Held up', refuted: 'Didn\'t hold up', mixed: 'Mixed' }; %>
 <% if (typeof owner !== 'undefined' && owner) { %>
 <div class="owner-bar<%= owner.published ? '' : ' is-preview' %>" role="status">
   <div class="wrap owner-bar-in">
@@ -69,7 +69,7 @@
   <% if (m.tests && (m.tests.counts.total || m.tests.experiments)) { %>
     <section class="card" aria-labelledby="t-h" style="padding:1.6rem">
       <h2 id="t-h">What has been tested</h2>
-      <p class="muted"><%= m.tests.counts.total %> claim<%= m.tests.counts.total === 1 ? '' : 's' %> written down, <%= m.tests.experiments %> test<%= m.tests.experiments === 1 ? '' : 's' %> finished<% if (m.tests.running) { %>, <%= m.tests.running %> running<% } %>. <%= m.tests.counts.supported %> supported, <%= m.tests.counts.refuted %> refuted, <%= m.tests.counts.mixed %> mixed. <span class="pv pv-self">Self-reported</span></p>
+      <p class="muted"><%= m.tests.counts.total %> claim<%= m.tests.counts.total === 1 ? '' : 's' %> written down, <%= m.tests.experiments %> test<%= m.tests.experiments === 1 ? '' : 's' %> finished<% if (m.tests.running) { %>, <%= m.tests.running %> running<% } %>. <%= m.tests.counts.supported %> held up, <%= m.tests.counts.refuted %> didn't, <%= m.tests.counts.mixed %> mixed. <span class="pv pv-self">Self-reported</span></p>
       <% if (m.tests.learned.length) { %>
         <ul class="list" style="margin-top:.8rem">
           <% m.tests.learned.forEach(function (x) { %><li><div class="row"><strong><%= x.title %></strong><span class="status status-<%= x.outcome %>"><%= OUT[x.outcome] %></span></div><p class="small" style="margin-top:.2rem"><%= x.learned %></p></li><% }) %>

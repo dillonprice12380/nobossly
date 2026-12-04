@@ -208,7 +208,7 @@ function claimCounts(claims) {
   (claims || []).forEach(x => { c.total++; if (c[x.status] != null) c[x.status]++; });
   return c;
 }
-// The riskiest untested claims first.
+// The claims that matter most, untested ones first.
 const byRisk = claims => (claims || []).slice().sort((a, b) =>
   (a.status === 'untested' ? 0 : a.status === 'testing' ? 1 : 2) - (b.status === 'untested' ? 0 : b.status === 'testing' ? 1 : 2)
   || (b.risk || 0) - (a.risk || 0) || String(a.created_at).localeCompare(String(b.created_at)));

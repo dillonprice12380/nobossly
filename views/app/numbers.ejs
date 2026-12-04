@@ -49,7 +49,7 @@
                 <p style="margin-top:.3rem"><span class="display" style="font-size:1.5rem"><%= P.fmtUnit(s.latest, m.unit) %></span>
                   <% if (s.latestDay) { %><span class="small muted">on <%= fmtDate(s.latestDay) %></span><% } %>
                   <% if (s.change != null && s.count > 1) { %><span class="small" style="color:<%= s.improving ? 'var(--green)' : 'var(--danger)' %>"><%= s.change > 0 ? '+' : '' %><%= P.fmtUnit(s.change, m.unit) %> from baseline</span><% } %></p>
-                <% if (s.target != null) { %><div class="progress" style="max-width:22rem"><span style="width:<%= s.progress || 0 %>%"></span></div><p class="tiny muted">Baseline <%= P.fmtUnit(s.baseline, m.unit) %>, target <%= P.fmtUnit(s.target, m.unit) %></p><% } %>
+                <% if (s.target != null) { %><div class="progress" style="max-width:22rem"><span style="width:<%= s.progress || 0 %>%"></span></div><p class="tiny muted">Started at <%= P.fmtUnit(s.baseline, m.unit) %>, target <%= P.fmtUnit(s.target, m.unit) %></p><% } %>
               </div>
               <% if (s.spark.length > 1) { %><div class="spark" style="width:120px" aria-hidden="true"><% s.spark.forEach(function (h) { %><span style="height:<%= h %>%"></span><% }) %></div><% } %>
             </div>
@@ -61,7 +61,7 @@
                 <div class="menu-panel" style="min-width:280px;padding:.8rem">
                   <form method="post" action="/app/p/<%= project.id %>/metrics/<%= m.id %>">
                     <label style="margin-top:0">Name<input name="label" value="<%= m.label %>" maxlength="60"></label>
-                    <div class="form-grid"><label>Baseline<input name="baseline" inputmode="decimal" value="<%= m.baseline == null ? '' : m.baseline %>"></label><label>Target<input name="target" inputmode="decimal" value="<%= m.target == null ? '' : m.target %>"></label></div>
+                    <div class="form-grid"><label>Starting point<input name="baseline" inputmode="decimal" value="<%= m.baseline == null ? '' : m.baseline %>"></label><label>Target<input name="target" inputmode="decimal" value="<%= m.target == null ? '' : m.target %>"></label></div>
                     <label>Better is<select name="direction"><option value="up" <%= m.direction !== 'down' ? 'selected' : '' %>>Higher</option><option value="down" <%= m.direction === 'down' ? 'selected' : '' %>>Lower</option></select></label>
                     <label class="check"><input type="checkbox" name="public" value="1" <%= m.public ? 'checked' : '' %>> Can be shown on the proof page</label>
                     <button class="btn btn-sm btn-primary">Save</button>
@@ -99,7 +99,7 @@
         <% if (trackers.length) { %>
           <label>Where it comes from<select name="source_ref"><option value="">I'll enter it myself</option><% trackers.forEach(function (t) { %><option value="<%= t.ref %>"><%= t.label %> (counted automatically)</option><% }) %></select></label>
         <% } %>
-        <div class="form-grid"><label>Baseline<input name="baseline" inputmode="decimal"></label><label>Target<input name="target" inputmode="decimal"></label></div>
+        <div class="form-grid"><label>Starting point<input name="baseline" inputmode="decimal"></label><label>Target<input name="target" inputmode="decimal"></label></div>
         <label>Better is<select name="direction"><option value="up">Higher</option><option value="down">Lower</option></select></label>
         <button class="btn btn-sm btn-primary">Add number</button>
       </form>
