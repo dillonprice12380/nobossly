@@ -52,6 +52,19 @@
       video.addEventListener('volumechange', label);
     }
   }
+  // Background loops: decorative and silent. They stay still for visitors
+  // who prefer less motion, and anyone can pause them.
+  document.querySelectorAll('[data-bg-video]').forEach(function (bg) {
+    var btn = bg.parentNode.querySelector('[data-bg-pause]');
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) { bg.removeAttribute('autoplay'); bg.pause(); }
+    if (btn) {
+      btn.hidden = false;
+      var label = function () { btn.textContent = bg.paused ? 'Play background' : 'Pause background'; };
+      btn.addEventListener('click', function () { if (bg.paused) { var p = bg.play(); if (p && p.catch) p.catch(function () {}); } else bg.pause(); label(); });
+      bg.addEventListener('play', label); bg.addEventListener('pause', label); label();
+    }
+  });
   document.addEventListener('submit', function (e) {
     var msg = e.target.getAttribute && e.target.getAttribute('data-confirm');
     if (msg && !window.confirm(msg)) e.preventDefault();

@@ -27,10 +27,12 @@ router.get('/', (req, res) => {
 });
 router.get('/how-it-works', (req, res) => render(res, 'site/how', 'How it works', 'Projects, claims and tests, evidence and testimonials, connected numbers, channel tests, leads and a proof page where every number is labeled by where it came from.', { bare: true }));
 router.get('/for', (req, res) => render(res, 'site/for_index', 'Who it\'s for', 'NoBossly works for startups, content creators, freelancers, local businesses, online stores and publishers. Each starts with the numbers that matter for that kind of business.', { bare: true }));
+// Background loops for the top of a builder-type page (silent, decorative).
+const FOR_BG = { startup: '/video/for-startup' };
 router.get('/for/:kind', (req, res, next) => {
   if (!K.isKind(req.params.kind) || req.params.kind === 'other') return next();
   const k = K.get(req.params.kind);
-  render(res, 'site/for_kind', 'NoBossly for ' + k.label.toLowerCase() + 's', 'A free proof workspace for ' + k.label.toLowerCase() + 's: the numbers to track, the connections to use and a proof page for ' + k.proofFor + '.', { bare: true, k, copy: FOR[k.key] });
+  render(res, 'site/for_kind', 'NoBossly for ' + k.label.toLowerCase() + 's', 'A free proof workspace for ' + k.label.toLowerCase() + 's: the numbers to track, the connections to use and a proof page for ' + k.proofFor + '.', { bare: true, k, copy: FOR[k.key], bg: FOR_BG[k.key] || null });
 });
 router.get('/proof-labels', (req, res) => render(res, 'site/labels', 'Proof labels', 'Every number and quote on NoBossly is labeled verified, imported, attested or self-reported, so readers know what they are looking at.', { bare: true }));
 router.get('/pricing', (req, res) => render(res, 'site/pricing', 'Pricing', 'NoBossly is free. A paid plan for extras will come later, and anything free today stays free.', { bare: true }));
