@@ -28,7 +28,18 @@ router.get('/', (req, res) => {
 router.get('/how-it-works', (req, res) => render(res, 'site/how', 'How it works', 'Projects, claims and tests, evidence and testimonials, connected numbers, channel tests, leads and a proof page where every number is labeled by where it came from.', { bare: true }));
 router.get('/for', (req, res) => render(res, 'site/for_index', 'Who it\'s for', 'NoBossly works for startups, content creators, freelancers, local businesses, online stores and publishers. Each starts with the numbers that matter for that kind of business.', { bare: true }));
 // Background loops for the top of a builder-type page (silent, decorative).
-const FOR_BG = { startup: '/video/for-startup' };
+// Big screens get the full-quality file; phones, tablets and data-saver
+// visitors get the light copy of the same loop. `beats` are the cut times and
+// `glints` the light sweeps in the loop (seconds), which the hero text follows.
+const FOR_BG = {
+  startup: {
+    large: 'https://pub-95ede4ca0cce4b26aa322170b1a5b9f1.r2.dev/Video%20Clips/NoBossly%20startup%20background%20loop.mp4',
+    small: '/video/for-startup.mp4?v=1',
+    poster: '/video/for-startup.jpg?v=1',
+    beats: [4, 8.5, 11, 14, 18, 21],
+    glints: [1.2, 9.1, 19.2]
+  }
+};
 router.get('/for/:kind', (req, res, next) => {
   if (!K.isKind(req.params.kind) || req.params.kind === 'other') return next();
   const k = K.get(req.params.kind);

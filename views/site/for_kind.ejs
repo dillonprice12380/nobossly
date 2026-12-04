@@ -1,13 +1,14 @@
 <%- include('../partials/head') %>
-<section class="hero<%= bg ? ' hero-video' : '' %>"<% if (!bg) { %> style="padding-bottom:2.4rem"<% } %>>
+<section class="hero<%= bg ? ' hero-video' : '' %>"<% if (!bg) { %> style="padding-bottom:2.4rem"<% } else { %> data-hero-sync data-beats="<%= bg.beats.join(',') %>" data-glints="<%= bg.glints.join(',') %>"<% } %>>
   <% if (bg) { %>
-  <video class="hero-bg" data-bg-video src="<%= bg %>.mp4?v=1" poster="<%= bg %>.jpg?v=1" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
+  <video class="hero-bg" data-bg-video data-src-large="<%= bg.large %>" data-src-small="<%= bg.small %>" poster="<%= bg.poster %>" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
   <div class="hero-scrim" aria-hidden="true"></div>
   <button type="button" class="hero-pause" data-bg-pause hidden>Pause background</button>
   <% } %>
-  <div class="wrap">
-    <p class="muted"><a href="/for">Who it's for</a> / <%= k.label %></p>
-    <h1 style="max-width:22ch;margin-top:.6rem"><%= copy.h1 %></h1>
+  <div class="wrap hero-copy">
+    <p class="muted hero-crumb"><a href="/for">Who it's for</a> / <%= k.label %></p>
+    <h1 class="hero-title"<% if (bg) { %> data-hero-words<% } %>><%= copy.h1 %></h1>
+    <% if (bg) { %><span class="hero-beat" aria-hidden="true"><i></i></span><% } %>
     <p class="lead"><%= copy.lead %></p>
     <div class="cta-row"><a class="btn btn-primary btn-lg" href="/signup?kind=<%= k.key %>">Start a <%= k.short.toLowerCase() %> project</a><a class="btn btn-lg" href="/proof-example">See an example page</a></div>
   </div>
