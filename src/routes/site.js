@@ -47,7 +47,7 @@ const FOR_BG = {
     glints: [1.4, 10, 17]
   },
   freelance: {
-    large: '/video/for-freelance-1080.mp4?v=1',
+    large: 'https://pub-95ede4ca0cce4b26aa322170b1a5b9f1.r2.dev/Video%20Clips/NoBossly%20freelance%20background%20loop.mp4',
     small: '/video/for-freelance.mp4?v=1',
     poster: '/video/for-freelance.jpg?v=1',
     beats: [4.5, 9, 12.5, 15.5, 19],
