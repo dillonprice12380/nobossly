@@ -24,7 +24,8 @@
         "archived_at",
         "opened_at",
         "created_at",
-        "updated_at"
+        "updated_at",
+        "hour_value"
       ],
       "claims": [
         "id",

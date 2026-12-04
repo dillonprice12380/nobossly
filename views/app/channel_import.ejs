@@ -1,0 +1,43 @@
+<%- include('../partials/head') %>
+<% var LBL = { date: 'Date', spend: 'Spent ($)', reach: 'Reach (views, impressions, opens)', clicks: 'Clicks or visits', followers: 'New followers', leads: 'Leads or sign-ups', customers: 'Customers, orders or purchases', revenue: 'Revenue ($)' };
+   var num = function (n) { return n == null ? '-' : Number(n).toLocaleString('en-US'); };
+   var fmtMonth = function (d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); }; %>
+<p class="small muted"><a href="/app/p/<%= project.id %>/channels?c=<%= channel.id %>#ch-<%= channel.id %>">Channels &amp; leads</a> / <%= channel.name %></p>
+<div class="page-head"><div><h1>Import numbers into <%= channel.name %></h1><p class="muted">Check which column is which, look at the months below, then save. Nothing is saved until you do.</p></div></div>
+<div class="app-grid">
+  <form method="post" action="/app/p/<%= project.id %>/channels/<%= channel.id %>/import" class="card" enctype="multipart/form-data">
+    <input type="hidden" name="csv" value="<%= csv %>">
+    <input type="hidden" name="filename" value="<%= filename %>">
+    <h2 style="font-size:1.05rem">Columns</h2>
+    <div class="form-grid">
+      <% Object.keys(LBL).forEach(function (f) { %>
+        <label><%= LBL[f] %><select name="map_<%= f %>"><option value="">Not in this file</option><% headers.forEach(function (h, i) { %><option value="<%= i %>" <%= String(map[f]) === String(i) ? 'selected' : '' %>><%= h || ('Column ' + (i + 1)) %></option><% }) %></select></label>
+      <% }) %>
+    </div>
+    <div class="row-start" style="margin-top:1rem">
+      <button class="btn btn-sm" name="confirm" value="0">Update the preview</button>
+      <button class="btn btn-primary btn-sm" name="confirm" value="1" <%= plan.months.length ? '' : 'disabled' %>>Save <%= plan.months.length %> month<%= plan.months.length === 1 ? '' : 's' %></button>
+    </div>
+    <p class="tiny muted" style="margin-top:.6rem">Importing the same months again replaces what an earlier import saved for them. Numbers you typed in stay.</p>
+
+    <h2 style="font-size:1.05rem;margin-top:1.4rem">What will be saved</h2>
+    <% if (!plan.months.length) { %><div class="empty">No rows have a date yet. Pick the date column above.</div><% } else { %>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Month</th><th>Rows</th><th>Spent</th><th>Reach</th><th>Clicks</th><th>Followers</th><th>Leads</th><th>Customers</th><th>Revenue</th></tr></thead>
+      <tbody><% plan.months.forEach(function (m) { %><tr><td><%= fmtMonth(m.period_start) %></td><td><%= m.rows %></td><td><%= m.spend == null ? '-' : P.money(m.spend) %></td><td><%= num(m.reach) %></td><td><%= num(m.clicks) %></td><td><%= num(m.followers) %></td><td><%= num(m.leads) %></td><td><%= num(m.customers) %></td><td><%= m.revenue == null ? '-' : P.money(m.revenue) %></td></tr><% }) %></tbody>
+    </table></div>
+    <p class="tiny muted"><%= plan.used %> row<%= plan.used === 1 ? '' : 's' %> used<%= plan.skipped ? ', ' + plan.skipped + ' skipped because they had no date (often a totals row)' : '' %>.</p>
+    <% } %>
+  </form>
+  <aside>
+    <section class="card">
+      <h2 style="font-size:1.05rem">The first rows of your file</h2>
+      <div class="table-wrap"><table class="tiny">
+        <thead><tr><% headers.slice(0, 6).forEach(function (h) { %><th><%= h %></th><% }) %></tr></thead>
+        <tbody><% sample.forEach(function (r) { %><tr><% r.slice(0, 6).forEach(function (x) { %><td><%= String(x || '').slice(0, 24) %></td><% }) %></tr><% }) %></tbody>
+      </table></div>
+      <p class="tiny muted" style="margin-top:.5rem">Imported numbers are labeled Imported on your proof page, so readers know they came from a file.</p>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/foot') %>

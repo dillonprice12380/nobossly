@@ -9,7 +9,8 @@
     "Regenerate after any migration that adds a column or changes a CHECK.",
     "Updated 2026-11-02 after applying income_log, personal_info_filter, phase1_public_side, workspace_foundations and lock_down_all_function_grants.",
     "Updated 2026-11-02 after applying private_cohorts.",
-    "Updated 2026-11-02 after applying group_checkins and dropping the AI-era tables."
+    "Updated 2026-11-02 after applying group_checkins and dropping the AI-era tables.",
+    "Updated 2026-12-04 after applying channels (channels, channel_entries, channel_links, channel_link_days, projects.hour_value)."
   ],
   "columns": {
     "accountability_pairs": [
@@ -180,6 +181,56 @@
       "starts_at",
       "title",
       "xp_reward"
+    ],
+    "channel_entries": [
+      "channel_id",
+      "clicks",
+      "created_at",
+      "customers",
+      "followers",
+      "hours",
+      "id",
+      "leads",
+      "note",
+      "period_end",
+      "period_start",
+      "project_id",
+      "reach",
+      "revenue",
+      "source",
+      "spend",
+      "updated_at",
+      "user_id"
+    ],
+    "channel_link_days": [
+      "clicks",
+      "day",
+      "link_id"
+    ],
+    "channel_links": [
+      "channel_id",
+      "clicks",
+      "code",
+      "created_at",
+      "id",
+      "label",
+      "project_id",
+      "target_url",
+      "updated_at",
+      "user_id"
+    ],
+    "channels": [
+      "archived_at",
+      "created_at",
+      "id",
+      "kind",
+      "name",
+      "project_id",
+      "tracker_as",
+      "tracker_ref",
+      "updated_at",
+      "url",
+      "user_id"
     ],
     "checklist_progress": [
       "checklist",
@@ -1393,6 +1444,33 @@
         "sprint"
       ]
     },
+    "channel_entries": {
+      "source": [
+        "manual",
+        "csv",
+        "connector"
+      ]
+    },
+    "channels": {
+      "kind": [
+        "social",
+        "video",
+        "search",
+        "ads",
+        "email",
+        "content",
+        "referral",
+        "events",
+        "partners",
+        "marketplace",
+        "outreach",
+        "other"
+      ],
+      "tracker_as": [
+        "leads",
+        "customers"
+      ]
+    },
     "cms_contents": {
       "status": [
         "draft",
@@ -1408,6 +1486,21 @@
       "status": [
         "draft",
         "published"
+      ]
+    },
+    "cohort_assignments": {
+      "kind": [
+        "worksheet",
+        "board",
+        "text",
+        "link"
+      ]
+    },
+    "cohort_submissions": {
+      "status": [
+        "submitted",
+        "returned",
+        "approved"
       ]
     },
     "collab_members": {
@@ -1454,6 +1547,13 @@
         "unsubscribed"
       ]
     },
+    "filter_hits": {
+      "kind": [
+        "email",
+        "phone",
+        "address"
+      ]
+    },
     "forum_reactions": {
       "entity_type": [
         "thread",
@@ -1490,6 +1590,24 @@
         "left"
       ]
     },
+    "group_posts": {
+      "kind": [
+        "post",
+        "checkin"
+      ]
+    },
+    "groups": {
+      "visibility": [
+        "public",
+        "private",
+        "hidden"
+      ],
+      "join_policy": [
+        "open",
+        "request",
+        "invite"
+      ]
+    },
     "guide_locations": {
       "kind": [
         "global",
@@ -1497,6 +1615,40 @@
         "country",
         "region",
         "state"
+      ]
+    },
+    "help_posts": {
+      "kind": [
+        "ask",
+        "offer"
+      ],
+      "category": [
+        "website",
+        "marketing_seo",
+        "design",
+        "legal_finance",
+        "sales",
+        "product",
+        "accountability",
+        "other"
+      ],
+      "exchange": [
+        "free",
+        "swap"
+      ],
+      "status": [
+        "open",
+        "in_progress",
+        "closed",
+        "removed"
+      ]
+    },
+    "help_responses": {
+      "status": [
+        "pending",
+        "accepted",
+        "declined",
+        "withdrawn"
       ]
     },
     "notifications": {
@@ -1523,6 +1675,23 @@
         "cohort",
         "group",
         "news"
+      ]
+    },
+    "org_admins": {
+      "role": [
+        "owner",
+        "admin",
+        "staff"
+      ]
+    },
+    "organizations": {
+      "kind": [
+        "accelerator",
+        "incubator",
+        "nonprofit",
+        "university",
+        "other",
+        "educator"
       ]
     },
     "peer_reviews": {
@@ -1707,97 +1876,6 @@
         "template",
         "tool_rec",
         "case_study"
-      ]
-    },
-    "filter_hits": {
-      "kind": [
-        "email",
-        "phone",
-        "address"
-      ]
-    },
-    "help_posts": {
-      "kind": [
-        "ask",
-        "offer"
-      ],
-      "category": [
-        "website",
-        "marketing_seo",
-        "design",
-        "legal_finance",
-        "sales",
-        "product",
-        "accountability",
-        "other"
-      ],
-      "exchange": [
-        "free",
-        "swap"
-      ],
-      "status": [
-        "open",
-        "in_progress",
-        "closed",
-        "removed"
-      ]
-    },
-    "help_responses": {
-      "status": [
-        "pending",
-        "accepted",
-        "declined",
-        "withdrawn"
-      ]
-    },
-    "groups": {
-      "visibility": [
-        "public",
-        "private",
-        "hidden"
-      ],
-      "join_policy": [
-        "open",
-        "request",
-        "invite"
-      ]
-    },
-    "organizations": {
-      "kind": [
-        "accelerator",
-        "incubator",
-        "nonprofit",
-        "university",
-        "other",
-        "educator"
-      ]
-    },
-    "org_admins": {
-      "role": [
-        "owner",
-        "admin",
-        "staff"
-      ]
-    },
-    "cohort_assignments": {
-      "kind": [
-        "worksheet",
-        "board",
-        "text",
-        "link"
-      ]
-    },
-    "cohort_submissions": {
-      "status": [
-        "submitted",
-        "returned",
-        "approved"
-      ]
-    },
-    "group_posts": {
-      "kind": [
-        "post",
-        "checkin"
       ]
     }
   }
