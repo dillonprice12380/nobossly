@@ -68,7 +68,7 @@ const FOR_BG = {
     glints: [1.4, 9.6, 19.6]
   },
   publisher: {
-    large: '/video/for-publisher-1080.mp4?v=1',
+    large: 'https://pub-95ede4ca0cce4b26aa322170b1a5b9f1.r2.dev/Video%20Clips/NoBossly%20publisher%20background%20loop.mp4',
     small: '/video/for-publisher.mp4?v=1',
     poster: '/video/for-publisher.jpg?v=1',
     beats: [4.5, 9, 12.5, 15.5, 19],
