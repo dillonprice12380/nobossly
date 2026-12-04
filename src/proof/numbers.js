@@ -170,6 +170,112 @@ function channelResults(test) {
   return { rows, best: best ? best.name : null, basis, totalCost, rate };
 }
 
+// ------------------------------------------------------------- channels
+// Every place a project finds customers, with the numbers that show which
+// ones matter. Numbers come from four places, kept apart so nothing is
+// counted twice and each can be labeled:
+//   entries   typed in or imported from a CSV export (per period)
+//   links     clicks on the channel's tracked links, counted by NoBossly
+//   leads     the project's lead list (leads by channel, won ones as customers)
+//   tracker   an app-data counter filtered to this channel (sign-ups per day)
+const CHANNEL_KINDS = {
+  social: 'Social media', video: 'Video', search: 'Search', ads: 'Paid ads', email: 'Email', content: 'Content and blog',
+  referral: 'Referrals and word of mouth', events: 'Events', partners: 'Partners and affiliates', marketplace: 'Marketplace',
+  outreach: 'Direct outreach', other: 'Other'
+};
+const RANK_BY = {
+  customers: 'Customers', revenue: 'Revenue', leads: 'Leads', clicks: 'Clicks', reach: 'Reach', return: 'Revenue for each $1 spent', perCustomer: 'Lowest cost per customer'
+};
+const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+function channelImpact(channels, { entries = [], linkDays = [], links = [], leads = [], trackerDays = [], since = null, hourValue = 0, rankBy = 'customers' } = {}) {
+  const inWindow = d => !since || String(d || '').slice(0, 10) >= since;
+  const rate = Math.max(0, Number(hourValue) || 0);
+  const rows = (channels || []).filter(c => !c.archived_at).map(c => {
+    const es = entries.filter(e => e.channel_id === c.id && inWindow(e.period_start));
+    const sum = k => es.reduce((s, e) => s + (Number(e[k]) || 0), 0);
+    const has = k => es.some(e => e[k] != null);
+    const myLinks = links.filter(l => l.channel_id === c.id).map(l => l.id);
+    const linkClicks = linkDays.filter(d => myLinks.includes(d.link_id) && inWindow(d.day)).reduce((s, d) => s + (Number(d.clicks) || 0), 0);
+    const ls = leads.filter(l => same(l.channel, c.name) && inWindow(l.came_in_at));
+    const won = ls.filter(l => l.stage === 'won');
+    const tr = c.tracker_ref ? trackerDays.filter(d => d.connection_id + ':' + d.tracker === c.tracker_ref && inWindow(d.day)).reduce((s, d) => s + (Number(d.new_items) || 0), 0) : 0;
+    const spend = round2(sum('spend')), hours = round2(sum('hours'));
+    const leadsN = sum('leads') + ls.length + (c.tracker_as === 'leads' ? tr : 0);
+    const customers = sum('customers') + won.length + (c.tracker_as === 'customers' ? tr : 0);
+    const revenue = round2(sum('revenue') + won.reduce((s, l) => s + (Number(l.value) || 0), 0));
+    const cost = round2(spend + hours * rate);
+    const sources = [];
+    if (es.some(e => e.source === 'manual')) sources.push('entered');
+    if (es.some(e => e.source === 'csv')) sources.push('imported');
+    if (es.some(e => e.source === 'connector')) sources.push('connector');
+    if (myLinks.length) sources.push('links');
+    if (ls.length) sources.push('leads');
+    if (c.tracker_ref) sources.push('tracker');
+    return {
+      id: c.id, name: c.name, kind: c.kind || 'other', url: c.url || null,
+      spend, hours, cost, reach: has('reach') ? sum('reach') : null, clicks: sum('clicks') + linkClicks, linkClicks,
+      followers: has('followers') ? sum('followers') : null, leads: leadsN, customers, revenue,
+      fromLeadList: { leads: ls.length, won: won.length }, fromTracker: c.tracker_ref ? tr : null,
+      perLead: leadsN && cost ? round2(cost / leadsN) : null,
+      perCustomer: customers && cost ? round2(cost / customers) : null,
+      return: cost && revenue ? round2(revenue / cost) : null,
+      entries: es.length, sources
+    };
+  });
+  const key = RANK_BY[rankBy] ? rankBy : 'customers';
+  const val = r => (key === 'perCustomer' ? (r.perCustomer == null ? Infinity : r.perCustomer) : (r[key] == null ? -1 : r[key]));
+  rows.sort((a, b) => (key === 'perCustomer' ? val(a) - val(b) : val(b) - val(a)) || b.customers - a.customers || b.revenue - a.revenue || a.name.localeCompare(b.name));
+  const totals = ['spend', 'hours', 'cost', 'clicks', 'leads', 'customers', 'revenue'].reduce((o, k) => { o[k] = round2(rows.reduce((s, r) => s + (Number(r[k]) || 0), 0)); return o; }, {});
+  rows.forEach(r => {
+    r.share = totals.customers ? Math.round(100 * r.customers / totals.customers) : null;
+    const v = val(r), top = rows.length ? val(rows[0]) : 0;
+    r.bar = key === 'perCustomer' ? (r.perCustomer == null ? 0 : Math.round(100 * top / r.perCustomer)) : (top > 0 && v > 0 ? Math.round(100 * v / top) : 0);
+  });
+  return { rows, totals, rankBy: key, rate, top: rows.length && val(rows[0]) > 0 && val(rows[0]) !== Infinity ? rows[0].name : null };
+}
+
+// A CSV export from an ad platform, social network or email tool, turned into
+// one row per month. `map` names the column for each field.
+const CHANNEL_FIELDS = ['spend', 'reach', 'clicks', 'followers', 'leads', 'customers', 'revenue'];
+function channelCsvGuess(headers) {
+  const h = headers.map(x => String(x || '').toLowerCase());
+  const find = (...res) => { const i = h.findIndex(x => res.some(r => r.test(x))); return i < 0 ? '' : String(i); };
+  return {
+    date: find(/^date$/, /^day$/, /reporting starts/, /^date\b/, /\bdate\b/, /^month$/, /^week/, /^time/),
+    spend: find(/amount spent/, /^cost\b/, /^spend/, /\bspend\b/, /^cost /, /budget spent/),
+    reach: find(/^impressions/, /^reach/, /^views/, /^video views/, /^plays/, /^opens/, /impressions/),
+    clicks: find(/link clicks/, /^clicks/, /\bclicks\b/, /^visits/, /^sessions/, /profile visits/, /website clicks/),
+    followers: find(/followers gained/, /new followers/, /subscribers gained/, /^subscribers/, /^follows/, /net followers/, /^followers/, /new subscribers/),
+    leads: find(/^leads/, /\bleads\b/, /^sign.?ups/, /^results$/, /^registrations/, /^contacts/),
+    customers: find(/^purchases/, /^conversions/, /^orders/, /^customers/, /^sales$/),
+    revenue: find(/purchase.*value/, /conversion value/, /^revenue/, /\brevenue\b/, /^estimated revenue/, /^sales amount/)
+  };
+}
+function channelCsvPlan(rows, map, { dateOf, amountOf, dmy = null } = {}) {
+  const months = {};
+  let used = 0, skipped = 0;
+  for (const r of rows) {
+    const rawD = map.date === '' || map.date == null ? '' : String(r[+map.date] == null ? '' : r[+map.date]).trim();
+    const d = !rawD ? null : (/^\d{4}-\d{2}$/.test(rawD) ? rawD + '-01' : dateOf(rawD, dmy));
+    if (!d) { skipped++; continue; }
+    const m = d.slice(0, 7) + '-01';
+    const o = months[m] = months[m] || { period_start: m, rows: 0 };
+    o.rows++; used++;
+    CHANNEL_FIELDS.forEach(f => {
+      if (map[f] === '' || map[f] == null) return;
+      const v = amountOf(r[+map[f]]);
+      if (v == null || !isFinite(v)) return;
+      o[f] = (o[f] || 0) + v;
+    });
+  }
+  const list = Object.values(months).sort((a, b) => a.period_start.localeCompare(b.period_start)).map(o => {
+    const out = { period_start: o.period_start, rows: o.rows };
+    CHANNEL_FIELDS.forEach(f => { if (o[f] != null) out[f] = f === 'spend' || f === 'revenue' ? round2(Math.max(0, o[f])) : Math.round(f === 'followers' ? o[f] : Math.max(0, o[f])); });
+    return out;
+  });
+  return { months: list, used, skipped };
+}
+
 // ------------------------------------------------------------------ leads
 function leadStats(leads) {
   const list = leads || [];
@@ -263,6 +369,6 @@ function firstSteps(p, { claims = 0, evidence = 0, connections = 0, incomeRows =
 
 module.exports = {
   LABELS, PROVIDERS, originOf, providerLabel, counts, monthsBack, income, band, money, num, fmtUnit,
-  metricSummary, channelResults, leadStats, hoursText, claimCounts, byRisk, testimonialLabel, testimonialCounts,
+  metricSummary, channelResults, channelImpact, channelCsvGuess, channelCsvPlan, CHANNEL_KINDS, CHANNEL_FIELDS, RANK_BY, leadStats, hoursText, claimCounts, byRisk, testimonialLabel, testimonialCounts,
   weekStart, slugify, newSlug, isSlug, firstSteps
 };

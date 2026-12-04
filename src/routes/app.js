@@ -6,7 +6,7 @@
 //   /app/p/:id/tests        claims and experiments
 //   /app/p/:id/evidence     interviews, notes, testimonials, surveys
 //   /app/p/:id/numbers      income goal, income by source, tracked numbers
-//   /app/p/:id/channels     channel tests and leads
+//   /app/p/:id/channels     channels (as many as you like) and leads
 //   /app/p/:id/proof        what the public proof page shows
 //   /app/p/:id/settings     name, type, link, archive, delete
 //
@@ -387,61 +387,196 @@ router.post('/p/:id/metrics/:mid', async (req, res) => {
 });
 
 // ------------------------------------------------------ channels and leads
+// As many channels as the member wants. Each one gathers numbers from entries
+// (typed or imported), tracked links, the lead list and an app-data counter.
+const multer = require('multer');
+const CSV = require('../csv_import');
+const csvUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, fieldSize: 3 * 1024 * 1024, files: 1, fields: 30 } });
+const WINDOWS = { 30: 'Last 30 days', 90: 'Last 90 days', 365: 'Last 12 months', all: 'All time' };
+const sinceFor = w => (w === 'all' ? null : new Date(Date.now() - Number(w) * 86400000).toISOString().slice(0, 10));
+const urlOrNull = v => { const u = str(v, 500); return /^https?:\/\/[^\s]+\.[^\s]+$/i.test(u) ? u : null; };
+const intOrNull = v => { const n = numOrNull(v); return n == null ? null : Math.round(n); };
+
+async function channelData(req, p) {
+  const [channels, entries, links, leads, conns] = await Promise.all([
+    S.rows(req.sb.from('channels').select('*').eq('project_id', p.id).order('created_at')),
+    S.rows(req.sb.from('channel_entries').select('*').eq('project_id', p.id).order('period_start', { ascending: false }).limit(5000)),
+    S.rows(req.sb.from('channel_links').select('*').eq('project_id', p.id).order('created_at')),
+    S.rows(req.sb.from('leads').select('*').eq('project_id', p.id).order('came_in_at', { ascending: false }).limit(1000)),
+    S.connections(req.sb, req.user.id)
+  ]);
+  const linkDays = links.length ? await S.rows(req.sb.from('channel_link_days').select('link_id, day, clicks').in('link_id', links.map(l => l.id)).limit(10000)) : [];
+  const refs = [...new Set(channels.map(c => c.tracker_ref).filter(Boolean))];
+  const ids = [...new Set(refs.map(r => r.split(':')[0]).filter(S.isId))];
+  const trackerDays = ids.length ? await S.rows(req.sb.from('app_tracker_days').select('connection_id, tracker, day, new_items').in('connection_id', ids).not('new_items', 'is', null).limit(10000)) : [];
+  const trackers = [];
+  conns.data.forEach(c => ((c.config && c.config.trackers) || []).forEach(t => trackers.push({ ref: c.id + ':' + t.key, label: (c.label || 'App') + ': ' + t.label })));
+  return { channels, entries, links, leads, linkDays, trackerDays, trackers };
+}
+
 router.get('/p/:id/channels', async (req, res, next) => {
   try {
     const p = req.project;
-    const [tests, leads] = await Promise.all([
-      S.rows(req.sb.from('channel_tests').select('*').eq('project_id', p.id).order('created_at', { ascending: false })),
-      S.rows(req.sb.from('leads').select('*').eq('project_id', p.id).order('came_in_at', { ascending: false }).limit(500))
-    ]);
+    const d = await channelData(req, p);
+    const win = pick(req.query.w, WINDOWS, '90');
+    const rankBy = pick(req.query.rank, P.RANK_BY, 'customers');
+    const impact = P.channelImpact(d.channels, Object.assign({}, d, { since: sinceFor(win), hourValue: p.hour_value, rankBy }));
+    const site = (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, '');
     res.render('app/channels', {
-      title: 'Channels & leads', tab: 'channels', tests: tests.map(t => Object.assign({}, t, { r: P.channelResults(t) })),
-      leads, stats: P.leadStats(leads), stage: ['new', 'contacted', 'meeting', 'proposal', 'won', 'lost'].includes(req.query.stage) ? req.query.stage : ''
+      title: 'Channels & leads', tab: 'channels', impact, win, WINDOWS, rankBy, d, site,
+      archived: d.channels.filter(c => c.archived_at),
+      leads: d.leads, stats: P.leadStats(d.leads), stage: ['new', 'contacted', 'meeting', 'proposal', 'won', 'lost'].includes(req.query.stage) ? req.query.stage : '',
+      open: S.isId(req.query.c) ? req.query.c : null
     });
   } catch (e) { next(e); }
 });
 
-function channelsFrom(body) {
-  const arr = k => [].concat(body[k] == null ? [] : body[k]);
-  const names = arr('c_name');
-  const out = [];
-  for (let i = 0; i < Math.min(3, names.length); i++) {
-    const name = str(names[i], 60);
-    if (!name) continue;
-    const n = k => Math.max(0, numOrNull(arr(k)[i]) || 0);
-    out.push({ name, cash: n('c_cash'), hours: n('c_hours'), leads: Math.floor(n('c_leads')), customers: Math.floor(n('c_customers')) });
-  }
-  return out;
-}
-
-router.post('/p/:id/channel-tests', async (req, res) => {
+router.post('/p/:id/channels', async (req, res) => {
   const p = req.project, url = base(p) + '/channels';
-  const name = str(req.body.name, 100);
-  const channels = channelsFrom(req.body);
-  if (!name || channels.length < 2) return back(res, url, 'Add a name and at least two channels to compare.');
-  const { error } = await req.sb.from('channel_tests').insert({
-    project_id: p.id, user_id: req.user.id, name, channels, hourly_rate: Math.max(0, numOrNull(req.body.hourly_rate) || 0),
-    started_on: dateOrNull(req.body.started_on) || new Date().toISOString().slice(0, 10), ends_on: dateOrNull(req.body.ends_on),
-    note: text(req.body.note, 1000) || null
-  });
-  if (error) return fail(res, url, error);
-  back(res, url, 'Comparison started.');
+  const name = str(req.body.name, 60);
+  if (!name) return back(res, url, 'Give the channel a name.');
+  const { data, error } = await req.sb.from('channels').insert({
+    project_id: p.id, user_id: req.user.id, name, kind: pick(req.body.kind, P.CHANNEL_KINDS, 'other'), url: urlOrNull(req.body.url)
+  }).select('id').single();
+  if (error) return fail(res, url, error, /unique|duplicate/i.test(error.message || '') ? 'You already have a channel with that name.' : null);
+  back(res, url + '?c=' + data.id + '#ch-' + data.id, 'Channel added. Log its numbers whenever you like.');
 });
 
-router.post('/p/:id/channel-tests/:tid', async (req, res) => {
+router.post('/p/:id/hour-value', async (req, res) => {
   const p = req.project, url = base(p) + '/channels';
-  if (!S.isId(req.params.tid)) return back(res, url);
-  const q = () => req.sb.from('channel_tests');
+  const v = Math.min(10000, Math.max(0, numOrNull(req.body.hour_value) || 0));
+  const { error } = await req.sb.from('projects').update({ hour_value: v }).eq('id', p.id);
+  if (error) return fail(res, url, error);
+  back(res, url, v ? 'Your time now counts at ' + P.money(v) + ' an hour.' : 'Your time no longer counts as a cost.');
+});
+
+async function ownChannel(req, p) {
+  if (!S.isId(req.params.cid)) return null;
+  const { data } = await req.sb.from('channels').select('*').eq('id', req.params.cid).eq('project_id', p.id).maybeSingle();
+  return data || null;
+}
+
+router.post('/p/:id/channels/:cid', async (req, res) => {
+  const p = req.project, url = base(p) + '/channels';
+  const c = await ownChannel(req, p);
+  if (!c) return back(res, url, 'That channel was not found.');
+  const q = () => req.sb.from('channels');
+  let error, msg = 'Saved.';
+  switch (req.body.action) {
+    case 'delete': ({ error } = await q().delete().eq('id', c.id)); msg = 'Channel deleted, with its numbers and links.'; break;
+    case 'archive': ({ error } = await q().update({ archived_at: new Date().toISOString() }).eq('id', c.id)); msg = 'Channel archived.'; break;
+    case 'restore': ({ error } = await q().update({ archived_at: null }).eq('id', c.id)); msg = 'Channel restored.'; break;
+    case 'tracker': {
+      const ref = str(req.body.tracker_ref, 120);
+      ({ error } = await q().update({ tracker_ref: ref || null, tracker_as: ref ? pick(req.body.tracker_as, { leads: 1, customers: 1 }, 'leads') : null }).eq('id', c.id));
+      msg = ref ? 'App data connected. New sign-ups count toward this channel.' : 'App data disconnected from this channel.'; break;
+    }
+    default: {
+      const name = str(req.body.name, 60) || c.name;
+      ({ error } = await q().update({ name, kind: pick(req.body.kind, P.CHANNEL_KINDS, c.kind), url: urlOrNull(req.body.url) }).eq('id', c.id));
+    }
+  }
+  if (error) return fail(res, url, error, /unique|duplicate/i.test(error.message || '') ? 'You already have a channel with that name.' : null);
+  back(res, url + (req.body.action === 'delete' ? '' : '?c=' + c.id + '#ch-' + c.id), msg);
+});
+
+router.post('/p/:id/channels/:cid/entries', async (req, res) => {
+  const p = req.project, url = base(p) + '/channels';
+  const c = await ownChannel(req, p);
+  if (!c) return back(res, url, 'That channel was not found.');
+  let start = dateOrNull(req.body.period_start), end = dateOrNull(req.body.period_end);
+  if (/^\d{4}-\d{2}$/.test(String(req.body.month || ''))) {
+    start = req.body.month + '-01';
+    const d = new Date(start + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(0);
+    end = d.toISOString().slice(0, 10);
+  }
+  if (!start) return back(res, url + '?c=' + c.id + '#ch-' + c.id, 'Pick the month or dates these numbers cover.');
+  if (end && end < start) [start, end] = [end, start];
+  const row = {
+    project_id: p.id, user_id: req.user.id, channel_id: c.id, period_start: start, period_end: end, source: 'manual',
+    spend: Math.max(0, numOrNull(req.body.spend) || 0), hours: Math.min(10000, Math.max(0, numOrNull(req.body.hours) || 0)),
+    reach: intOrNull(req.body.reach), clicks: intOrNull(req.body.clicks), followers: intOrNull(req.body.followers),
+    leads: intOrNull(req.body.leads), customers: intOrNull(req.body.customers), revenue: numOrNull(req.body.revenue), note: text(req.body.note, 500) || null
+  };
+  ['reach', 'clicks', 'leads', 'customers', 'revenue'].forEach(k => { if (row[k] != null) row[k] = Math.max(0, row[k]); });
+  const empty = !row.spend && !row.hours && ['reach', 'clicks', 'followers', 'leads', 'customers', 'revenue'].every(k => row[k] == null);
+  if (empty) return back(res, url + '?c=' + c.id + '#ch-' + c.id, 'Enter at least one number.');
+  const { error } = await req.sb.from('channel_entries').insert(row);
+  if (error) return fail(res, url, error);
+  back(res, url + '?c=' + c.id + '#ch-' + c.id, 'Numbers saved for ' + c.name + '.');
+});
+
+router.post('/p/:id/channel-entries/:eid', async (req, res) => {
+  const p = req.project, url = base(p) + '/channels';
+  if (!S.isId(req.params.eid)) return back(res, url);
+  const { data: e } = await req.sb.from('channel_entries').select('id, channel_id').eq('id', req.params.eid).eq('project_id', p.id).maybeSingle();
+  if (!e) return back(res, url, 'Those numbers were not found.');
+  const { error } = await req.sb.from('channel_entries').delete().eq('id', e.id);
+  if (error) return fail(res, url, error);
+  back(res, url + '?c=' + e.channel_id + '#ch-' + e.channel_id, 'Deleted.');
+});
+
+router.post('/p/:id/channels/:cid/links', async (req, res) => {
+  const p = req.project, url = base(p) + '/channels';
+  const c = await ownChannel(req, p);
+  if (!c) return back(res, url, 'That channel was not found.');
+  const back2 = m => back(res, url + '?c=' + c.id + '#ch-' + c.id, m);
+  if (req.body.action === 'delete') {
+    if (!S.isId(req.body.link_id)) return back2();
+    const { error } = await req.sb.from('channel_links').delete().eq('id', req.body.link_id).eq('channel_id', c.id);
+    return error ? fail(res, url, error) : back2('Link deleted.');
+  }
+  const target = urlOrNull(req.body.target_url);
+  if (!target) return back2('Paste the full address the link should open, starting with https://');
   let error;
-  if (req.body.action === 'delete') ({ error } = await q().delete().eq('id', req.params.tid).eq('project_id', p.id));
-  else {
-    const channels = channelsFrom(req.body);
-    const patch = { channels, hourly_rate: Math.max(0, numOrNull(req.body.hourly_rate) || 0), note: text(req.body.note, 1000) || null };
-    if (req.body.action === 'finish') { patch.status = 'done'; patch.winner = str(req.body.winner, 60) || P.channelResults(patch).best; }
-    ({ error } = await q().update(patch).eq('id', req.params.tid).eq('project_id', p.id));
+  for (let i = 0; i < 4; i++) {
+    const code = crypto.randomBytes(6).toString('base64').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 7).padEnd(7, 'x');
+    ({ error } = await req.sb.from('channel_links').insert({ project_id: p.id, user_id: req.user.id, channel_id: c.id, code, target_url: target, label: str(req.body.label, 60) || null }));
+    if (!error || !/unique|duplicate/i.test(error.message || '')) break;
   }
   if (error) return fail(res, url, error);
-  back(res, url, req.body.action === 'finish' ? 'Marked finished.' : req.body.action === 'delete' ? 'Comparison deleted.' : 'Numbers saved.');
+  back2('Tracked link made. Use it wherever you post on ' + c.name + ', and every click is counted here.');
+});
+
+// Import a CSV export (ads, social or email tool) into one channel: upload,
+// check the columns, then save one row per month.
+router.post('/p/:id/channels/:cid/import', csvUpload.single('file'), async (req, res, next) => {
+  try {
+    const p = req.project, url = base(p) + '/channels';
+    const c = await ownChannel(req, p);
+    if (!c) return back(res, url, 'That channel was not found.');
+    const raw = req.file ? req.file.buffer.toString('utf8') : String(req.body.csv || '');
+    if (!raw.trim()) return back(res, url + '?c=' + c.id + '#ch-' + c.id, 'Choose a CSV file to import.');
+    const rows = CSV.parse(raw.replace(/^﻿/, ''));
+    const hi = CSV.headerRow(rows);
+    const headers = rows[hi] || [];
+    const body = rows.slice(hi + 1).filter(r => r.some(x => String(x || '').trim()));
+    const guess = P.channelCsvGuess(headers);
+    const map = {};
+    ['date'].concat(P.CHANNEL_FIELDS).forEach(f => { map[f] = req.body['map_' + f] != null ? String(req.body['map_' + f]) : guess[f]; });
+    const dmy = CSV.dayFirst(map.date === '' ? [] : body.map(r => r[+map.date]));
+    const plan = P.channelCsvPlan(body, map, { dateOf: CSV.dateOf, amountOf: v => CSV.amountOf(v), dmy });
+    if (req.body.confirm === '1') {
+      if (!plan.months.length) return back(res, url + '?c=' + c.id + '#ch-' + c.id, 'Nothing to import: no rows had a date.');
+      const first = plan.months[0].period_start, lastM = plan.months[plan.months.length - 1].period_start;
+      // Re-importing the same months replaces what an earlier import put there.
+      await req.sb.from('channel_entries').delete().eq('channel_id', c.id).eq('source', 'csv').gte('period_start', first).lte('period_start', lastM);
+      const ins = plan.months.map(m => {
+        const end = new Date(m.period_start + 'T12:00:00Z'); end.setUTCMonth(end.getUTCMonth() + 1); end.setUTCDate(0);
+        const r = { project_id: p.id, user_id: req.user.id, channel_id: c.id, period_start: m.period_start, period_end: end.toISOString().slice(0, 10), source: 'csv', note: 'Imported from ' + (str(req.body.filename, 80) || 'a CSV file') };
+        P.CHANNEL_FIELDS.forEach(f => { if (m[f] != null) r[f] = m[f]; });
+        if (r.spend == null) r.spend = 0;
+        return r;
+      });
+      const { error } = await req.sb.from('channel_entries').insert(ins);
+      if (error) return fail(res, url, error);
+      return back(res, url + '?c=' + c.id + '#ch-' + c.id, 'Imported ' + ins.length + ' month' + (ins.length === 1 ? '' : 's') + ' into ' + c.name + '.');
+    }
+    res.render('app/channel_import', {
+      title: 'Import numbers', tab: 'channels', channel: c, headers, sample: body.slice(0, 5), map, plan,
+      csv: raw.length > 1500000 ? raw.slice(0, 1500000) : raw, filename: req.file ? req.file.originalname : str(req.body.filename, 80)
+    });
+  } catch (e) { next(e); }
 });
 
 router.post('/p/:id/leads', async (req, res) => {
@@ -529,10 +664,11 @@ router.get('/p/:id/export.json', async (req, res, next) => {
     const t = name => S.rows(sb.from(name).select('*').eq('project_id', p.id));
     const [claims, experiments, evidence, testimonials, metrics, channel_tests, leads, checkins] = await Promise.all(
       ['claims', 'experiments', 'evidence', 'testimonials', 'metrics', 'channel_tests', 'leads', 'checkins'].map(t));
+    const [channels, channel_entries, channel_links] = await Promise.all(['channels', 'channel_entries', 'channel_links'].map(t));
     const metric_values = metrics.length ? await S.rows(sb.from('metric_values').select('*').in('metric_id', metrics.map(m => m.id))) : [];
     const project = Object.assign({}, p); delete project.collect_token;
     res.set('Content-Disposition', 'attachment; filename="' + p.slug + '.json"');
-    res.json({ exported_at: new Date().toISOString(), project, claims, experiments, evidence, testimonials, metrics, metric_values, channel_tests, leads, checkins });
+    res.json({ exported_at: new Date().toISOString(), project, claims, experiments, evidence, testimonials, metrics, metric_values, channel_tests, channels, channel_entries, channel_links, leads, checkins });
   } catch (e) { next(e); }
 });
 

@@ -1,77 +1,202 @@
 <%- include('../partials/head') %>
 <% var STAGES = { new: 'New', contacted: 'Contacted', meeting: 'Meeting', proposal: 'Proposal', won: 'Won', lost: 'Lost' };
    var fmtWhen = function (d) { return d ? new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; };
+   var fmtDay = function (d) { return d ? new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
+   var fmtMonth = function (d) { return new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); };
    var shownLeads = stage ? leads.filter(function (l) { return l.stage === stage; }) : leads;
-   var running = tests.filter(function (t) { return t.status === 'running'; });
-   var finished = tests.filter(function (t) { return t.status === 'done'; }); %>
+   var num = function (n) { return n == null ? '-' : Number(n).toLocaleString('en-US'); };
+   var SRC = { entered: ['Entered', 'pv-self'], imported: ['Imported', 'pv-imported'], connector: ['Connected', 'pv-verified'], links: ['Link clicks', 'pv-verified'], leads: ['Lead list', 'pv-self'], tracker: ['App data', 'pv-verified'] };
+   var rankVal = function (r) {
+     if (rankBy === 'revenue') return P.money(r.revenue);
+     if (rankBy === 'leads') return num(r.leads) + ' lead' + (r.leads === 1 ? '' : 's');
+     if (rankBy === 'clicks') return num(r.clicks) + ' click' + (r.clicks === 1 ? '' : 's');
+     if (rankBy === 'reach') return r.reach == null ? 'No reach yet' : num(r.reach) + ' reached';
+     if (rankBy === 'return') return r.return == null ? 'No return yet' : P.money(r.return) + ' back per $1';
+     if (rankBy === 'perCustomer') return r.perCustomer == null ? 'No cost per customer yet' : P.money(r.perCustomer) + ' per customer';
+     return num(r.customers) + ' customer' + (r.customers === 1 ? '' : 's');
+   };
+   var thisMonth = new Date().toISOString().slice(0, 7); %>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 <div class="page-head">
-  <div><h1>Channels &amp; leads</h1><p class="muted">See what each place you find customers costs you, and keep a simple list of the people who might buy.</p></div>
+  <div><h1>Channels &amp; leads</h1><p class="muted">Every place you find customers, as many as you like. Log their numbers, connect what you can, and see which ones bring in the most.</p></div>
 </div>
 
-<% running.concat(finished).forEach(function (t) { var r = t.r; var done = t.status === 'done'; %>
-  <section class="card" aria-label="<%= t.name %>">
-    <div class="row">
-      <div><h2 style="margin:0;font-size:1.15rem"><%= t.name %></h2>
-        <p class="small muted">Started <%= new Date(t.started_on + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) %><%= t.ends_on ? ', ends ' + new Date(t.ends_on + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '' %>. Time counted at <%= P.money(r.rate) %> an hour. Total cost <%= P.money(r.totalCost) %>.</p></div>
-      <span class="status <%= done ? 'status-supported' : 'status-running' %>"><%= done ? 'Finished' : 'Running' %></span>
-    </div>
-    <form method="post" action="/app/p/<%= project.id %>/channel-tests/<%= t.id %>">
-      <div class="channels" style="margin-top:1rem">
-        <% r.rows.forEach(function (c) { var win = (done ? t.winner : r.best) === c.name; %>
-          <div class="channel-col <%= win ? 'is-winner' : '' %>">
-            <input name="c_name" value="<%= c.name %>" aria-label="Channel name" style="font-weight:700;margin:0 0 .4rem" <%= done ? 'readonly' : '' %>>
-            <div class="form-grid">
-              <label style="margin:.3rem 0">Cash spent<input name="c_cash" inputmode="decimal" value="<%= c.cash %>" <%= done ? 'readonly' : '' %>></label>
-              <label style="margin:.3rem 0">Hours<input name="c_hours" inputmode="decimal" value="<%= c.hours %>" <%= done ? 'readonly' : '' %>></label>
-              <label style="margin:.3rem 0">Leads<input name="c_leads" inputmode="numeric" value="<%= c.leads %>" <%= done ? 'readonly' : '' %>></label>
-              <label style="margin:.3rem 0">Customers<input name="c_customers" inputmode="numeric" value="<%= c.customers %>" <%= done ? 'readonly' : '' %>></label>
-            </div>
-            <dl class="kv small" style="margin-top:.5rem">
-              <dt>Total cost</dt><dd><%= P.money(c.cost) %></dd>
-              <dt>Cost per lead</dt><dd><%= c.perLead == null ? '-' : P.money(c.perLead) %></dd>
-              <dt>Cost per customer</dt><dd><strong><%= c.perCustomer == null ? '-' : P.money(c.perCustomer) %></strong></dd>
-              <dt>Leads that bought</dt><dd><%= c.leadToCustomer == null ? '-' : c.leadToCustomer + '%' %></dd>
-            </dl>
-            <% if (win) { %><p class="small" style="margin-top:.5rem;font-weight:700;color:var(--green)"><%= done ? 'Best value' : 'Best value per ' + r.basis + ' so far' %></p><% } %>
-          </div>
-        <% }) %>
-      </div>
-      <% if (!done) { %>
-        <div class="form-grid" style="max-width:520px">
-          <label>Value of an hour of your time <span class="hint">Optional. Leave at 0 to count cash only</span><input name="hourly_rate" inputmode="decimal" value="<%= t.hourly_rate %>"></label>
-        </div>
-        <label>Notes<textarea name="note" rows="2" maxlength="1000"><%= t.note || '' %></textarea></label>
-        <div class="cta-row">
-          <button class="btn btn-primary btn-sm" name="action" value="save">Save numbers</button>
-          <button class="btn btn-sm" name="action" value="finish">Mark finished</button>
-          <button class="btn btn-sm btn-ghost btn-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete this comparison?')">Delete</button>
-        </div>
-      <% } else if (t.note) { %><p class="small" style="margin-top:.6rem"><%= t.note %></p><% } %>
+<section class="card ch-board" aria-labelledby="board-h">
+  <div class="row" style="align-items:flex-end">
+    <div><h2 id="board-h" style="margin:0;font-size:1.15rem">Which channels matter most</h2>
+      <p class="small muted" style="margin-top:.2rem"><%= WINDOWS[win] %>, ranked by <%= P.RANK_BY[rankBy].toLowerCase() %>.</p></div>
+    <form method="get" class="row-start ch-controls">
+      <label class="small">Period<select name="w" onchange="this.form.submit()"><% Object.keys(WINDOWS).forEach(function (k) { %><option value="<%= k %>" <%= k === win ? 'selected' : '' %>><%= WINDOWS[k] %></option><% }) %></select></label>
+      <label class="small">Rank by<select name="rank" onchange="this.form.submit()"><% Object.keys(P.RANK_BY).forEach(function (k) { %><option value="<%= k %>" <%= k === rankBy ? 'selected' : '' %>><%= P.RANK_BY[k] %></option><% }) %></select></label>
+      <noscript><button class="btn btn-sm">Show</button></noscript>
     </form>
-  </section>
-<% }) %>
+  </div>
 
-<details class="card" <%= tests.length ? '' : 'open' %>>
-  <summary><strong>Compare channels</strong> <span class="small muted">The places you're finding customers, side by side.</span></summary>
-  <form method="post" action="/app/p/<%= project.id %>/channel-tests" style="margin-top:.8rem">
-    <div class="form-grid-3">
-      <label>Name<input name="name" maxlength="100" required placeholder="e.g. Spring 2027"></label>
-      <label>Value of an hour of your time <span class="hint">Optional. Counts your hours as a cost</span><input name="hourly_rate" inputmode="decimal" placeholder="Optional"></label>
-      <label>Ends<input type="date" name="ends_on"></label>
-    </div>
-    <div class="channels">
-      <% [1, 2, 3].forEach(function (i) { %>
-        <div class="channel-col">
-          <label style="margin-top:0">Channel <%= i %><% if (i === 3) { %> <span class="hint">Optional</span><% } %><input name="c_name" maxlength="60" <%= i < 3 ? 'required' : '' %> placeholder="<%= ['Word of mouth', 'Instagram', 'Local events'][i - 1] %>"></label>
-          <input type="hidden" name="c_cash" value="0"><input type="hidden" name="c_hours" value="0"><input type="hidden" name="c_leads" value="0"><input type="hidden" name="c_customers" value="0">
+  <% if (impact.rows.length) { %>
+  <div class="stat-row" style="margin-top:1rem">
+    <div><span class="small muted">Customers</span><span class="stat-num"><%= num(impact.totals.customers) %></span></div>
+    <div><span class="small muted">Revenue</span><span class="stat-num"><%= P.money(impact.totals.revenue) %></span></div>
+    <div><span class="small muted">Spent<%= impact.rate ? ', with your time' : '' %></span><span class="stat-num"><%= P.money(impact.totals.cost) %></span><% if (impact.rate && impact.totals.hours) { %><span class="tiny muted"><%= num(impact.totals.hours) %> hours at <%= P.money(impact.rate) %></span><% } %></div>
+    <div><span class="small muted">Leads</span><span class="stat-num"><%= num(impact.totals.leads) %></span></div>
+  </div>
+
+  <ol class="ch-rank">
+    <% impact.rows.forEach(function (r, i) { var isOpen = open === r.id; var ch = d.channels.find(function (c) { return c.id === r.id; }); var es = d.entries.filter(function (e) { return e.channel_id === r.id; }); var ls = d.links.filter(function (l) { return l.channel_id === r.id; }); %>
+      <li class="ch-item<%= i === 0 && impact.top ? ' is-top' : '' %>" id="ch-<%= r.id %>" style="--bar:<%= r.bar %>%">
+        <div class="ch-line">
+          <span class="ch-pos"><%= i + 1 %></span>
+          <div class="ch-main">
+            <div class="row-start"><strong class="ch-name"><%= r.name %></strong><span class="chip"><%= P.CHANNEL_KINDS[r.kind] %></span><% if (i === 0 && impact.top) { %><span class="chip ch-lead">Most impact</span><% } %></div>
+            <div class="chb-bar" aria-hidden="true"><span></span></div>
+            <p class="ch-val"><%= rankVal(r) %><% if (r.share != null && rankBy === 'customers' && r.customers) { %> <span class="muted small">(<%= r.share %>% of all customers)</span><% } %></p>
+            <dl class="ch-metrics">
+              <div><dt>Reach</dt><dd><%= num(r.reach) %></dd></div>
+              <div><dt>Clicks</dt><dd><%= num(r.clicks) %></dd></div>
+              <div><dt>Leads</dt><dd><%= num(r.leads) %></dd></div>
+              <div><dt>Customers</dt><dd><%= num(r.customers) %></dd></div>
+              <div><dt>Revenue</dt><dd><%= P.money(r.revenue) %></dd></div>
+              <div><dt>Spent</dt><dd><%= P.money(r.cost) %></dd></div>
+              <div><dt>Per customer</dt><dd><%= r.perCustomer == null ? '-' : P.money(r.perCustomer) %></dd></div>
+              <% if (r.followers != null) { %><div><dt>New followers</dt><dd><%= num(r.followers) %></dd></div><% } %>
+            </dl>
+            <p class="ch-sources"><% if (!r.sources.length) { %><span class="tiny muted">No numbers yet. Open it to log some or connect a source.</span><% } %><% r.sources.forEach(function (s) { %><span class="pv <%= SRC[s][1] %>"><%= SRC[s][0] %></span><% }) %></p>
+          </div>
         </div>
-      <% }) %>
-    </div>
-    <label>Notes <span class="hint">Optional</span><input name="note" maxlength="1000"></label>
-    <button class="btn btn-primary btn-sm" style="margin-top:.6rem">Start comparing</button>
-  </form>
-</details>
+        <details class="ch-more" <%= isOpen ? 'open' : '' %>>
+          <summary class="btn btn-sm">Log numbers, links and data</summary>
+          <div class="ch-panels">
+            <section>
+              <h3>Log numbers</h3>
+              <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>/entries">
+                <div class="form-grid-3">
+                  <label>Month<input type="month" name="month" value="<%= thisMonth %>"></label>
+                  <label>Spent ($)<input name="spend" inputmode="decimal"></label>
+                  <label>Hours<input name="hours" inputmode="decimal"></label>
+                  <label>Reach <span class="hint">Views, impressions, opens</span><input name="reach" inputmode="numeric"></label>
+                  <label>Clicks <span class="hint">Or visits</span><input name="clicks" inputmode="numeric"></label>
+                  <label>New followers<input name="followers" inputmode="numeric"></label>
+                  <label>Leads <span class="hint">Not already in your lead list</span><input name="leads" inputmode="numeric"></label>
+                  <label>Customers<input name="customers" inputmode="numeric"></label>
+                  <label>Revenue ($)<input name="revenue" inputmode="decimal"></label>
+                </div>
+                <label>Note<input name="note" maxlength="500" placeholder="Optional, like a sale or a viral post"></label>
+                <button class="btn btn-primary btn-sm">Save numbers</button>
+                <span class="tiny muted">Leave anything you don't track blank.</span>
+              </form>
+              <% if (es.length) { %>
+                <div class="table-wrap" style="margin-top:1rem"><table class="ch-entries">
+                  <thead><tr><th>Period</th><th>Spent</th><th>Reach</th><th>Clicks</th><th>Leads</th><th>Customers</th><th>Revenue</th><th></th></tr></thead>
+                  <tbody><% es.slice(0, 24).forEach(function (e) { %><tr>
+                    <td class="small"><%= e.period_end && e.period_start.slice(8) === '01' && e.period_end.slice(0, 7) === e.period_start.slice(0, 7) ? fmtMonth(e.period_start) : fmtDay(e.period_start) + (e.period_end ? ' to ' + fmtDay(e.period_end) : '') %><br><span class="pv <%= e.source === 'csv' ? 'pv-imported' : e.source === 'connector' ? 'pv-verified' : 'pv-self' %>"><%= e.source === 'csv' ? 'Imported' : e.source === 'connector' ? 'Connected' : 'Entered' %></span></td>
+                    <td class="small"><%= P.money(e.spend) %><%= Number(e.hours) ? ', ' + num(e.hours) + ' h' : '' %></td>
+                    <td class="small"><%= num(e.reach) %></td><td class="small"><%= num(e.clicks) %></td><td class="small"><%= num(e.leads) %></td><td class="small"><%= num(e.customers) %></td><td class="small"><%= e.revenue == null ? '-' : P.money(e.revenue) %></td>
+                    <td><form method="post" action="/app/p/<%= project.id %>/channel-entries/<%= e.id %>" data-confirm="Delete these numbers?"><button class="btn-link tiny" style="color:var(--danger)">Delete</button></form></td>
+                  </tr><% }) %></tbody>
+                </table></div>
+              <% } %>
+            </section>
+
+            <section>
+              <h3>Tracked links <span class="pv pv-verified">Counted by NoBossly</span></h3>
+              <p class="small muted">Make a short link that opens your site, and post it on <%= r.name %>. Every click is counted here on its own.</p>
+              <% ls.forEach(function (l) { var short = site + '/c/' + l.code; %>
+                <div class="ch-link">
+                  <input id="lnk-<%= l.id %>" value="<%= short %>" readonly>
+                  <button type="button" class="btn btn-sm" data-copy="#lnk-<%= l.id %>">Copy</button>
+                  <span class="small"><strong><%= num(l.clicks) %></strong> click<%= Number(l.clicks) === 1 ? '' : 's' %></span>
+                  <span class="tiny muted ch-target">Opens <%= l.target_url.replace(/^https?:\/\//, '').slice(0, 50) %><%= l.label ? ', ' + l.label : '' %></span>
+                  <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>/links" class="inline" data-confirm="Delete this link? It will stop working."><input type="hidden" name="action" value="delete"><input type="hidden" name="link_id" value="<%= l.id %>"><button class="btn-link tiny" style="color:var(--danger)">Delete</button></form>
+                </div>
+              <% }) %>
+              <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>/links" class="form-grid-3" style="align-items:end">
+                <label style="grid-column:span 2">Where it should go<input name="target_url" type="url" required placeholder="https://yoursite.com/offer"></label>
+                <label>Label <span class="hint">Optional</span><input name="label" maxlength="60" placeholder="Bio link"></label>
+                <div><button class="btn btn-sm">Make a tracked link</button></div>
+              </form>
+            </section>
+
+            <section>
+              <h3>Import from the platform <span class="pv pv-imported">Imported</span></h3>
+              <p class="small muted">Export a CSV from <%= r.name %> (most ad managers, social insights pages and email tools have one) and bring it in. You'll check the columns before anything is saved.</p>
+              <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>/import" enctype="multipart/form-data" class="row-start">
+                <input type="file" name="file" accept=".csv,text/csv" required>
+                <button class="btn btn-sm">Upload and check</button>
+              </form>
+            </section>
+
+            <section>
+              <h3>App data <span class="pv pv-verified">Verified</span></h3>
+              <% if (d.trackers.length) { %>
+                <p class="small muted">Count sign-ups from your app's database toward this channel. Works best with a counter filtered to this channel, like sign-ups where the source is "<%= r.name.toLowerCase() %>".</p>
+                <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>" class="form-grid-3" style="align-items:end">
+                  <input type="hidden" name="action" value="tracker">
+                  <label style="grid-column:span 2">Counter<select name="tracker_ref"><option value="">Not connected</option><% d.trackers.forEach(function (t) { %><option value="<%= t.ref %>" <%= ch && ch.tracker_ref === t.ref ? 'selected' : '' %>><%= t.label %></option><% }) %></select></label>
+                  <label>Counts as<select name="tracker_as"><option value="leads" <%= ch && ch.tracker_as === 'leads' ? 'selected' : '' %>>Leads</option><option value="customers" <%= ch && ch.tracker_as === 'customers' ? 'selected' : '' %>>Customers</option></select></label>
+                  <div><button class="btn btn-sm">Save</button></div>
+                </form>
+              <% } else { %>
+                <p class="small muted">Connect your app's database to count sign-ups per channel automatically. <a href="/app-data">Connect app data</a></p>
+              <% } %>
+            </section>
+
+            <section>
+              <h3>Channel details</h3>
+              <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>" class="form-grid-3" style="align-items:end">
+                <label>Name<input name="name" maxlength="60" value="<%= r.name %>" required></label>
+                <label>Type<select name="kind"><% Object.keys(P.CHANNEL_KINDS).forEach(function (k) { %><option value="<%= k %>" <%= r.kind === k ? 'selected' : '' %>><%= P.CHANNEL_KINDS[k] %></option><% }) %></select></label>
+                <label>Profile or page link<input name="url" maxlength="500" value="<%= r.url || '' %>" placeholder="https://"></label>
+                <div class="row-start" style="grid-column:1/-1"><button class="btn btn-sm">Save details</button>
+                  <button class="btn btn-sm btn-ghost" name="action" value="archive">Archive</button>
+                  <button class="btn btn-sm btn-ghost btn-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete <%= r.name.replace(/'/g, '') %> with all its numbers and links?')">Delete</button></div>
+              </form>
+            </section>
+          </div>
+        </details>
+      </li>
+    <% }) %>
+  </ol>
+  <% } else { %>
+    <div class="empty" style="margin-top:1rem">No channels yet. Add the places you find customers below: social accounts, ads, your newsletter, events, referrals, anything.</div>
+  <% } %>
+  <% if (archived.length) { %>
+    <details style="margin-top:1rem"><summary class="small muted">Archived channels (<%= archived.length %>)</summary>
+      <ul class="list" style="margin-top:.5rem"><% archived.forEach(function (c) { %><li class="row"><span><%= c.name %></span><form method="post" action="/app/p/<%= project.id %>/channels/<%= c.id %>"><input type="hidden" name="action" value="restore"><button class="btn btn-sm">Restore</button></form></li><% }) %></ul>
+    </details>
+  <% } %>
+</section>
+
+<div class="app-grid">
+  <section class="card" aria-labelledby="add-h">
+    <h2 id="add-h" style="font-size:1.05rem">Add a channel</h2>
+    <form method="post" action="/app/p/<%= project.id %>/channels" class="form-grid-3" style="align-items:end">
+      <label>Name<input name="name" maxlength="60" required list="channel-ideas" placeholder="e.g. Instagram"></label>
+      <label>Type<select name="kind"><% Object.keys(P.CHANNEL_KINDS).forEach(function (k) { %><option value="<%= k %>"><%= P.CHANNEL_KINDS[k] %></option><% }) %></select></label>
+      <label>Profile or page link <span class="hint">Optional</span><input name="url" maxlength="500" placeholder="https://"></label>
+      <div><button class="btn btn-primary btn-sm">Add channel</button></div>
+    </form>
+    <datalist id="channel-ideas"><% ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'LinkedIn', 'Pinterest', 'X', 'Threads', 'Reddit', 'Google search', 'Google Ads', 'Meta ads', 'Email newsletter', 'Blog', 'Podcast', 'Word of mouth', 'Referrals', 'Events', 'Partnerships', 'Etsy', 'Amazon', 'Cold email', 'Flyers'].forEach(function (n) { %><option value="<%= n %>"><% }) %></datalist>
+  </section>
+  <aside>
+    <section class="card">
+      <h2 style="font-size:1.05rem">Your time</h2>
+      <form method="post" action="/app/p/<%= project.id %>/hour-value" class="row-start" style="align-items:end">
+        <label style="flex:1;margin:0">Count an hour of your time as <span class="hint">Optional. 0 counts cash only</span><input name="hour_value" inputmode="decimal" value="<%= Number(project.hour_value) || '' %>" placeholder="$0"></label>
+        <button class="btn btn-sm">Save</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2 style="font-size:1.05rem">Where channel numbers come from</h2>
+      <ul class="ticks small" style="margin-top:.4rem">
+        <li><strong>Tracked links</strong> count clicks for you.</li>
+        <li><strong>Your lead list</strong> counts leads and won customers by channel.</li>
+        <li><strong>App data</strong> counts sign-ups from your own database.</li>
+        <li><strong>CSV imports</strong> from Instagram, TikTok, YouTube Studio, Meta Ads, Google Ads, LinkedIn, Pinterest, Mailchimp, Kit, beehiiv or Google Analytics.</li>
+        <li><strong>Typing them in</strong>, for anything else.</li>
+      </ul>
+      <p class="tiny muted" style="margin-top:.6rem">Direct connections to YouTube, Instagram, TikTok, Meta Ads, Google Ads, Google Analytics and email tools are coming next. Until then, a monthly CSV export does the same job.</p>
+    </section>
+  </aside>
+</div>
 
 <section class="card" id="leads" aria-labelledby="l-h">
   <div class="row"><h2 id="l-h" style="margin:0;font-size:1.15rem">Leads</h2>
@@ -85,13 +210,14 @@
   <% if (stats.byChannel.length > 1) { %><p class="small muted">By channel: <% stats.byChannel.forEach(function (c, i) { %><%= i ? '; ' : '' %><%= c.channel %> <%= c.leads %> lead<%= c.leads === 1 ? '' : 's' %>, <%= c.won %> won<% }) %>.</p><% } %>
   <form method="post" action="/app/p/<%= project.id %>/leads" class="form-grid-3" style="align-items:end;margin-top:.6rem">
     <label>Name<input name="name" maxlength="100" required></label>
-    <label>Channel<input name="channel" maxlength="60" list="channel-list"></label>
+    <label>Channel<input name="channel" maxlength="60" list="channel-list" placeholder="Pick or type"></label>
     <label>Came in<input type="datetime-local" name="came_in_at"></label>
     <label>Possible value<input name="value" inputmode="decimal"></label>
     <label style="grid-column:span 2">Note<input name="note" maxlength="1000"></label>
     <div><button class="btn btn-primary btn-sm">Add lead</button></div>
   </form>
-  <datalist id="channel-list"><% stats.byChannel.forEach(function (c) { if (c.channel !== 'Not set') { %><option value="<%= c.channel %>"><% } }) %></datalist>
+  <datalist id="channel-list"><% d.channels.filter(function (c) { return !c.archived_at; }).forEach(function (c) { %><option value="<%= c.name %>"><% }) %></datalist>
+  <p class="tiny muted" style="margin-top:.4rem">Leads with a channel count toward it above. Won leads count as customers, and their value as revenue.</p>
   <% if (!shownLeads.length) { %><div class="empty" style="margin-top:1rem">No leads<%= stage ? ' at this stage' : ' yet' %>.</div><% } else { %>
   <div class="table-wrap" style="margin-top:1rem"><table>
     <thead><tr><th>Lead</th><th>Came in</th><th>Replied</th><th>Follow-ups</th><th>Stage</th><th></th></tr></thead>

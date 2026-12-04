@@ -67,6 +67,24 @@ ok('the cheapest per customer wins', ct.best === 'Flyers' && ct.basis === 'custo
 ok('with no customers yet, cheapest per lead leads', P.channelResults({ hourly_rate: 0, channels: [{ name: 'A', cash: 10, leads: 1 }, { name: 'B', cash: 10, leads: 5 }] }).best === 'B');
 
 console.log('\nLeads:');
+// Channels: entries, link clicks, the lead list and app data add up per channel.
+const imp = P.channelImpact([{ id: 'a', name: 'Instagram' }, { id: 'b', name: 'Events', tracker_ref: 'k:t', tracker_as: 'leads' }, { id: 'z', name: 'Gone', archived_at: '2026-01-01' }], {
+  entries: [{ channel_id: 'a', period_start: '2026-11-01', spend: 100, reach: 5000, customers: 2, source: 'csv' }, { channel_id: 'b', period_start: '2026-11-01', hours: 10, customers: 4, revenue: 400, source: 'manual' }, { channel_id: 'b', period_start: '2025-01-01', customers: 50, source: 'manual' }],
+  links: [{ id: 'L', channel_id: 'a' }], linkDays: [{ link_id: 'L', day: '2026-11-10', clicks: 30 }],
+  leads: [{ channel: 'instagram ', stage: 'won', value: 50, came_in_at: '2026-11-05' }, { channel: 'Events', stage: 'new', came_in_at: '2026-11-06' }],
+  trackerDays: [{ connection_id: 'k', tracker: 't', day: '2026-11-07', new_items: 6 }], since: '2026-10-01', hourValue: 20 });
+const ia = imp.rows.find(r => r.name === 'Instagram'), ib = imp.rows.find(r => r.name === 'Events');
+ok('channels: as many as you like, archived ones left out', imp.rows.length === 2);
+ok('channels: entries, link clicks and won leads add up', ia.customers === 3 && ia.clicks === 30 && ia.revenue === 50 && ia.cost === 100 && ia.perCustomer === 33.33);
+ok('channels: hours count at your rate, app sign-ups count as leads, old entries stay outside the period', ib.cost === 200 && ib.leads === 7 && ib.customers === 4 && ib.perCustomer === 50);
+ok('channels: ranked by impact, with the top one named', imp.rows[0].name === 'Events' && imp.top === 'Events' && imp.rows[0].bar === 100);
+ok('channels: ranking by lowest cost per customer flips the order', P.channelImpact([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], { entries: [{ channel_id: 'a', period_start: '2026-11-01', spend: 100, customers: 1 }, { channel_id: 'b', period_start: '2026-11-01', spend: 100, customers: 4 }], rankBy: 'perCustomer' }).rows[0].name === 'B');
+const csvRows = [['2026-11-03', '$12.50', '1,000', '20'], ['2026-11-20', '7.5', '500', '5'], ['2026-12-01', '10', '300', '3'], ['Total', '30', '1800', '28']];
+const cplan = P.channelCsvPlan(csvRows, { date: '0', spend: '1', reach: '2', clicks: '3' }, { dateOf: require('../src/csv_import').dateOf, amountOf: v => require('../src/csv_import').amountOf(v) });
+ok('channel CSV imports become one row per month, and the totals row is skipped', cplan.months.length === 2 && cplan.months[0].spend === 20 && cplan.months[0].reach === 1500 && cplan.months[1].clicks === 3 && cplan.skipped === 1);
+const g = P.channelCsvGuess(['Reporting starts', 'Amount spent (USD)', 'Impressions', 'Link clicks', 'Results', 'Purchases conversion value']);
+ok('channel CSV columns are guessed from common export headers', g.date === '0' && g.spend === '1' && g.reach === '2' && g.clicks === '3' && g.leads === '4' && g.revenue === '5');
+
 const ls = P.leadStats([
   { stage: 'won', channel: 'Flyers', came_in_at: '2026-12-01T10:00:00Z', first_reply_at: '2026-12-01T10:30:00Z', value: 500 },
   { stage: 'lost', channel: 'Flyers', came_in_at: '2026-12-01T10:00:00Z', first_reply_at: '2026-12-01T13:00:00Z' },
@@ -157,7 +175,12 @@ const pages = {
   'app/tests.ejs': Object.assign({}, proj, { claims: [{ id: 'c1', statement: 'People pay', kind: 'price', risk: 4, status: 'testing' }], experiments: [], ev: { c1: { for: 1, against: 0, total: 1 } }, counts: P.claimCounts([]), edit: { id: 'e1', title: 'Flyers', status: 'running', threshold: '3 orders' }, forClaim: null, open: [{ id: 'e1', title: 'Flyers', status: 'planned', claim_id: 'c1', change: 'C', measure: 'M', sample_target: 20 }], done: [{ id: 'e2', title: 'Old', outcome: 'refuted', learned: 'No', finished_at: '2026-11-01', result_value: 2 }] }),
   'app/evidence.ejs': Object.assign({}, proj, { evidence: [{ id: 'v', kind: 'interview', title: 'Call', body: 'B', source_name: 'Jo', occurred_on: '2026-12-01', url: 'https://x.y', claim_id: 'c1', signal: 'for' }], claims: [{ id: 'c1', statement: 'People pay' }], testimonials: [Object.assign({ id: 't', author_name: 'A', quote: 'Q is long enough', relationship: 'client', created_at: '2026-12-01' }, ts[1])], tcounts: P.testimonialCounts(ts), surveys: [{ id: 's', title: 'S', response_count: 3 }], otherSurveys: [{ id: 's2', title: 'S2' }], collectUrl: 'https://nobossly.com/t/x', filter: '' }),
   'app/numbers.ejs': Object.assign({}, proj, { income: inc, metrics: [Object.assign({ label: 'Orders', unit: 'number', public: true, source: 'manual' }, m), { id: 'm9', label: 'Users', unit: 'number', source: 'app_tracker', public: false }], sums: { m1: ms, m9: P.metricSummary({ id: 'm9' }, []) }, values: [], allSources: ['stripe', 'csv'], trackers: [{ ref: 'c:t1', label: 'App: Users' }], today: '2026-12-03' }),
-  'app/channels.ejs': Object.assign({}, proj, { tests: [Object.assign({ id: 't', name: 'Lunch', status: 'running', started_on: '2026-11-01', hourly_rate: 30, channels: [] }, { r: ct }), Object.assign({ id: 't2', name: 'Done', status: 'done', winner: 'Flyers', started_on: '2026-10-01', hourly_rate: 30 }, { r: ct })], leads: [{ id: 'l', name: 'Acme', stage: 'new', came_in_at: '2026-12-01T10:00:00Z', touches: 0 }, { id: 'l2', name: 'Beta', stage: 'won', channel: 'Flyers', value: 300, came_in_at: '2026-12-01T10:00:00Z', first_reply_at: '2026-12-01T11:00:00Z', touches: 2 }], stats: ls, stage: '' }),
+  'app/channels.ejs': Object.assign({}, proj, (() => {
+    const chs = [{ id: 'c1', name: 'Instagram', kind: 'social' }, { id: 'c2', name: 'Events', kind: 'events', tracker_ref: 'k:t1', tracker_as: 'leads' }, { id: 'c3', name: 'Old', kind: 'other', archived_at: '2026-11-01' }];
+    const dd = { channels: chs, entries: [{ id: 'e1', channel_id: 'c1', period_start: '2026-11-01', period_end: '2026-11-30', spend: 100, hours: 2, reach: 5000, clicks: 40, customers: 2, source: 'csv' }], links: [{ id: 'l1', channel_id: 'c1', code: 'abc1234', target_url: 'https://x.y/z', clicks: 7 }], linkDays: [{ link_id: 'l1', day: '2026-11-20', clicks: 7 }], leads: [{ id: 'l', name: 'Acme', stage: 'won', channel: 'events', value: 300, came_in_at: '2026-11-21T10:00:00Z', touches: 1 }], trackerDays: [{ connection_id: 'k', tracker: 't1', day: '2026-11-22', new_items: 5 }], trackers: [{ ref: 'k:t1', label: 'App: Users' }] };
+    return { d: dd, impact: P.channelImpact(chs, Object.assign({}, dd, { hourValue: 20 })), win: '90', WINDOWS: { 30: 'Last 30 days', 90: 'Last 90 days' }, rankBy: 'customers', site: 'https://nobossly.com', archived: [chs[2]], leads: dd.leads, stats: P.leadStats(dd.leads), stage: '', open: 'c1', project: Object.assign({}, project, { hour_value: 20 }) };
+  })()),
+  'app/channel_import.ejs': Object.assign({}, proj, { channel: { id: 'c1', name: 'Instagram' }, headers: ['Date', 'Impressions', 'Link clicks'], sample: [['2026-11-01', '100', '4']], map: { date: '0', reach: '1', clicks: '2' }, plan: { months: [{ period_start: '2026-11-01', rows: 1, reach: 100, clicks: 4 }], used: 1, skipped: 0 }, csv: 'Date,Impressions\n', filename: 'x.csv' }),
   'app/proof.ejs': Object.assign({}, proj, { metrics: [{ id: 'm1', label: 'Orders', public: true }], tcounts: P.testimonialCounts(ts), s: {}, proofUrl: 'https://nobossly.com/proof/x', site: 'https://nobossly.com' }),
   'app/settings.ejs': Object.assign({}, proj, { err: null }),
   'proof/page.ejs': { m: pm, bare: true, user: null },

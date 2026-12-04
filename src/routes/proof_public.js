@@ -70,6 +70,24 @@ router.get('/proof/:slug/badge.svg', async (req, res) => {
 <text x="166.5" y="24.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#0b6b4f">${right}</text></svg>`);
 });
 
+// ------------------------------------------------------- tracked links
+// nobossly.com/c/<code>: count the click for the member's channel, then send
+// the visitor on to the member's own page.
+const { anonClient } = require('../supabase');
+router.get('/c/:code', async (req, res) => {
+  const code = String(req.params.code || '').toLowerCase();
+  if (!/^[a-z0-9]{6,12}$/.test(code)) return res.status(404).render('error', { title: 'Not found', message: 'This link is not active.' });
+  try {
+    const db = sc() || anonClient();
+    const { data } = await db.rpc('channel_link_hit', { p_code: code });
+    if (!data || !/^https?:\/\//i.test(data)) return res.status(404).render('error', { title: 'Not found', message: 'This link is not active.' });
+    res.set('Cache-Control', 'no-store').set('Referrer-Policy', 'no-referrer-when-downgrade');
+    return res.redirect(302, data);
+  } catch (e) {
+    return res.status(503).render('error', { title: 'Unavailable', message: 'This link is not available right now. Please try again in a moment.' });
+  }
+});
+
 // ------------------------------------------------------- testimonial form
 async function formProject(db, token) {
   if (!/^[a-f0-9]{24}$/.test(String(token || ''))) return null;
