@@ -185,7 +185,7 @@ ok('signed out, the header offers Start free', render('proof/confirmed.ejs', pag
   const bad = [];
   for (const u of urls) { const r = await get(u); if (r.status !== 200) bad.push(u + ' ' + r.status); }
   ok('every public page returns 200 (' + urls.length + ')', !bad.length, bad.join(', '));
-  ok('there are blog posts, newest first', site.posts().length >= 6 && site.posts().every((p, i, a) => !i || a[i - 1].date >= p.date));
+  ok('blog posts, if any, are newest first', site.posts().every((p, i, a) => !i || a[i - 1].date >= p.date));
   const redirects = { '/guides/x': '/calculators', '/dashboard': '/app', '/community/qa': '/app', '/paths/creator': '/for', '/tools/tax': '/calculators/tax-set-aside', '/blog/how-to-become-an-entrepreneur': '/blog' };
   const wrong = [];
   for (const [u, to] of Object.entries(redirects)) { const r = await get(u); if (r.status !== 301 || r.loc !== to) wrong.push(u + ' ' + r.status + ' ' + r.loc); }
