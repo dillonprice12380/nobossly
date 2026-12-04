@@ -22,6 +22,10 @@ const { FLAGS } = require('./src/features');
 
 const app = express();
 app.set('view engine', 'ejs');
+// Number and project-type helpers every page can use, so a template never
+// depends on its route remembering to pass them.
+app.locals.P = require('./src/proof/numbers');
+app.locals.K = require('./src/proof/kinds');
 app.set('views', path.join(__dirname, 'views'));
 app.set('trust proxy', 1);   // Hostinger sits in front; req.ip is the visitor
 

@@ -42,7 +42,7 @@ router.get('/', async (req, res, next) => {
     if (notReady) return res.render('app/not_ready', { title: 'Projects' });
     if (!list.length) return res.redirect('/app/new');
     const { list: archived } = await S.projects(req.sb, req.user.id, { archived: true });
-    res.render('app/projects', { title: 'Your projects', list, archived, K, msg: req.query.msg || null });
+    res.render('app/projects', { title: 'Your projects', list, archived, K, P, msg: req.query.msg || null });
   } catch (e) { next(e); }
 });
 

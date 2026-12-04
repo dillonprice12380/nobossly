@@ -157,6 +157,7 @@ const pages = {
   'site/connections.ejs': { pay: [{ provider: 'stripe', status: 'error', last_error: 'Bad key', imported_count: 3 }], data: [{ label: 'Supabase', status: 'active', last_error: 'x' }] },
   'account.ejs': { p: { username: 'ana', display_name: 'Ana' }, msg: null, err: null }
 };
+ok('every page gets the number helpers, even when its route forgets to pass them', /app\.locals\.P = /.test(fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')) && /render\('app\/projects', \{[^}]*\bP\b/.test(fs.readFileSync(path.join(ROOT, 'src', 'routes', 'app.js'), 'utf8')));
 for (const [f, d] of Object.entries(pages)) {
   const html = render(f, d);
   ok(f, !html.startsWith('ERR') && html.includes('</html>'), html.startsWith('ERR') ? html.slice(0, 300) : undefined);
