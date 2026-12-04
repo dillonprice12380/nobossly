@@ -1,5 +1,10 @@
 <%- include('../partials/head') %>
 <div class="page-head"><div><h1>Blog</h1><p class="muted">Notes on proof, verified numbers and building your own income. <a href="/blog.rss">RSS</a></p></div></div>
+<% if (!posts.length) { %>
+  <div class="callout" style="margin-top:1.6rem">
+    <p><strong>New posts are on the way.</strong> In the meantime, the <a href="/calculators">free calculators</a> and <a href="/how-it-works">how NoBossly works</a> are good places to start.</p>
+  </div>
+<% } %>
 <div class="post-list">
   <% posts.forEach(function (p) { %>
     <a class="post-item" href="/blog/<%= p.slug %>">
