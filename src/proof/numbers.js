@@ -187,7 +187,7 @@ const RANK_BY = {
   customers: 'Customers', revenue: 'Revenue', leads: 'Leads', clicks: 'Clicks', reach: 'Reach', return: 'Revenue for each $1 spent', perCustomer: 'Lowest cost per customer'
 };
 const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
-function channelImpact(channels, { entries = [], linkDays = [], links = [], leads = [], trackerDays = [], since = null, hourValue = 0, rankBy = 'customers' } = {}) {
+function channelImpact(channels, { entries = [], linkDays = [], links = [], leads = [], trackerDays = [], connDays = [], since = null, hourValue = 0, rankBy = 'customers' } = {}) {
   const inWindow = d => !since || String(d || '').slice(0, 10) >= since;
   const rate = Math.max(0, Number(hourValue) || 0);
   const rows = (channels || []).filter(c => !c.archived_at).map(c => {
@@ -199,6 +199,14 @@ function channelImpact(channels, { entries = [], linkDays = [], links = [], lead
     const ls = leads.filter(l => same(l.channel, c.name) && inWindow(l.came_in_at));
     const won = ls.filter(l => l.stage === 'won');
     const tr = c.tracker_ref ? trackerDays.filter(d => d.connection_id + ':' + d.tracker === c.tracker_ref && inWindow(d.day)).reduce((s, d) => s + (Number(d.new_items) || 0), 0) : 0;
+    // A connected account (Instagram): views count as reach, link taps as
+    // clicks, and followers gained is the change in the daily follower count.
+    const cd = c.connection_id ? connDays.filter(x => x.connection_id === c.connection_id && inWindow(x.day)) : [];
+    const cdSum = k => cd.reduce((s, x) => s + (Number(x[k]) || 0), 0);
+    const snaps = cd.filter(x => x.followers_total != null).sort((a, b) => String(a.day).localeCompare(String(b.day)));
+    const connReach = cd.some(x => x.views != null) ? cdSum('views') : (cd.some(x => x.reach != null) ? cdSum('reach') : null);
+    const connClicks = cdSum('link_taps');
+    const connFollowers = snaps.length > 1 ? Number(snaps[snaps.length - 1].followers_total) - Number(snaps[0].followers_total) : null;
     const spend = round2(sum('spend')), hours = round2(sum('hours'));
     const leadsN = sum('leads') + ls.length + (c.tracker_as === 'leads' ? tr : 0);
     const customers = sum('customers') + won.length + (c.tracker_as === 'customers' ? tr : 0);
@@ -207,14 +215,15 @@ function channelImpact(channels, { entries = [], linkDays = [], links = [], lead
     const sources = [];
     if (es.some(e => e.source === 'manual')) sources.push('entered');
     if (es.some(e => e.source === 'csv')) sources.push('imported');
-    if (es.some(e => e.source === 'connector')) sources.push('connector');
+    if (es.some(e => e.source === 'connector') || c.connection_id) sources.push('connector');
     if (myLinks.length) sources.push('links');
     if (ls.length) sources.push('leads');
     if (c.tracker_ref) sources.push('tracker');
     return {
       id: c.id, name: c.name, kind: c.kind || 'other', url: c.url || null,
-      spend, hours, cost, reach: has('reach') ? sum('reach') : null, clicks: sum('clicks') + linkClicks, linkClicks,
-      followers: has('followers') ? sum('followers') : null, leads: leadsN, customers, revenue,
+      spend, hours, cost, reach: has('reach') || connReach != null ? sum('reach') + (connReach || 0) : null, clicks: sum('clicks') + linkClicks + connClicks, linkClicks,
+      followers: has('followers') || connFollowers != null ? sum('followers') + (connFollowers || 0) : null, leads: leadsN, customers, revenue,
+      connected: c.connection_id ? { days: cd.filter(x => x.views != null || x.reach != null || x.link_taps != null).length, reach: connReach, clicks: connClicks, followers: connFollowers } : null,
       fromLeadList: { leads: ls.length, won: won.length }, fromTracker: c.tracker_ref ? tr : null,
       perLead: leadsN && cost ? round2(cost / leadsN) : null,
       perCustomer: customers && cost ? round2(cost / customers) : null,

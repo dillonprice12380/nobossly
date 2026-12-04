@@ -194,6 +194,66 @@ router.post('/connect/:provider(shopify|gumroad|square)/disconnect', async (req,
   } catch (e) { next(e); }
 });
 
+// ---------------------------------------------------------------- Instagram
+// Read-only Instagram for a channel (src/connections/instagram.js). The start
+// link carries where to come back to and which channel to feed.
+const IG_BACK = 'nb_ig_back';
+const safeBack = b => (/^\/app\/p\/[0-9a-f-]{36}\/channels$/.test(String(b || '')) ? String(b) : '/app');
+router.get('/connect/instagram/start', (req, res) => {
+  const back = safeBack(req.query.back);
+  if (!C.instagram.configured()) return go(res, back, 'Connecting Instagram is being switched on. Check back shortly.');
+  res.cookie(IG_BACK, JSON.stringify({ back, channel: /^[0-9a-f-]{36}$/.test(String(req.query.channel || '')) ? String(req.query.channel) : null }),
+    { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 15 * 60 * 1000, path: '/budget/connect' });
+  res.redirect(C.instagram.authUrl(common.newState(res, 'instagram')));
+});
+
+router.get('/connect/instagram/callback', async (req, res, next) => {
+  try {
+    let ctx = { back: '/app', channel: null };
+    try { ctx = Object.assign(ctx, JSON.parse(req.cookies[IG_BACK] || '{}')); } catch (_) { /* default */ }
+    res.clearCookie(IG_BACK, { path: '/budget/connect' });
+    const back = safeBack(ctx.back) + (ctx.channel ? '?c=' + ctx.channel + '#ch-' + ctx.channel : '');
+    if (!common.checkState(req, res, 'instagram')) return go(res, back, 'That Instagram connection did not finish. Try again.');
+    if (req.query.error || !req.query.code) return go(res, back, 'Instagram was not connected' + (req.query.error === 'access_denied' || req.query.error_reason === 'user_denied' ? ' (you said no).' : '.'));
+    const sc = service();
+    if (!sc) return go(res, back, 'Connecting is not switched on right now. Try again later.');
+    const t = await C.instagram.exchange(String(req.query.code));
+    if (t.error) return go(res, back, t.error);
+    const name = t.account.username ? '@' + t.account.username : 'Instagram';
+    const { data: id, error } = await sc.rpc('channel_connection_store', {
+      p_user: req.user.id, p_provider: 'instagram', p_account_id: t.account.id, p_account_name: name, p_secret: t.token,
+      p_expires: t.expires.toISOString(), p_meta: { account_type: t.account.account_type }
+    });
+    if (error || !id) return go(res, back, 'Could not save the Instagram connection. Please try again.');
+    if (ctx.channel) await req.sb.from('channels').update({ connection_id: id }).eq('id', ctx.channel).eq('user_id', req.user.id);
+    const { data: conn } = await sc.from('channel_connections').select('*').eq('id', id).maybeSingle();
+    const r = conn ? await C.instagram.sync(sc, conn) : { days: 0 };
+    go(res, back, name + ' connected, read-only. ' + (r.error ? r.error : 'Brought in ' + Math.max(0, r.days - 1) + ' days of views, reach and link taps, plus today\'s followers.'));
+  } catch (e) { next(e); }
+});
+
+router.post('/connect/instagram/:cid/sync', async (req, res, next) => {
+  try {
+    const back = safeBack(req.body.back);
+    const sc = service();
+    if (!sc || !/^[0-9a-f-]{36}$/.test(req.params.cid)) return go(res, back);
+    const { data: conn } = await sc.from('channel_connections').select('*').eq('id', req.params.cid).eq('user_id', req.user.id).maybeSingle();
+    if (!conn) return go(res, back);
+    if (conn.last_synced_at && Date.now() - new Date(conn.last_synced_at).getTime() < 60000) return go(res, back, 'Read less than a minute ago.');
+    const r = await C.instagram.sync(sc, conn);
+    go(res, back, r.error || 'Instagram read again.');
+  } catch (e) { next(e); }
+});
+
+router.post('/connect/instagram/:cid/disconnect', async (req, res, next) => {
+  try {
+    const back = safeBack(req.body.back);
+    if (!/^[0-9a-f-]{36}$/.test(req.params.cid)) return go(res, back);
+    await req.sb.rpc('channel_disconnect', { p_id: req.params.cid });
+    go(res, back, 'Instagram disconnected. NoBossly deleted its access. You can also remove NoBossly under Instagram settings > Apps and websites.');
+  } catch (e) { next(e); }
+});
+
 // -------------------------------------------------------------------- Banks
 router.get('/connect/bank', async (req, res, next) => {
   try {

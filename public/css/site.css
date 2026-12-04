@@ -864,3 +864,10 @@ details > summary { cursor: pointer; }
 .ch-entries td, .ch-entries th { white-space: nowrap; }
 @media (max-width: 560px) { .ch-line { grid-template-columns: minmax(0, 1fr); } .ch-item { padding: .9rem .8rem; } .ch-panels .form-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ch-panels .form-grid-3 input, .ch-panels .form-grid-3 select { width: 100%; min-width: 0; } .ch-pos { width: 1.9rem; height: 1.9rem; } .ch-controls { width: 100%; } .ch-controls label { flex: 1; } .ch-controls select { min-width: 0; width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .chb-bar span { animation: none; } }
+.ch-acct { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; background: var(--mist); border-radius: var(--r-sm); padding: .6rem .7rem; }
+.ch-acct-badge { display: inline-block; width: 22px; height: 22px; border-radius: 7px; flex: none; vertical-align: middle; }
+.ch-acct-badge.ig { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285aeb 90%); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); }
+.ch-connectors { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .4rem; }
+.ch-connectors select { margin: 0; }
+.ch-ig-btn { display: inline-flex; align-items: center; gap: .45rem; }
+.btn .ch-acct-badge { width: 18px; height: 18px; border-radius: 5px; margin-right: .1rem; }

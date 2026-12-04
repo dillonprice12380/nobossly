@@ -19,6 +19,7 @@ const crypto = require('crypto');
 const stripeSync = require('./stripe_sync');
 const connections = require('./connections');
 const appData = require('./app_data');
+const channelConnectors = require('./channel_connectors');
 
 let running = null;
 
@@ -32,6 +33,7 @@ async function runAll(sc, { now = new Date(), log = console } = {}) {
     await step('stripe', () => stripeSync.runAll(sc, { now }));
     await step('connections', () => connections.runAll(sc, { now }));
     await step('appData', () => appData.runAll(sc, { now }));
+    await step('channels', () => channelConnectors.runAll(sc, { now }));
     return out;
   })();
   try { return await running; } finally { running = null; }
