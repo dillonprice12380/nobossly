@@ -75,10 +75,13 @@ const yearAgo = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), no
  * Everything a published proof page shows, read with the service client.
  * Returns null unless the project exists and is published.
  */
-async function publicProof(sc, slug, { now = new Date() } = {}) {
+// A published proof page. `ownerId` lets the owner see their own page before it
+// is published (a preview); everyone else gets null for an unpublished page.
+async function publicProof(sc, slug, { now = new Date(), ownerId = null } = {}) {
   if (!P.isSlug(slug)) return null;
-  const { data: p, error } = await sc.from('projects').select(PROJECT_COLS).eq('slug', slug).eq('proof_published', true).is('archived_at', null).maybeSingle();
+  const { data: p, error } = await sc.from('projects').select(PROJECT_COLS).eq('slug', slug).is('archived_at', null).maybeSingle();
   if (error || !p) return null;
+  if (!p.proof_published && !(ownerId && p.user_id === ownerId)) return null;
   const s = p.proof_settings || {};
   const [owner, inc, metrics, claims, experiments, testimonials, conns] = await Promise.all([
     sc.from('profiles').select('display_name, username, avatar_url, account_status, delete_requested_at').eq('id', p.user_id).maybeSingle().then(r => r.data || {}),

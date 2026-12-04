@@ -3,7 +3,17 @@
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 <div class="page-head">
   <div><h1>Proof page</h1><p class="muted">One public page with your goal, your numbers and what customers said, each labeled by where it came from.</p></div>
-  <% if (project.proof_published) { %><a class="btn" href="/proof/<%= project.slug %>" target="_blank" rel="noopener">Open your page</a><% } %>
+  <a class="btn" href="/proof/<%= project.slug %>" target="_blank" rel="noopener"><%= project.proof_published ? 'Open your page' : 'Preview your page' %></a>
+</div>
+<div class="proof-status <%= project.proof_published ? 'is-live' : 'is-off' %>">
+  <span class="ps-dot" aria-hidden="true"></span>
+  <% if (project.proof_published) { %>
+    <p><strong>Live.</strong> Anyone with your link can see your proof page.</p>
+    <form method="post" action="/app/p/<%= project.id %>/proof/publish" class="inline"><input type="hidden" name="publish" value="0"><button class="btn btn-sm">Unpublish</button></form>
+  <% } else { %>
+    <p><strong>Not published yet.</strong> Your link shows "not found" to everyone but you. Preview it, then publish when you're happy.</p>
+    <form method="post" action="/app/p/<%= project.id %>/proof/publish" class="inline"><input type="hidden" name="publish" value="1"><button class="btn btn-sm btn-primary">Publish now</button></form>
+  <% } %>
 </div>
 <div class="app-grid">
   <form method="post" action="/app/p/<%= project.id %>/proof" class="card">
@@ -31,7 +41,8 @@
   <aside>
     <section class="card">
       <h2 style="font-size:1.05rem">Your link</h2>
-      <div class="row-start"><input id="proof-url" value="<%= proofUrl %>" readonly style="flex:1;margin:0"><button type="button" class="btn btn-sm" data-copy="#proof-url">Copy</button></div>
+      <div class="row-start"><input id="proof-url" value="<%= proofUrl %>" readonly style="flex:1;margin:0"><button type="button" class="btn btn-sm" data-copy="#proof-url">Copy</button><a class="btn btn-sm" href="<%= proofUrl %>" target="_blank" rel="noopener">Open</a></div>
+      <p class="tiny muted" style="margin-top:.5rem"><%= project.proof_published ? 'Live: this link works for anyone.' : 'Not published: this link only works for you while you\'re logged in.' %></p>
       <p class="tiny muted" style="margin-top:.5rem">Change the address in <a href="/app/p/<%= project.id %>/settings">Settings</a>.</p>
     </section>
     <section class="card">

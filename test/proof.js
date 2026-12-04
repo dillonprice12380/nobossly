@@ -128,6 +128,15 @@ const hidden = page.build(Object.assign({}, data, { project: Object.assign({}, d
 ok('sections the owner turns off are not built at all', hidden.income === null && hidden.tests === null && hidden.testimonials.length === 0 && hidden.sources.length === 0);
 ok('...yet the collected count is still known', hidden.tcounts.collected === 4);
 
+// publicProof: unpublished pages exist only for their owner.
+const fakeDb = proj => ({ from: table => { const q = new Proxy({}, { get: (t, k) => k === 'maybeSingle' ? () => Promise.resolve({ data: table === 'projects' ? proj : {}, error: null }) : k === 'then' ? (res => res({ data: [], error: null })) : () => q }); return q; } });
+const draft = { id: 'p9', user_id: 'owner', slug: 'draft-abcd', proof_published: false, proof_settings: {}, created_at: '2026-01-01' };
+(async () => {
+  const anon = await require('../src/proof/store').publicProof(fakeDb(draft), 'draft-abcd', {});
+  const own = await require('../src/proof/store').publicProof(fakeDb(draft), 'draft-abcd', { ownerId: 'owner' });
+  const other = await require('../src/proof/store').publicProof(fakeDb(draft), 'draft-abcd', { ownerId: 'someone-else' });
+  ok('an unpublished proof page is hidden from visitors and other members, and open to its owner', anon === null && other === null && own && own.project.id === 'p9');
+})();
 console.log('\nEvery new page renders:');
 const ROOT = path.join(__dirname, '..');
 const base = {
@@ -163,6 +172,11 @@ for (const [f, d] of Object.entries(pages)) {
   ok(f, !html.startsWith('ERR') && html.includes('</html>'), html.startsWith('ERR') ? html.slice(0, 300) : undefined);
 }
 const proofHtml = render('proof/page.ejs', pages['proof/page.ejs']);
+const previewHtml = render('proof/page.ejs', Object.assign({}, pages['proof/page.ejs'], { owner: { projectId: 'p1', published: false } }));
+ok('the owner sees an unpublished page as a preview, with a way to publish it', previewHtml.includes('isn\'t published yet') && previewHtml.includes('/app/p/p1/proof/publish'));
+ok('visitors never see the owner bar', !proofHtml.includes('owner-bar'));
+const appProof = render('app/proof.ejs', Object.assign({}, pages['app/proof.ejs'], { project: Object.assign({}, project, { proof_published: false }) }));
+ok('an unpublished project says its link only works for the owner, and offers preview and publish', appProof.includes('Not published yet') && appProof.includes('Preview your page') && appProof.includes('/proof/publish'));
 ok('the proof page states collected and shown counts', proofHtml.includes('4 collected, 2 shown here'));
 ok('...and labels each testimonial', proofHtml.includes('pv-attested') && proofHtml.includes('pv-self'));
 ok('...and never prints a customer email', !proofHtml.includes('@') || !/[\w.-]+@[\w-]+\.\w+/.test(proofHtml.replace(/https?:\/\/\S+/g, '')));

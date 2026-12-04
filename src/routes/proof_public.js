@@ -38,12 +38,17 @@ router.get('/proof/:slug', async (req, res, next) => {
   try {
     const db = sc();
     if (!db) return unavailable(res);
-    const data = await S.publicProof(db, String(req.params.slug).toLowerCase());
-    if (!data) return res.status(404).render('error', { title: 'Not found', message: 'This proof page is not published, or the link is wrong.' });
+    const me = req.user ? req.user.id : null;
+    const data = await S.publicProof(db, String(req.params.slug).toLowerCase(), { ownerId: me });
+    if (!data) return res.status(404).render('error', { title: 'Not found', message: 'This proof page is not published yet, or the link is wrong. If it\'s yours, log in to preview it, then publish it from your project\'s Proof page tab.' });
     const m = page.build(data);
-    res.set('Cache-Control', 'public, max-age=300');
+    const mine = !!me && data.project.user_id === me;
+    // The owner's view carries an owner bar (and may be an unpublished preview), so it is never cached or indexed.
+    res.set('Cache-Control', mine ? 'private, no-store' : 'public, max-age=300');
     res.render('proof/page', {
       title: m.name + ' proof', m, P, bare: true,
+      owner: mine ? { projectId: data.project.id, published: !!data.project.proof_published } : null,
+      noindex: !data.project.proof_published,
       metaDescription: (m.headline ? m.headline + '. ' : '') + 'Numbers and testimonials for ' + m.name + ', each labeled by where it came from.',
       canonicalUrl: SITE() + '/proof/' + m.slug
     });

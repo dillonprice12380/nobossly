@@ -512,6 +512,16 @@ router.post('/p/:id/proof', async (req, res) => {
   back(res, url, publish ? 'Saved. Your proof page is live.' : 'Saved. Your proof page is not published.');
 });
 
+// Publish or unpublish without touching the page's other settings.
+router.post('/p/:id/proof/publish', async (req, res) => {
+  const p = req.project, publish = req.body.publish === '1';
+  const { error } = await req.sb.from('projects').update({ proof_published: publish }).eq('id', p.id);
+  const url = req.body.back === 'page' && publish && !error ? '/proof/' + p.slug : base(p) + '/proof';
+  if (error) return fail(res, base(p) + '/proof', error);
+  if (url.startsWith('/proof/')) return res.redirect(303, url);
+  back(res, url, publish ? 'Published. Your link now works for anyone.' : 'Unpublished. Your link now shows "not found" to everyone but you.');
+});
+
 // Everything in a project, as one JSON file.
 router.get('/p/:id/export.json', async (req, res, next) => {
   try {

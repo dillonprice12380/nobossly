@@ -2,6 +2,20 @@
 <% var fmtMonth = function (d) { return d ? new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : ''; };
    var fmtDay = function (d) { return d ? new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
    var OUT = { supported: 'Supported', refuted: 'Refuted', mixed: 'Mixed' }; %>
+<% if (typeof owner !== 'undefined' && owner) { %>
+<div class="owner-bar<%= owner.published ? '' : ' is-preview' %>" role="status">
+  <div class="wrap owner-bar-in">
+    <% if (owner.published) { %>
+      <span><strong>This is your live proof page.</strong> Only you see this bar. Anyone with the link sees the rest.</span>
+      <a class="btn btn-sm" href="/app/p/<%= owner.projectId %>/proof">Edit what it shows</a>
+    <% } else { %>
+      <span><strong>Preview: this page isn't published yet.</strong> Only you can see it. Anyone else who opens the link gets a "not found" page.</span>
+      <form method="post" action="/app/p/<%= owner.projectId %>/proof/publish" class="inline"><input type="hidden" name="publish" value="1"><input type="hidden" name="back" value="page"><button class="btn btn-sm btn-primary">Publish it now</button></form>
+      <a class="btn btn-sm" href="/app/p/<%= owner.projectId %>/proof">Edit first</a>
+    <% } %>
+  </div>
+</div>
+<% } %>
 <% if (m.example) { %><div class="wrap"><p class="warn" style="margin-top:1rem">This is an example proof page. The business and every number on it are made up. <a href="/signup">Make your own</a>.</p></div><% } %>
 <div class="band-tight band-white">
   <div class="wrap">
