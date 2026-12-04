@@ -1,0 +1,39 @@
+{
+  "answer": "Your side business is working when, over at least three full months, it brings in more than it costs, some of its sales come from customers who return or send others, and the profit per hour is climbing toward a rate you'd accept from an employer. Busy weeks, compliments and one big month don't count until a steady record backs them up.",
+  "takeaways": [
+    "Judge the business on money left after costs, never on revenue alone.",
+    "Use the average of the last three full months, so one good or bad month can't fool you.",
+    "Returning and referred customers are among the hardest signs to fake.",
+    "Divide profit by your hours. If that rate isn't rising, something needs to change.",
+    "Give it at least three months of records before judging and six before a big decision."
+  ],
+  "keywords": ["is my side business working", "side business profit", "how to know if your business is successful", "side hustle numbers to track", "three-month average revenue", "profit per hour", "customer acquisition cost small business"],
+  "about": ["Side business", "Small business metrics", "Profit", "Customer retention", "Customer acquisition cost"],
+  "faq": [
+    { "q": "How do I know if my side business is profitable?", "a": "Add up everything the business took in during a month and subtract every cost of earning it: materials, payment fees, software, shipping and ads. Do this for each of the last three full months and average them. If the average is above zero, the business is profitable; if it isn't, it's costing you money to keep." },
+    { "q": "How long should I give a side business before deciding if it works?", "a": "Keep records for at least three full months before judging it, and six before a large decision such as quitting your job. After a year, compare each month with the same month the year before, so seasons don't mislead you." },
+    { "q": "Should I count my own time as a cost?", "a": "Yes, for the hourly check. Divide the money left after costs by the hours you worked to see what the business pays you per hour, and count your hours when you work out what each new customer cost you." },
+    { "q": "Is revenue or profit the better sign that a business is working?", "a": "Profit. Revenue shows that people are buying, but profit shows whether the business can pay you. A business can grow its sales and still lose money if costs grow faster." },
+    { "q": "What if my business rarely gets repeat customers?", "a": "Count referrals instead: customers who came because a past customer recommended you. For one-time purchases such as wedding photography or roofing, referrals and reviews do the work that repeat sales do elsewhere." }
+  ],
+  "sources": [
+    { "name": "Economic Well-Being of U.S. Households in 2024: Employment and Gig Work", "publisher": "Board of Governors of the Federal Reserve System", "url": "https://www.federalreserve.gov/publications/2025-economic-well-being-of-us-households-in-2024-employment-and-gig-work.htm" },
+    { "name": "34.7 percent of business establishments born in 2013 were still operating in 2023", "publisher": "U.S. Bureau of Labor Statistics, The Economics Daily", "url": "https://www.bls.gov/opub/ted/2024/34-7-percent-of-business-establishments-born-in-2013-were-still-operating-in-2023.htm" }
+  ],
+  "howto": {
+    "name": "How to check whether a side business is working",
+    "time": "PT15M",
+    "steps": [
+      ["Work out money left after costs", "For each of the last three full months, subtract every cost of earning the money from what came in.", "the-five-numbers-that-tell-the-truth"],
+      ["Average the last three months", "Average the three monthly profit figures so one unusual month can't mislead you.", "the-five-numbers-that-tell-the-truth"],
+      ["Count returning or referred customers", "Find the share of sales from people who bought before or were sent by a past customer.", "the-five-numbers-that-tell-the-truth"],
+      ["Divide profit by your hours", "Divide the monthly profit by the hours you worked to get your rate per hour.", "the-five-numbers-that-tell-the-truth"],
+      ["Work out what a customer costs", "Add the money and hours spent winning customers and divide by the number of new customers.", "the-five-numbers-that-tell-the-truth"]
+    ]
+  },
+  "cta": {
+    "kicker": "Free, no card",
+    "h": "Let the record decide, instead of the mood",
+    "p": "Connect Stripe, Shopify or an affiliate network read-only, and NoBossly keeps your three-month average, cost per customer and progress to your goal up to date on its own. When the answer is yes, you'll have a page that proves it."
+  }
+}

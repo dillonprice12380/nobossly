@@ -108,7 +108,7 @@ app.get('/sitemap.xml', async (req, res, next) => {
       ...['/how-it-works', '/for', '/proof-labels', '/pricing', '/calculators', '/blog', '/about', '/what-we-dont-do', '/security', '/help', '/proof-example'].map(p => ({ loc: base + p, pri: '0.8' })),
       ...kinds.map(k => ({ loc: base + '/for/' + k.key, pri: '0.8' })),
       ...Object.keys(site.CALCS).map(k => ({ loc: base + '/calculators/' + k, pri: '0.7' })),
-      ...site.posts().map(p => ({ loc: base + '/blog/' + p.slug, mod: p.date, pri: '0.7' })),
+      ...site.posts().map(p => ({ loc: base + '/blog/' + p.slug, mod: p.updated, pri: '0.7' })),
       ...proofs.map(p => ({ loc: base + '/proof/' + p.slug, mod: p.updated_at, pri: '0.5' })),
       { loc: base + '/terms', pri: '0.3' }, { loc: base + '/privacy', pri: '0.3' }
     ];

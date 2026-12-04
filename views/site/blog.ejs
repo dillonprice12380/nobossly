@@ -1,16 +1,29 @@
 <%- include('../partials/head') %>
-<div class="page-head"><div><h1>Blog</h1><p class="muted">Notes on proof, verified numbers and building your own income. <a href="/blog.rss">RSS</a></p></div></div>
-<% if (!posts.length) { %>
-  <div class="callout" style="margin-top:1.6rem">
-    <p><strong>New posts are on the way.</strong> In the meantime, the <a href="/calculators">free calculators</a> and <a href="/how-it-works">how NoBossly works</a> are good places to start.</p>
+<link rel="stylesheet" href="/css/blog.css?v=1">
+<header class="bp-hero bl-hero">
+  <canvas class="bp-hero-field" data-hero-field aria-hidden="true"></canvas>
+  <div class="bp-hero-in">
+    <h1 class="bp-title" data-kinetic>The NoBossly blog</h1>
+    <p class="bp-dek">Plain-spoken notes on proving your own business works: the numbers worth watching, testimonials that hold up, and honest arithmetic for people building their own income. <a href="/blog.rss">RSS</a></p>
   </div>
-<% } %>
-<div class="post-list">
-  <% posts.forEach(function (p) { %>
-    <a class="post-item" href="/blog/<%= p.slug %>">
-      <time datetime="<%= p.date %>"><%= new Date(p.date + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) %></time>
-      <div><h2><%= p.title %></h2><p><%= p.description %></p></div>
-    </a>
-  <% }) %>
-</div>
+</header>
+<section class="bl-list">
+  <div class="wrap">
+    <% if (!posts.length) { %>
+      <div class="callout"><p><strong>New posts are on the way.</strong> In the meantime, the <a href="/calculators">free calculators</a> and <a href="/how-it-works">how NoBossly works</a> are good places to start.</p></div>
+    <% } %>
+    <% posts.forEach(function (p, i) { %>
+      <a class="bl-card<%= i === 0 ? ' bl-feature' : '' %> reveal" href="/blog/<%= p.slug %>">
+        <span class="bl-art" aria-hidden="true"><% if (p.image) { %><img src="<%= p.image %>" alt="" loading="<%= i ? 'lazy' : 'eager' %>" width="1200" height="630"><% } %></span>
+        <span class="bl-copy">
+          <span class="bl-meta"><%= p.category %> <span class="bp-dot"></span> <time datetime="<%= p.publish %>"><%= fmtDate(p.date) %></time> <span class="bp-dot"></span> <%= p.minutes %> minute read</span>
+          <strong class="bl-title"><%= p.title %></strong>
+          <span class="bl-desc"><%= p.description %></span>
+          <span class="bl-go">Read it</span>
+        </span>
+      </a>
+    <% }) %>
+  </div>
+</section>
+<script src="/js/blog.js?v=1" defer></script>
 <%- include('../partials/foot') %>
