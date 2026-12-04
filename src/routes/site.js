@@ -75,6 +75,23 @@ const FOR_BG = {
     glints: [1.4, 9.6, 19.6]
   }
 };
+// Where numbers come from, and the label each source gives them (flow diagram
+// on the builder pages).
+const SOURCES = {
+  stripe: ['Stripe', 'verified', 'Payments from Stripe come in on their own and show as Verified.'],
+  shopify: ['Shopify', 'verified', 'Paid orders from Shopify come in on their own and show as Verified.'],
+  square: ['Square', 'verified', 'Card sales from Square come in on their own and show as Verified.'],
+  gumroad: ['Gumroad', 'verified', 'Sales from Gumroad come in on their own and show as Verified.'],
+  lemon: ['Other payments', 'verified', 'Payment platforms you connect are read directly and show as Verified.'],
+  affiliate: ['Affiliate networks', 'verified', 'Commissions from connected networks come in labeled by network and show as Verified.'],
+  app_data: ['Your app database', 'verified', 'Counts from your own database, like signups this week, are read directly and show as Verified.'],
+  csv: ['CSV export', 'imported', 'A CSV export from any other tool shows as Imported, so readers know it came from a file.'],
+  hand: ['Typed in by you', 'self', "Anything you type in yourself shows as Self-reported. It still counts, and readers can see where it came from."],
+  quotes: ['Customer quotes', 'attested', 'Testimonials from people who confirm their email show as Attested.']
+};
+const sourcesFor = k => k.connect.filter(c => c !== 'csv' && SOURCES[c]).slice(0, 2).concat(['csv', 'hand', 'quotes'])
+  .map(c => ({ key: c, name: SOURCES[c][0], label: SOURCES[c][1], text: SOURCES[c][2] }));
+
 // How each builder type reads in a title ("NoBossly for local businesses").
 const FOR_PLURAL = { startup: 'startups and apps', creator: 'content creators', freelance: 'freelancers and service businesses',
   local: 'local businesses', ecommerce: 'online stores and products', publisher: 'publishers and affiliates' };
@@ -82,7 +99,7 @@ router.get('/for/:kind', (req, res, next) => {
   if (!K.isKind(req.params.kind) || req.params.kind === 'other') return next();
   const k = K.get(req.params.kind);
   const who = FOR_PLURAL[k.key] || k.label.toLowerCase();
-  render(res, 'site/for_kind', 'NoBossly for ' + who, 'A free proof workspace for ' + who + ': the numbers to track, the connections to use and a proof page for ' + k.proofFor + '.', { bare: true, k, who, copy: FOR[k.key], bg: FOR_BG[k.key] || null, calc: CALCS[FOR[k.key].calc] ? Object.assign({ key: FOR[k.key].calc }, CALCS[FOR[k.key].calc]) : null });
+  render(res, 'site/for_kind', 'NoBossly for ' + who, 'A free proof workspace for ' + who + ': the numbers to track, the connections to use and a proof page for ' + k.proofFor + '.', { bare: true, k, who, sources: sourcesFor(k), copy: FOR[k.key], bg: FOR_BG[k.key] || null, calc: CALCS[FOR[k.key].calc] ? Object.assign({ key: FOR[k.key].calc }, CALCS[FOR[k.key].calc]) : null });
 });
 router.get('/proof-labels', (req, res) => render(res, 'site/labels', 'Proof labels', 'Every number and quote on NoBossly is labeled verified, imported, attested or self-reported, so readers know what they are looking at.', { bare: true }));
 router.get('/pricing', (req, res) => render(res, 'site/pricing', 'Pricing', 'NoBossly is free. A paid plan for extras will come later, and anything free today stays free.', { bare: true }));
