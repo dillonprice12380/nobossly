@@ -29,10 +29,38 @@
     </div>
   </div>
 </section>
+<% var LB = { verified: ['pv-verified', 'Verified'], imported: ['pv-imported', 'Imported'], attested: ['pv-attested', 'Attested'], self: ['pv-self', 'Self-reported'] }; %>
+<% var lead = copy.example.rows.filter(function (r) { return r[2] === 'verified'; })[0] || copy.example.rows[0]; %>
 <section class="band">
-  <div class="wrap split">
-    <div><h2><%= copy.problem.h %></h2></div>
-    <div class="for-copy"><% copy.problem.p.forEach(function (x) { %><p><%= x %></p><% }) %></div>
+  <div class="wrap split for-problem">
+    <div>
+      <h2><%= copy.problem.h %></h2>
+      <div class="for-copy" style="margin-top:.8rem"><% copy.problem.p.forEach(function (x) { %><p><%= x %></p><% }) %></div>
+    </div>
+    <figure class="ba" data-ba>
+      <div class="ba-pane ba-before" aria-hidden="true">
+        <div class="ba-shot">
+          <span class="ba-shot-title"><%= lead[0] %></span>
+          <span class="ba-shot-num"><%= lead[1] %></span>
+          <svg viewBox="0 0 300 80" preserveAspectRatio="none"><polyline points="0,70 40,62 80,66 120,44 160,48 200,30 240,26 300,6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="ba-crop"></span><span class="ba-q">?</span>
+        </div>
+        <span class="ba-tag">A screenshot: no source, no date</span>
+      </div>
+      <div class="ba-pane ba-after" aria-hidden="true">
+        <div class="ba-proof">
+          <span class="ba-shot-title"><%= lead[0] %></span>
+          <span class="ba-shot-num"><%= lead[1] %></span>
+          <span class="pv <%= LB[lead[2]][0] %> pv-lg"><%= LB[lead[2]][1] %></span>
+          <span class="ba-source">Read from <%= sources[0].name %>, updated today</span>
+          <span class="ba-bars"><i style="height:42%"></i><i style="height:55%"></i><i style="height:51%"></i><i style="height:68%"></i><i style="height:74%"></i><i style="height:90%"></i></span>
+        </div>
+        <span class="ba-tag ba-tag-after">On NoBossly: the source travels with the number</span>
+      </div>
+      <span class="ba-handle" aria-hidden="true"><i></i></span>
+      <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Slide to compare a screenshot with the same number on a NoBossly proof page">
+      <figcaption class="sr-only">Comparison: the same number, <%= lead[1] %>, as a bare screenshot and as a labeled row on a proof page that says it was read from <%= sources[0].name %>.</figcaption>
+    </figure>
   </div>
 </section>
 <section class="band band-white">
@@ -44,28 +72,51 @@
   </div>
 </section>
 <section class="band">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Where your numbers come from</h2>
+      <p>Every number on your page carries a label that says where it came from. Tap a source to see how it's labeled.</p>
+    </div>
+    <div class="flow" data-flow data-sources='<%- JSON.stringify(sources).replace(/'/g, "&#39;") %>'>
+      <ul class="flow-list">
+        <% sources.forEach(function (s) { %><li><strong><%= s.name %></strong> <span class="pv <%= LB[s.label][0] %>"><%= LB[s.label][1] %></span><br><span class="small muted"><%= s.text %></span></li><% }) %>
+      </ul>
+    </div>
+    <p class="flow-caption" data-flow-caption aria-live="polite"></p>
+  </div>
+</section>
+<section class="band band-white">
   <div class="wrap split">
     <div>
       <h2>Who your proof page is for</h2>
       <p class="lead" style="margin-top:.4rem"><%= copy.show %>.</p>
       <p style="color:var(--ink-2);margin-top:1rem">Your page shows your goal and progress, the numbers you choose, the tests you finished and what customers wrote, each labeled verified, imported, attested or self-reported. You decide what's public, and income can show as a range.</p>
       <p style="margin-top:.8rem"><a href="/proof-labels">How the labels work</a> or <a href="/proof-example">see a full example page</a></p>
+      <div class="try" data-try-controls hidden>
+        <p class="try-title">Try the settings</p>
+        <label class="switch"><input type="checkbox" data-try-range> <span>Show money as a range</span></label>
+        <div class="try-filter" role="group" aria-label="Highlight numbers by label">
+          <span class="small muted">Highlight:</span>
+          <% ['verified', 'imported', 'self', 'attested'].forEach(function (l) { %><button type="button" class="pv <%= LB[l][0] %>" data-try-filter="<%= l %>" aria-pressed="false"><%= LB[l][1] %></button><% }) %>
+        </div>
+        <p class="small muted">Use the eye buttons on the card to hide a number. Hidden numbers aren't sent to your page at all.</p>
+      </div>
     </div>
-    <% var LB = { verified: ['pv-verified', 'Verified'], imported: ['pv-imported', 'Imported'], attested: ['pv-attested', 'Attested'], self: ['pv-self', 'Self-reported'] }; %>
-    <div class="proof-card" aria-label="Example of a NoBossly proof page for <%= k.label.toLowerCase() %>">
-      <div class="proof-card-head"><div><strong><%= copy.example.name %></strong><span class="small muted"><%= copy.example.kind %></span></div></div>
+    <div class="proof-card" data-try-card aria-label="Example of a NoBossly proof page for <%= k.label.toLowerCase() %>">
+      <div class="proof-card-head"><div><strong><%= copy.example.name %></strong><span class="small muted"><%= copy.example.kind %></span></div><span class="pv pv-verified" data-try-share hidden></span></div>
       <div class="proof-card-body">
         <div class="proof-rows">
-          <% copy.example.rows.forEach(function (r) { %><div class="proof-row"><span><%= r[0] %></span><b><%= r[1] %></b><span class="pv <%= LB[r[2]][0] %>"><%= LB[r[2]][1] %></span></div><% }) %>
+          <% copy.example.rows.forEach(function (r) { %><div class="proof-row" data-label="<%= r[2] %>"><span><%= r[0] %></span><b data-value="<%= r[1] %>"><%= r[1] %></b><span class="pv <%= LB[r[2]][0] %>"><%= LB[r[2]][1] %></span></div><% }) %>
         </div>
-        <div class="proof-quote">&ldquo;<%= copy.example.quote[0] %>&rdquo;
+        <p class="small muted try-hidden-note" data-try-note hidden></p>
+        <div class="proof-quote" data-label="attested">&ldquo;<%= copy.example.quote[0] %>&rdquo;
           <footer><span><%= copy.example.quote[1] %></span><span class="pv pv-attested">Attested</span></footer>
         </div>
       </div>
     </div>
   </div>
 </section>
-<section class="band band-white">
+<section class="band">
   <div class="wrap split">
     <div>
       <h2>Questions <%= who %> ask</h2>
@@ -77,4 +128,5 @@
   </div>
 </section>
 <section class="band band-ink"><div class="wrap center"><h2>Free for <%= who %></h2><p style="margin-top:.4rem">Set up your first project in a few minutes. No card needed.</p><div class="cta-row" style="justify-content:center"><a class="btn btn-primary btn-lg" href="/signup?kind=<%= k.key %>">Start free</a></div></div></section>
+<script src="/js/for.js?v=1" defer></script>
 <%- include('../partials/foot') %>
