@@ -82,7 +82,7 @@ router.get('/for/:kind', (req, res, next) => {
   if (!K.isKind(req.params.kind) || req.params.kind === 'other') return next();
   const k = K.get(req.params.kind);
   const who = FOR_PLURAL[k.key] || k.label.toLowerCase();
-  render(res, 'site/for_kind', 'NoBossly for ' + who, 'A free proof workspace for ' + who + ': the numbers to track, the connections to use and a proof page for ' + k.proofFor + '.', { bare: true, k, copy: FOR[k.key], bg: FOR_BG[k.key] || null });
+  render(res, 'site/for_kind', 'NoBossly for ' + who, 'A free proof workspace for ' + who + ': the numbers to track, the connections to use and a proof page for ' + k.proofFor + '.', { bare: true, k, who, copy: FOR[k.key], bg: FOR_BG[k.key] || null, calc: CALCS[FOR[k.key].calc] ? Object.assign({ key: FOR[k.key].calc }, CALCS[FOR[k.key].calc]) : null });
 });
 router.get('/proof-labels', (req, res) => render(res, 'site/labels', 'Proof labels', 'Every number and quote on NoBossly is labeled verified, imported, attested or self-reported, so readers know what they are looking at.', { bare: true }));
 router.get('/pricing', (req, res) => render(res, 'site/pricing', 'Pricing', 'NoBossly is free. A paid plan for extras will come later, and anything free today stays free.', { bare: true }));
@@ -230,41 +230,539 @@ router.use((req, res, next) => {
 
 // Per-type copy for /for/:kind.
 const FOR = {
-  startup: {
-    h1: 'Proof for your startup that a deck cannot fake',
-    lead: 'Signups, active users and revenue read straight from your app and Stripe, next to the interviews and tests that show why people stay.',
-    prove: ['People with the problem sign up', 'They come back', 'They pay, and keep paying'],
-    show: 'Co-founders, accelerators, early customers and investors'
+  "startup": {
+    "h1": "Proof for your startup that a deck cannot fake",
+    "lead": "Signups, active users and revenue read straight from your app and Stripe, next to the interviews and tests that show why people stay.",
+    "prove": [
+      "People with the problem sign up",
+      "They come back",
+      "They pay, and keep paying"
+    ],
+    "show": "Co-founders, accelerators, early customers and investors",
+    "problem": {
+      "h": "Everyone has a chart that goes up and to the right",
+      "p": [
+        "Investors and accelerators see a lot of decks, and most of them have the same screenshot of a line going up. What they can't see is where that number came from, or whether last month's jump was one big customer who already left.",
+        "NoBossly reads your signups and revenue from the source and labels every number. The people you're asking for money or time can check it themselves instead of taking your word for it."
+      ]
+    },
+    "uses": [
+      [
+        "Write down what has to be true",
+        "List the few things your startup needs to be true, like people with the problem sign up, they come back and they pay. Rate how risky each one is so you know which to test first."
+      ],
+      [
+        "Run small tests and keep the results",
+        "Each test records what you changed, what you measured and what counts as a pass. When it's done, mark the claim supported, refuted or mixed. Six months from now you'll have a dated record instead of a fuzzy memory."
+      ],
+      [
+        "Connect Stripe and your app",
+        "Revenue comes in from Stripe. Signups and active users can come straight from your own database through a read-only count you set up, so the numbers update without you typing them."
+      ],
+      [
+        "Collect quotes from real users",
+        "Send users a link to leave a testimonial. Once they confirm their email, the quote is labeled attested, and your page says how many you collected next to how many you show."
+      ]
+    ],
+    "example": {
+      "name": "Shiftly",
+      "kind": "Startup or app, example data",
+      "rows": [
+        [
+          "Monthly revenue",
+          "$4,180",
+          "verified"
+        ],
+        [
+          "Active users, last 30 days",
+          "612",
+          "verified"
+        ],
+        [
+          "Paying customers",
+          "87",
+          "verified"
+        ],
+        [
+          "Preorders from a CSV export",
+          "$1,200",
+          "imported"
+        ],
+        [
+          "User interviews logged",
+          "23",
+          "self"
+        ]
+      ],
+      "quote": [
+        "We moved our whole schedule over in an afternoon. I check it before I check email now.",
+        "Dana R., clinic manager. Paying customer."
+      ]
+    },
+    "calc": "customer-cost",
+    "faq": [
+      [
+        "Can I show investors my traction without showing exact revenue?",
+        "Yes. Income can show as a range instead of an exact figure, and you can turn off any section you'd rather keep private. Sections you turn off aren't sent to the page at all."
+      ],
+      [
+        "My product isn't on Stripe yet. Does that matter?",
+        "No. Import a CSV from whatever you use, or type the numbers in yourself. They'll carry the imported or self-reported label, which is honest and still useful."
+      ],
+      [
+        "Is my database safe if I connect it?",
+        "NoBossly only runs the counts you set up, like signups this week, and never writes to your database. The security page explains how connections and keys are handled."
+      ],
+      [
+        "Will NoBossly tell me what to build?",
+        "No. It doesn't coach or give advice. It keeps the record of what you tested and what happened, whatever method you follow."
+      ]
+    ]
   },
-  creator: {
-    h1: 'Show sponsors more than a follower count',
-    lead: 'Keep your audience numbers, affiliate and product income, and what readers and viewers say in one place, then share a page brands can trust.',
-    prove: ['Your audience buys what you recommend', 'Your list keeps growing', 'Sponsors get results'],
-    show: 'Sponsors, brand partners and your own audience'
+  "creator": {
+    "h1": "Show sponsors more than a follower count",
+    "lead": "Keep your audience numbers, affiliate and product income, and what readers and viewers say in one place, then share a page brands can trust.",
+    "prove": [
+      "Your audience buys what you recommend",
+      "Your list keeps growing",
+      "Sponsors get results"
+    ],
+    "show": "Sponsors, brand partners and your own audience",
+    "problem": {
+      "h": "Follower counts don't close sponsor deals anymore",
+      "p": [
+        "Brands have been burned by bought followers and screenshots cropped just right. What they really want to know is simple. When you recommend something, do people buy it?",
+        "NoBossly puts your affiliate income, product sales and audience numbers on one page, each labeled by where it came from, so a sponsor can see it for themselves."
+      ]
+    },
+    "uses": [
+      [
+        "Connect where the money comes in",
+        "Link your affiliate networks, Gumroad or Stripe, and commissions and sales come in on their own with the verified label. A sponsorship paid by bank transfer can be imported or added by hand."
+      ],
+      [
+        "Track the audience numbers you care about",
+        "Pick what matters for your channel, like subscribers, email list size or average views per post, and update it weekly. A short note each week keeps the context, like which video took off."
+      ],
+      [
+        "Hear from your audience",
+        "Send a short survey or a testimonial link to your list. Quotes from people who confirm their email show as attested, so a brand knows a real reader wrote them."
+      ],
+      [
+        "Test where new followers come from",
+        "Run up to three channels side by side, say short clips, a podcast guest spot and a newsletter swap. Log the time and money each one took, and see what each new subscriber or customer cost you."
+      ]
+    ],
+    "example": {
+      "name": "Trailmix Kitchen",
+      "kind": "Content creator, example data",
+      "rows": [
+        [
+          "Affiliate commissions",
+          "$2,940",
+          "verified"
+        ],
+        [
+          "Ebook sales on Gumroad",
+          "$610",
+          "verified"
+        ],
+        [
+          "Sponsor payments",
+          "$1,500",
+          "imported"
+        ],
+        [
+          "Email list",
+          "18,400",
+          "self"
+        ],
+        [
+          "Average views per video",
+          "41,000",
+          "self"
+        ]
+      ],
+      "quote": [
+        "I bought the pan he uses in every video. Two years later it is still the one I reach for.",
+        "Marcus T., newsletter reader. Paying customer."
+      ]
+    },
+    "calc": "quit-number",
+    "faq": [
+      [
+        "Does this replace my media kit?",
+        "It works next to it. Your media kit is what you say about your audience, and your proof page backs it up. Most creators put the link in their kit or in pitch emails."
+      ],
+      [
+        "Can I keep what one sponsor paid me private?",
+        "Yes. You choose which numbers and sections are public, and income can show as a range. Anything you turn off isn't sent to the page."
+      ],
+      [
+        "My platform doesn't connect. Can I still use it?",
+        "Yes. Most platforms let you export earnings as a CSV, and imported numbers get their own label. You can also type numbers in, and they show as self-reported."
+      ],
+      [
+        "Does NoBossly take a cut of my deals?",
+        "No. NoBossly is free and takes nothing from your income. A paid plan for extras may come later, and anything free now stays free."
+      ]
+    ]
   },
-  freelance: {
-    h1: 'Testimonials clients can believe',
-    lead: 'Collect testimonials from clients who confirm their email, track what each lead source brings in, and show income that comes straight from your payment account.',
-    prove: ['Clients get results', 'They come back and refer others', 'Your rate holds'],
-    show: 'New clients, agencies and partners'
+  "freelance": {
+    "h1": "Testimonials clients can believe",
+    "lead": "Collect testimonials from clients who confirm their email, track what each lead source brings in, and show income that comes straight from your payment account.",
+    "prove": [
+      "Clients get results",
+      "They come back and refer others",
+      "Your rate holds"
+    ],
+    "show": "New clients, agencies and partners",
+    "problem": {
+      "h": "Every freelancer says their clients love them",
+      "p": [
+        "Testimonials on a portfolio site are easy to write yourself, and prospective clients know it. A quote counts for more when the client confirmed it, and your income counts for more when it comes from your payment account instead of a screenshot.",
+        "That's what a NoBossly page shows. It's one link you can drop into a proposal or a cold email."
+      ]
+    },
+    "uses": [
+      [
+        "Send clients a testimonial link",
+        "When a project wraps, send the client your link. They write a few lines, pick how they know you and confirm their email. You get an attested quote you can share anywhere."
+      ],
+      [
+        "See which lead sources pay off",
+        "Log leads as they come in, with where they came from, how fast you replied and whether they signed. After a few months you'll see which sources turn into paying work."
+      ],
+      [
+        "Keep your income in one place",
+        "Connect Stripe or Square, or import a CSV from your invoicing tool. Your monthly income and your pace toward your goal update on their own."
+      ],
+      [
+        "Check your rate against your goal",
+        "The free rate calculator works out the hourly rate that reaches your income target after time off, costs and taxes. Put it next to what your projects actually pay."
+      ]
+    ],
+    "example": {
+      "name": "Rowan Studio",
+      "kind": "Freelancer or service, example data",
+      "rows": [
+        [
+          "Client payments",
+          "$7,250",
+          "verified"
+        ],
+        [
+          "Invoices from a CSV export",
+          "$1,100",
+          "imported"
+        ],
+        [
+          "Average project value",
+          "$2,400",
+          "self"
+        ],
+        [
+          "Repeat clients",
+          "62%",
+          "self"
+        ],
+        [
+          "Leads that signed, last 90 days",
+          "9 of 21",
+          "self"
+        ]
+      ],
+      "quote": [
+        "She rebuilt our booking flow in three weeks and our no-shows dropped by half. We hired her again in the spring.",
+        "Elena V., practice owner. Client."
+      ]
+    },
+    "calc": "freelance-rate",
+    "faq": [
+      [
+        "Do clients need an account to leave a testimonial?",
+        "No. They open your link, write their testimonial and confirm their email. That's all."
+      ],
+      [
+        "What if a client writes something I don't want public?",
+        "You decide which testimonials show. Your page still says how many you collected and how many you show, so it stays honest without you having to publish everything."
+      ],
+      [
+        "I work through agencies. Does that count?",
+        "Yes. Agency work is income like any other, and someone at the agency can leave a testimonial too. They just pick Client as the relationship."
+      ],
+      [
+        "Can I use this alongside Upwork or Fiverr reviews?",
+        "Sure. Those reviews stay on those platforms. Your proof page covers the rest, including clients you found on your own."
+      ]
+    ]
   },
-  local: {
-    h1: 'Proof for a local business, from the register to the reviews',
-    lead: 'Sales from Square or Stripe, repeat customers, and what regulars say, on one page you can show a landlord, a lender or a new partner.',
-    prove: ['People nearby come back', 'Your offer brings in new customers', 'The numbers cover the rent'],
-    show: 'Customers, landlords, lenders and local partners'
+  "local": {
+    "h1": "Proof for a local business, from the register to the reviews",
+    "lead": "Sales from Square or Stripe, repeat customers, and what regulars say, on one page you can show a landlord, a lender or a new partner.",
+    "prove": [
+      "People nearby come back",
+      "Your offer brings in new customers",
+      "The numbers cover the rent"
+    ],
+    "show": "Customers, landlords, lenders and local partners",
+    "problem": {
+      "h": "Landlords and lenders want more than a good feeling",
+      "p": [
+        "Renewing a lease, asking for a loan or pitching a partner, you'll get the same question. How is the business really doing? Answering it usually means a weekend digging through register reports.",
+        "NoBossly keeps your sales, repeat customers and what your regulars say on one page you can send as a link."
+      ]
+    },
+    "uses": [
+      [
+        "Connect your register",
+        "Hook up Square or Stripe and sales come in on their own. Use something else, or take a lot of cash? Import a CSV export or add your totals by hand."
+      ],
+      [
+        "Track the numbers you already watch",
+        "Weekly sales, how many customers come back, how many reviews you have. Update them when you close out the week and jot down what happened, like a rainy week or a busy street fair."
+      ],
+      [
+        "Collect what regulars say",
+        "Text or email your testimonial link to regulars, or print it on a receipt. They write a line or two and confirm their email, and the quote shows as attested."
+      ],
+      [
+        "Try an offer and see if it worked",
+        "Running a lunch special or a punch card? Write down what you expect it to do, run it for a few weeks and record what happened. Next time someone asks, you'll have the answer in writing."
+      ]
+    ],
+    "example": {
+      "name": "Northside Lunch Co.",
+      "kind": "Local business, example data",
+      "rows": [
+        [
+          "Card sales",
+          "$2,560",
+          "verified"
+        ],
+        [
+          "Catering invoices",
+          "$560",
+          "imported"
+        ],
+        [
+          "Repeat customers",
+          "38%",
+          "self"
+        ],
+        [
+          "Reviews this year",
+          "64",
+          "self"
+        ],
+        [
+          "Weekly sales, 12-week average",
+          "$780",
+          "verified"
+        ]
+      ],
+      "quote": [
+        "We order every Thursday now. Delivery is on time and the team stopped arguing about where to eat.",
+        "Priya S., office manager. Paying customer."
+      ]
+    },
+    "calc": "break-even",
+    "faq": [
+      [
+        "Do I need Square?",
+        "No. Square and Stripe connect directly, and anything else can come in as a CSV export from your register or bookkeeping software."
+      ],
+      [
+        "Can I show my landlord a range instead of exact sales?",
+        "Yes. Income can show as a range, and you can turn off any section you'd rather keep private."
+      ],
+      [
+        "Is this a review site?",
+        "No. Your proof page lives at its own link, and it's private until you publish it. Customers can't post to it. Testimonials only show up if you collect them and choose to show them."
+      ],
+      [
+        "How much time does it take each week?",
+        "A few minutes. Connected sales update on their own, and the rest is a couple of numbers and a short note when you close out the week."
+      ]
+    ]
   },
-  ecommerce: {
-    h1: 'Orders, reorders and reviews in one place',
-    lead: 'Read orders from Shopify, track repeat purchases, and compare which channels bring buyers at the lowest cost.',
-    prove: ['Shoppers buy at your price', 'They reorder', 'A channel brings buyers profitably'],
-    show: 'Buyers, wholesalers, marketplaces and lenders'
+  "ecommerce": {
+    "h1": "Orders, reorders and reviews in one place",
+    "lead": "Read orders from Shopify, track repeat purchases, and compare which channels bring buyers at the lowest cost.",
+    "prove": [
+      "Shoppers buy at your price",
+      "They reorder",
+      "A channel brings buyers profitably"
+    ],
+    "show": "Buyers, wholesalers, marketplaces and lenders",
+    "problem": {
+      "h": "Revenue alone doesn't say much about a store",
+      "p": [
+        "A store can post a big month and still lose money on every order. Wholesalers, marketplaces and lenders look past top-line sales. They want to know whether people come back and what it costs to bring them in.",
+        "NoBossly reads your orders, tracks repeat purchases and shows what each channel costs you, all on one page."
+      ]
+    },
+    "uses": [
+      [
+        "Connect Shopify",
+        "Paste an access token from your Shopify admin and paid orders come in on their own. Selling on Gumroad or through Stripe too? Connect those as well."
+      ],
+      [
+        "Watch reorders, not only orders",
+        "Track orders, average order value and how many buyers come back. A short weekly note keeps track of what changed, like a price test or a stockout."
+      ],
+      [
+        "Compare channels side by side",
+        "Test up to three channels at once, like paid social, influencer posts and email. Log what each cost in money and hours, and see the cost per customer for each."
+      ],
+      [
+        "Collect buyer reviews that hold up",
+        "Send buyers a testimonial link after delivery. Reviews from people who confirm their email show as attested."
+      ]
+    ],
+    "example": {
+      "name": "Fieldnote Goods",
+      "kind": "Online store, example data",
+      "rows": [
+        [
+          "Store revenue",
+          "$18,900",
+          "verified"
+        ],
+        [
+          "Paid orders last month",
+          "412",
+          "verified"
+        ],
+        [
+          "Wholesale invoices",
+          "$2,300",
+          "imported"
+        ],
+        [
+          "Repeat purchase rate",
+          "31%",
+          "self"
+        ],
+        [
+          "Cost per customer, email",
+          "$6.40",
+          "self"
+        ]
+      ],
+      "quote": [
+        "Third notebook from them. The paper takes a fountain pen without bleeding, which almost nothing does.",
+        "Jonah K., repeat buyer. Paying customer."
+      ]
+    },
+    "calc": "customer-cost",
+    "faq": [
+      [
+        "Does NoBossly need full access to my store?",
+        "No. It only reads paid orders. It doesn't change products, prices or anything else in your store."
+      ],
+      [
+        "I sell on Amazon or Etsy. Can I use this?",
+        "Yes, through a CSV export. Imported orders get their own label so it stays clear where they came from."
+      ],
+      [
+        "Will wholesalers actually look at this?",
+        "Some will. A link with labeled numbers is quicker to check than a spreadsheet attached to an email, and it answers the first questions most buyers ask."
+      ],
+      [
+        "Can I keep my margins private?",
+        "Yes. You choose what's public, income can show as a range, and anything you turn off isn't sent to the page."
+      ]
+    ]
   },
-  publisher: {
-    h1: 'Earnings proof for websites and newsletters',
-    lead: 'Commissions read from impact.com, CJ, Awin and more, labeled by network, with the traffic and list numbers that drive them.',
-    prove: ['Readers click and buy', 'Earnings are steady, not one lucky month', 'Traffic is growing'],
-    show: 'Advertisers, affiliate managers and site buyers'
+  "publisher": {
+    "h1": "Earnings proof for websites and newsletters",
+    "lead": "Commissions read from impact.com, CJ, Awin and more, labeled by network, with the traffic and list numbers that drive them.",
+    "prove": [
+      "Readers click and buy",
+      "Earnings are steady, not one lucky month",
+      "Traffic is growing"
+    ],
+    "show": "Advertisers, affiliate managers and site buyers",
+    "problem": {
+      "h": "A lucky month isn't a business",
+      "p": [
+        "One post takes off and the commissions roll in. Then they don't. Advertisers, affiliate managers and people looking to buy a site all ask the same thing. Are the earnings steady, and does the traffic behind them hold up?",
+        "NoBossly reads your commissions from the networks and shows them month by month, next to your traffic and list numbers."
+      ]
+    },
+    "uses": [
+      [
+        "Connect your affiliate networks",
+        "impact.com, CJ, Awin, PartnerStack, Rakuten, ClickBank and more connect directly, so commissions come in labeled by network. Anything else can come in as a CSV."
+      ],
+      [
+        "Track traffic next to earnings",
+        "Log monthly visitors, search clicks and list size, plus earnings per 1,000 visitors. Side by side, you can tell whether growth came from more traffic or from pages that earn better."
+      ],
+      [
+        "Note what changed each month",
+        "A search update, a post that started ranking, a program that cut its rates. A line each week builds a dated history for when someone asks why March dipped."
+      ],
+      [
+        "Send one link instead of screenshots",
+        "When an advertiser or a buyer asks for numbers, send your proof page. Every figure says whether it came from a network, a CSV or your own notes."
+      ]
+    ],
+    "example": {
+      "name": "The Gear Desk",
+      "kind": "Publisher, example data",
+      "rows": [
+        [
+          "Affiliate commissions, 6-month average",
+          "$3,460",
+          "verified"
+        ],
+        [
+          "Display ad earnings",
+          "$820",
+          "imported"
+        ],
+        [
+          "Monthly visitors",
+          "96,000",
+          "self"
+        ],
+        [
+          "Newsletter subscribers",
+          "7,900",
+          "self"
+        ],
+        [
+          "Earnings per 1,000 visitors",
+          "$44.60",
+          "self"
+        ]
+      ],
+      "quote": [
+        "Their tent reviews are the only ones I trust. I have bought three things off their picks and returned none.",
+        "Ana L., newsletter reader. Paying customer."
+      ]
+    },
+    "calc": "tax-set-aside",
+    "faq": [
+      [
+        "Which affiliate networks connect?",
+        "impact.com, CJ, Awin, PartnerStack, Rakuten, ClickBank, Admitad and Travelpayouts. If yours isn't on the list, export a CSV and import it."
+      ],
+      [
+        "Can a site buyer trust these numbers?",
+        "They can see which numbers came straight from a network and which were imported or typed in. That's more than most listings show, and a serious buyer will still do their own checks."
+      ],
+      [
+        "Will my earnings be public?",
+        "Only if you publish your page and leave that section on. Income can also show as a range."
+      ],
+      [
+        "Does NoBossly track my visitors?",
+        "No. NoBossly doesn't add any code to your site. You log traffic numbers yourself or import them."
+      ]
+    ]
   }
 };
 
