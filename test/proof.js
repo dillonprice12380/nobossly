@@ -192,8 +192,8 @@ ok('signed out, the header offers Start free', render('proof/confirmed.ejs', pag
   ok('old pages redirect somewhere useful', !wrong.length, wrong.join(', '));
   const app1 = await get('/app');
   ok('the workspace needs a login', app1.status === 302 && /\/login/.test(app1.loc));
-  const go = await get('/go/the-blox');
-  ok('the coaching link goes to The Blox, tagged', go.status === 302 && /betablox\.com\/theblox/.test(go.loc) && /utm_source=nobossly/.test(go.loc));
+  const go = await get('/go/old-link');
+  ok('old /go/ links send people home', go.status === 301 && go.loc === '/');
   const home = await get('/');
   ok('the home page says what it is and what it is not', home.body.includes('Proof that your business is working') && home.body.includes('A tool, not a course'));
   ok('...and shows all four labels', ['pv-verified', 'pv-imported', 'pv-attested', 'pv-self'].every(c => home.body.includes(c)));

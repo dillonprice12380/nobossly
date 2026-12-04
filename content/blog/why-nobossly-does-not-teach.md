@@ -1,6 +1,6 @@
 ---
 title: Why NoBossly does not teach
-description: We used to build lessons, levels and a community. We stopped. Here is why NoBossly is now only a tool, and where we send people who want coaching.
+description: We used to build lessons, levels and a community. We stopped. Here is why NoBossly is now only a tool.
 date: 2026-12-03
 ---
 
@@ -26,6 +26,6 @@ Teaching is a different job from record-keeping, and people who do it well put a
 
 ## If you want coaching
 
-If you want to learn how to build a business, with teaching, feedback from coaches and other founders around you, we point people to [The Blox](/go/the-blox), an entrepreneurship bootcamp and show run by the Kansas City incubator BetaBlox.
+NoBossly doesn't offer coaching. If you want teaching or feedback from coaches, look for a mentor, a program or a local small business center near you.
 
-Whatever you learn there or anywhere else, NoBossly is a place to keep the record of applying it. [Here is the full list of what we don't do](/what-we-dont-do).
+Whatever you learn, and wherever you learn it, NoBossly is a place to keep the record of applying it. [Here is the full list of what we don't do](/what-we-dont-do).

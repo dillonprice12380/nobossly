@@ -6,17 +6,16 @@
   <div class="card"><span class="stat-num"><%= stats.projects %></span><span class="muted">projects</span></div>
   <div class="card"><span class="stat-num"><%= stats.published %></span><span class="muted">proof pages live</span></div>
   <div class="card"><span class="stat-num"><%= stats.testimonials %></span><span class="muted">testimonials</span></div>
-  <div class="card"><span class="stat-num"><%= stats.clicks %></span><span class="muted">clicks to The Blox</span></div>
 </div>
 
 <% if (backfilled !== null && backfilled !== undefined) { %>
-<div class="card" style="margin-top:1.25rem;border-left:4px solid var(--green,#2e7d52)">
+<div class="card" style="margin-top:1.25rem;border-left:4px solid var(--pine)">
   <strong>Backfill complete:</strong> <%= backfilled %> OAuth profile<%= backfilled == 1 ? '' : 's' %> updated.
 </div>
 <% } %>
 
 <% if (backfillErr) { %>
-<div class="card" style="margin-top:1.25rem;border-left:4px solid #c0392b">
+<div class="card" style="margin-top:1.25rem;border-left:4px solid var(--danger)">
   <strong>Backfill error:</strong> <%= backfillErr %>. Make sure <code>SUPABASE_SERVICE_ROLE_KEY</code> is set in your <code>.env</code> file on the server (Supabase Dashboard &rarr; Settings &rarr; API).
 </div>
 <% } %>

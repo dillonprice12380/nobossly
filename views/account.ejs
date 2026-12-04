@@ -34,7 +34,7 @@
   </div>
 </div>
 
-<div class="card" style="border-color:#e8bdb9">
+<div class="card" style="border-color:var(--danger-line)">
   <h2 style="font-size:1.1rem;color:var(--danger)">Delete or deactivate</h2>
   <% if (p.delete_requested_at) { %>
     <p class="error">Your account is set to be deleted on <%= new Date(new Date(p.delete_requested_at).getTime() + 7 * 86400000).toLocaleDateString('en-US') %>.</p>
