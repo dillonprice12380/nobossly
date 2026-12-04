@@ -18,7 +18,7 @@
   <p class="small muted">Hides the project and takes its proof page offline. Nothing is deleted, and you can restore it from your project list.</p>
   <form method="post" action="/app/p/<%= project.id %>/settings" style="margin-top:.6rem"><input type="hidden" name="action" value="archive"><button class="btn">Archive project</button></form>
 </section>
-<section class="card form-card" style="border-color:#e8bdb9">
+<section class="card form-card" style="border-color:var(--danger-line)">
   <h2 style="font-size:1.1rem">Delete</h2>
   <p class="small muted">Deletes the project, its claims, tests, evidence, testimonials and tracked numbers. Your income log and connections stay. This cannot be undone.</p>
   <form method="post" action="/app/p/<%= project.id %>/settings" style="margin-top:.6rem"><input type="hidden" name="action" value="delete">

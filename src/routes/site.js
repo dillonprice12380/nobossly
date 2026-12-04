@@ -4,7 +4,6 @@
 // for pages that no longer exist.
 
 const express = require('express');
-const { quiet } = require('../db');
 const fs = require('fs');
 const path = require('path');
 const sanitizeHtml = require('sanitize-html');
@@ -12,7 +11,7 @@ const { marked } = require('marked');
 const K = require('../proof/kinds');
 const P = require('../proof/numbers');
 const page = require('../proof/page');
-const { anonClient, serviceClient } = require('../supabase');
+const { anonClient } = require('../supabase');
 
 const router = express.Router();
 const SITE = () => (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, '');
@@ -139,16 +138,9 @@ router.get('/:slug(terms|privacy)', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// ------------------------------------------------------------ outbound links
-// People looking for coaching are pointed to The Blox. Clicks are counted.
-const OUT = { 'the-blox': 'https://www.betablox.com/theblox/casting?utm_source=nobossly&utm_medium=referral&utm_campaign=coaching' };
-router.get('/go/:target(the-blox)', (req, res) => {
-  try {
-    const ref = String(req.get('referer') || '').replace(/^https?:\/\/[^/]+/, '').slice(0, 200) || null;
-    serviceClient().from('outbound_clicks').insert({ target: req.params.target, from_path: ref, signed_in: !!req.user }).then(...quiet('site: outbound click'));
-  } catch (_) { /* counting is best-effort */ }
-  res.redirect(302, OUT[req.params.target]);
-});
+// ------------------------------------------------------------ old outbound links
+// /go/ links pointed at a partner we no longer link to; send them home.
+router.get('/go/:target', (req, res) => res.redirect(301, '/'));
 
 // ------------------------------------------------- signed-in connections hub
 router.get('/connections', async (req, res, next) => {

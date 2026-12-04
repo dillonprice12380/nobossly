@@ -4,8 +4,7 @@ NoBossly is a free workspace for people building their own income. They write
 down what they need to prove, log what customers say, connect real numbers and
 publish a proof page where every number and quote is labeled by where it came
 from. It is a tool only: it does not teach, coach, run programs or host a
-community. People who want coaching are pointed to The Blox
-(`/go/the-blox`, clicks counted in `outbound_clicks`).
+community. It links to no coaching partner; old `/go/` links redirect home.
 
 ## The four labels
 

@@ -26,26 +26,26 @@ const esc = v => String(v == null ? '' : v)
 
 // One shell for every email, so they all look like they came from the same place.
 function shell(heading, bodyHtml, ctaLabel, ctaHref, why) {
-  return `<!doctype html><html><body style="margin:0;background:#f4f6f5;padding:28px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#14201c">
-  <table role="presentation" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e7e4;border-radius:14px">
+  return `<!doctype html><html><body style="margin:0;background:#f2f5f8;padding:28px 12px;font-family:Arial,Helvetica,sans-serif;color:#14284b">
+  <table role="presentation" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #d8dfe7;border-radius:14px">
     <tr><td style="padding:28px 30px 8px">
-      <p style="margin:0 0 18px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#10b981;font-weight:700">NoBossly</p>
-      <h1 style="margin:0 0 14px;font-size:23px;line-height:1.25;color:#14201c">${heading}</h1>
+      <p style="margin:0 0 18px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#0b6b4f;font-weight:700">NoBossly</p>
+      <h1 style="margin:0 0 14px;font-size:23px;line-height:1.25;color:#14284b">${heading}</h1>
       ${bodyHtml}
     </td></tr>
     <tr><td style="padding:6px 30px 30px">
-      <a href="${esc(ctaHref)}" style="display:inline-block;background:#10b981;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 22px;border-radius:9px">${esc(ctaLabel)}</a>
+      <a href="${esc(ctaHref)}" style="display:inline-block;background:#0b6b4f;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 22px;border-radius:9px">${esc(ctaLabel)}</a>
     </td></tr>
-    <tr><td style="padding:0 30px 26px;border-top:1px solid #eef2f0">
-      <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#6b7a74">
+    <tr><td style="padding:0 30px 26px;border-top:1px solid #e8edf2">
+      <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#6b7684">
         ${why || `You're getting this because you started a NoBossly account.
-        <a href="${SITE}/account" style="color:#6b7a74">Email settings</a>`}
+        <a href="${SITE}/account" style="color:#6b7684">Email settings</a>`}
       </p>
     </td></tr>
   </table></body></html>`;
 }
 
-const p = t => `<p style="margin:0 0 13px;font-size:15px;line-height:1.62;color:#33413b">${t}</p>`;
+const p = t => `<p style="margin:0 0 13px;font-size:15px;line-height:1.62;color:#3b4756">${t}</p>`;
 
 const TEMPLATES = {
   welcome: name => ({
@@ -86,8 +86,8 @@ const TEMPLATES = {
     });
     const safeUrl = u => (/^https:\/\/\S+$/i.test(String(u || '')) ? u : SITE + '/news');
     const list = groups.map(g =>
-      `<p style="margin:18px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#10b981;font-weight:700">${esc(g.label)}</p>`
-      + g.items.map(n => `<p style="margin:0 0 10px;font-size:15px;line-height:1.45"><a href="${esc(safeUrl(n.url))}" style="color:#14201c;font-weight:600;text-decoration:none">${esc(n.title)}</a><br><span style="font-size:12px;color:#6b7a74">${esc(n.publisher || 'News')}</span></p>`).join('')
+      `<p style="margin:18px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#0b6b4f;font-weight:700">${esc(g.label)}</p>`
+      + g.items.map(n => `<p style="margin:0 0 10px;font-size:15px;line-height:1.45"><a href="${esc(safeUrl(n.url))}" style="color:#14284b;font-weight:600;text-decoration:none">${esc(n.title)}</a><br><span style="font-size:12px;color:#6b7684">${esc(n.publisher || 'News')}</span></p>`).join('')
     ).join('');
     const top = items[0] ? String(items[0].title) : 'your week in news';
     return {
@@ -96,7 +96,7 @@ const TEMPLATES = {
         `Your week, ${esc(name)}.`,
         p(`The news that matters to ${esc(who)}, from the last seven days.`) + list,
         'See all the news', SITE + '/news',
-        `You're getting this because the weekly digest is on. <a href="${SITE}/account" style="color:#6b7a74">Turn it off</a> in account settings.`)
+        `You're getting this because the weekly digest is on. <a href="${SITE}/account" style="color:#6b7684">Turn it off</a> in account settings.`)
     };
   },
 

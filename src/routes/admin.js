@@ -37,10 +37,8 @@ router.get('/', async (req, res, next) => {
       count('profiles'), count('projects'), count('projects', q => q.eq('proof_published', true)), count('testimonials'),
       count('profiles', q => q.is('username', null))
     ]);
-    let clicks = 0;
-    try { const r = await serviceClient().from('outbound_clicks').select('id', { count: 'exact', head: true }).eq('target', 'the-blox'); clicks = r.count || 0; } catch (_) { /* optional */ }
     res.render('admin/home', {
-      title: 'Admin', stats: { users, projects, published, testimonials, clicks }, bareProfileCount: bare,
+      title: 'Admin', stats: { users, projects, published, testimonials }, bareProfileCount: bare,
       backfilled: req.query.backfilled !== undefined ? req.query.backfilled : null, backfillErr: req.query.backfillErr || null
     });
   } catch (e) { next(e); }
