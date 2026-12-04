@@ -411,10 +411,13 @@ async function channelData(req, p) {
   const trackerDays = ids.length ? await S.rows(req.sb.from('app_tracker_days').select('connection_id, tracker, day, new_items').in('connection_id', ids).not('new_items', 'is', null).limit(10000)) : [];
   const trackers = [];
   conns.data.forEach(c => ((c.config && c.config.trackers) || []).forEach(t => trackers.push({ ref: c.id + ':' + t.key, label: (c.label || 'App') + ': ' + t.label })));
-  const accounts = await S.rows(req.sb.from('channel_connections').select('id, provider, account_id, account_name, token_expires_at, status, last_error, last_synced_at, synced_through, created_at').eq('user_id', req.user.id).order('created_at'));
+  const accounts = await S.rows(req.sb.from('channel_connections').select('id, provider, account_id, account_name, token_expires_at, status, last_error, last_synced_at, synced_through, created_at, meta').eq('user_id', req.user.id).order('created_at'));
   const usedIds = [...new Set(channels.map(c => c.connection_id).filter(Boolean))];
-  const connDays = usedIds.length ? await S.rows(req.sb.from('channel_connection_days').select('connection_id, day, views, reach, link_taps, followers_total').in('connection_id', usedIds).order('day').limit(10000)) : [];
-  return { channels, entries, links, leads, linkDays, trackerDays, trackers, accounts, connDays };
+  const connDays = usedIds.length ? await S.rows(req.sb.from('channel_connection_days').select('connection_id, day, views, reach, link_taps, followers_total, likes, comments, saves, shares, interactions').in('connection_id', usedIds).order('day').limit(10000)) : [];
+  const media = usedIds.length ? await S.rows(req.sb.from('channel_media').select('connection_id, media_id, posted_at, media_type, product_type, permalink, caption, thumb_url, likes, comments, views, reach, saves, shares, interactions').in('connection_id', usedIds).order('posted_at', { ascending: false }).limit(5000)) : [];
+  const igSummaries = {};
+  accounts.filter(a => usedIds.includes(a.id) && a.provider === 'instagram').forEach(a => { igSummaries[a.id] = P.instagramSummary(a, media, connDays); });
+  return { channels, entries, links, leads, linkDays, trackerDays, trackers, accounts, connDays, igSummaries };
 }
 
 router.get('/p/:id/channels', async (req, res, next) => {

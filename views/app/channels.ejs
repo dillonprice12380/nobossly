@@ -59,6 +59,42 @@
               <div><dt>Per customer</dt><dd><%= r.perCustomer == null ? '-' : P.money(r.perCustomer) %></dd></div>
               <% if (r.followers != null) { %><div><dt>New followers</dt><dd><%= num(r.followers) %></dd></div><% } %>
             </dl>
+            <% var igs = ch && ch.connection_id ? d.igSummaries[ch.connection_id] : null; if (igs) { %>
+            <div class="ig-card" data-ig-card>
+              <div class="ig-head">
+                <% if (igs.picture) { %><img src="<%= igs.picture %>" alt="" width="40" height="40" referrerpolicy="no-referrer" loading="lazy"><% } else { %><span class="ch-acct-badge ig" aria-hidden="true"></span><% } %>
+                <div><strong><%= igs.name %></strong><% if (igs.displayName) { %> <span class="small muted"><%= igs.displayName %></span><% } %>
+                  <p class="ig-counts"><span><b><%= num(igs.posts) %></b> posts</span><span><b><%= num(igs.followers) %></b> followers</span><% if (igs.following != null) { %><span><b><%= num(igs.following) %></b> following</span><% } %></p></div>
+                <span class="pv pv-verified" style="margin-left:auto">Read from Instagram</span>
+              </div>
+              <div class="ig-tabs" role="tablist" aria-label="Period"><% igs.windows.forEach(function (w) { %><button type="button" role="tab" data-ig-tab="<%= w.key %>" aria-selected="<%= w.key === '30' ? 'true' : 'false' %>"><%= w.label %></button><% }) %></div>
+              <% igs.windows.forEach(function (w) { var a = w.account, ps = w.posts; %>
+                <div class="ig-panel" role="tabpanel" data-ig-panel="<%= w.key %>" <%= w.key === '30' ? '' : 'hidden' %>>
+                  <div class="ig-grid">
+                    <section>
+                      <p class="ig-sub">Account activity <span class="tiny muted"><%= a.days %> day<%= a.days === 1 ? '' : 's' %> counted</span></p>
+                      <dl class="ig-stats">
+                        <div><dt>Views</dt><dd><%= num(a.views) %></dd></div><div><dt>Likes</dt><dd><%= num(a.likes) %></dd></div><div><dt>Comments</dt><dd><%= num(a.comments) %></dd></div>
+                        <div><dt>Saves</dt><dd><%= num(a.saves) %></dd></div><div><dt>Shares</dt><dd><%= num(a.shares) %></dd></div><div><dt>Link taps</dt><dd><%= num(a.linkTaps) %></dd></div>
+                        <div><dt>Followers gained</dt><dd><%= a.followersGained == null ? '-' : (a.followersGained > 0 ? '+' : '') + num(a.followersGained) %></dd></div>
+                      </dl>
+                      <% if (a.partial && igs.since) { %><p class="tiny muted">Daily numbers go back to <%= fmtDay(igs.since) %> so far. Older days fill in with each read, back to three months, and from then on they keep adding up.</p><% } %>
+                      <% if (w.key === '1') { %><p class="tiny muted">Instagram reports a day up to two days late, so this shows the latest full day it has.</p><% } %>
+                    </section>
+                    <section>
+                      <p class="ig-sub">Posts published in this period <span class="tiny muted"><%= ps.count %> post<%= ps.count === 1 ? '' : 's' %></span></p>
+                      <dl class="ig-stats">
+                        <div><dt>Likes</dt><dd><%= num(ps.likes) %></dd></div><div><dt>Comments</dt><dd><%= num(ps.comments) %></dd></div><div><dt>Saves</dt><dd><%= num(ps.saves) %></dd></div>
+                        <div><dt>Shares</dt><dd><%= num(ps.shares) %></dd></div><div><dt>Views</dt><dd><%= num(ps.views) %></dd></div><div><dt>Reach</dt><dd><%= num(ps.reach) %></dd></div>
+                      </dl>
+                      <% if (ps.top.length) { %><div class="ig-top"><% ps.top.forEach(function (m) { %><a href="<%= m.permalink || '#' %>" target="_blank" rel="noopener" title="<%= m.caption || '' %>"><% if (m.thumb_url) { %><img src="<%= m.thumb_url %>" alt="" loading="lazy" referrerpolicy="no-referrer"><% } else { %><span class="ig-noimg"></span><% } %><span class="ig-top-n"><%= num(m.likes) %> likes, <%= num(m.comments) %> comments</span></a><% }) %></div><% } else { %><p class="tiny muted">No posts in this period.</p><% } %>
+                    </section>
+                  </div>
+                </div>
+              <% }) %>
+              <p class="tiny muted" style="margin-top:.5rem">Post numbers are each post's totals so far. Read every six hours, read-only.</p>
+            </div>
+            <% } %>
             <p class="ch-sources"><% if (!r.sources.length) { %><span class="tiny muted">No numbers yet. Open it to log some or connect a source.</span><% } %><% r.sources.forEach(function (s) { %><span class="pv <%= SRC[s][1] %>"><%= SRC[s][0] %></span><% }) %></p>
           </div>
         </div>
@@ -271,4 +307,5 @@
   </table></div>
   <% } %>
 </section>
+<script src="/js/channels.js?v=1" defer></script>
 <%- include('../partials/foot') %>

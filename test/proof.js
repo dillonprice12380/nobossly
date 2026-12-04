@@ -179,6 +179,18 @@ ok('...yet the collected count is still known', hidden.tcounts.collected === 4);
 const igImp = P.channelImpact([{ id: 'a', name: 'Instagram', connection_id: 'k' }], { connDays: [{ connection_id: 'k', day: '2026-11-01', views: 100, link_taps: 3 }, { connection_id: 'k', day: '2026-11-02', views: 50, link_taps: 1, followers_total: 200 }, { connection_id: 'k', day: '2026-11-09', followers_total: 230 }] }).rows[0];
 ok('channels: a connected Instagram adds views as reach, link taps as clicks, and followers gained', igImp.reach === 150 && igImp.clicks === 4 && igImp.followers === 30 && igImp.sources.includes('connector'));
 
+// Instagram over windows: posts by when they were published, account activity by day.
+const NOW_IG = new Date('2026-12-04T22:00:00Z');
+const igs = P.instagramSummary({ id: 'k', account_name: '@a', meta: { posts: 3, followers: 133 } }, [
+  { connection_id: 'k', media_id: '1', posted_at: '2026-12-04T10:00:00Z', likes: 10, comments: 2, saves: 1, views: 300 },
+  { connection_id: 'k', media_id: '2', posted_at: '2026-11-20T10:00:00Z', likes: 40, comments: 5, views: 900 },
+  { connection_id: 'k', media_id: '3', posted_at: '2026-01-10T10:00:00Z', likes: 100, comments: 9 }],
+  [{ connection_id: 'k', day: '2026-11-15', views: 50, likes: 4, followers_total: 120 }, { connection_id: 'k', day: '2026-12-03', views: 70, likes: 6 }, { connection_id: 'k', day: '2026-12-04', followers_total: 133 }], { now: NOW_IG });
+const w = k => igs.windows.find(x => x.key === k);
+ok('Instagram windows: posts count by when they were published', w('1').posts.count === 1 && w('7').posts.likes === 10 && w('30').posts.likes === 50 && w('365').posts.count === 3 && w('all').posts.comments === 16);
+ok('Instagram windows: account activity sums full days, and followers gained comes from the daily count', w('1').account.views === 70 && w('30').account.likes === 10 && w('30').account.followersGained === 13 && w('90').account.partial === true);
+ok('Instagram windows: the card knows posts and followers', igs.posts === 3 && igs.followers === 133 && igs.windows.length === 8);
+
 // publicProof: unpublished pages exist only for their owner.
 const fakeDb = proj => ({ from: table => { const q = new Proxy({}, { get: (t, k) => k === 'maybeSingle' ? () => Promise.resolve({ data: table === 'projects' ? proj : {}, error: null }) : k === 'then' ? (res => res({ data: [], error: null })) : () => q }); return q; } });
 const draft = { id: 'p9', user_id: 'owner', slug: 'draft-abcd', proof_published: false, proof_settings: {}, created_at: '2026-01-01' };
@@ -211,6 +223,7 @@ const pages = {
   'app/channels.ejs': Object.assign({}, proj, (() => {
     const chs = [{ id: 'c1', name: 'Instagram', kind: 'social' }, { id: 'c2', name: 'Events', kind: 'events', tracker_ref: 'k:t1', tracker_as: 'leads' }, { id: 'c3', name: 'Old', kind: 'other', archived_at: '2026-11-01' }];
     const dd = { channels: chs, entries: [{ id: 'e1', channel_id: 'c1', period_start: '2026-11-01', period_end: '2026-11-30', spend: 100, hours: 2, reach: 5000, clicks: 40, customers: 2, source: 'csv' }], links: [{ id: 'l1', channel_id: 'c1', code: 'abc1234', target_url: 'https://x.y/z', clicks: 7 }], linkDays: [{ link_id: 'l1', day: '2026-11-20', clicks: 7 }], leads: [{ id: 'l', name: 'Acme', stage: 'won', channel: 'events', value: 300, came_in_at: '2026-11-21T10:00:00Z', touches: 1 }], trackerDays: [{ connection_id: 'k', tracker: 't1', day: '2026-11-22', new_items: 5 }], trackers: [{ ref: 'k:t1', label: 'App: Users' }], accounts: [{ id: 'ig1', provider: 'instagram', account_name: '@northside', status: 'active', last_synced_at: '2026-12-04T10:00:00Z' }], connDays: [{ connection_id: 'ig1', day: '2026-11-20', views: 900, link_taps: 12 }] };
+    dd.igSummaries = { ig1: P.instagramSummary(Object.assign({ meta: { posts: 45, followers: 133, picture: 'https://x.y/p.jpg' } }, dd.accounts[0]), [{ connection_id: 'ig1', media_id: 'm1', posted_at: new Date(Date.now() - 3 * 86400000).toISOString(), likes: 20, comments: 3, saves: 2, views: 400, permalink: 'https://www.instagram.com/p/x/', thumb_url: 'https://x.y/t.jpg' }], dd.connDays) };
     chs[0].connection_id = 'ig1';
     return { d: dd, impact: P.channelImpact(chs, Object.assign({}, dd, { hourValue: 20 })), win: '90', WINDOWS: { 30: 'Last 30 days', 90: 'Last 90 days' }, rankBy: 'customers', site: 'https://nobossly.com', igReady: true, archived: [chs[2]], leads: dd.leads, stats: P.leadStats(dd.leads), stage: '', open: 'c1', project: Object.assign({}, project, { hour_value: 20 }) };
   })()),
