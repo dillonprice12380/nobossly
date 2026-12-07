@@ -142,9 +142,9 @@
                     <strong><%= acct.account_name || an.label %></strong>
                     <p class="tiny muted"><% if (acct.status === 'error') { %><span style="color:var(--danger)"><%= acct.last_error %></span><% } else if (acct.last_synced_at) { %>Last read <%= fmtWhen(acct.last_synced_at) %>. <%= r.connected ? (r.connected.days ? r.connected.days + (r.connected.days === 1 ? ' day' : ' days') + ' of activity in this period.' : '') : '' %><% } else { %>Waiting for the first read.<% } %></p>
                   </div>
-                  <form method="post" action="/budget/connect/<%= acct.provider %>/<%= acct.id %>/sync" class="inline"><input type="hidden" name="back" value="<%= backTo %>"><button class="btn btn-sm">Read now</button></form>
+                  <form method="post" action="/app/channels/connect/<%= acct.provider %>/<%= acct.id %>/sync" class="inline"><input type="hidden" name="back" value="<%= backTo %>"><button class="btn btn-sm">Read now</button></form>
                   <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>" class="inline"><input type="hidden" name="action" value="connection"><input type="hidden" name="connection_id" value=""><button class="btn btn-sm btn-ghost">Unlink</button></form>
-                  <form method="post" action="/budget/connect/<%= acct.provider %>/<%= acct.id %>/disconnect" class="inline" data-confirm="Disconnect <%= acct.account_name || an.label %>? NoBossly deletes its access and the numbers it read."><input type="hidden" name="back" value="<%= backTo %>"><button class="btn-link tiny" style="color:var(--danger)">Disconnect</button></form>
+                  <form method="post" action="/app/channels/connect/<%= acct.provider %>/<%= acct.id %>/disconnect" class="inline" data-confirm="Disconnect <%= acct.account_name || an.label %>? NoBossly deletes its access and the numbers it read."><input type="hidden" name="back" value="<%= backTo %>"><button class="btn-link tiny" style="color:var(--danger)">Disconnect</button></form>
                 </div>
                 <p class="tiny muted" style="margin-top:.4rem">Views count as reach, <%= acct.provider === 'linkedin' ? 'clicks on your posts' : 'taps on the links in your profile' %> as clicks, and followers gained comes from your follower count each day. Read every few hours.</p>
               <% } else { %>
@@ -159,7 +159,7 @@
                   <div class="ch-net-btns">
                   <% order.forEach(function (n) { var has = mine.some(function (a) { return a.provider === n.key; }); %>
                     <% if (n.ready) { %>
-                      <a class="btn btn-sm ch-ig-btn" href="/budget/connect/<%= n.key %>/start?back=<%= encodeURIComponent(backTo) %>&amp;channel=<%= r.id %>"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span><%= has ? 'Connect another ' + n.label : 'Connect ' + n.label %></a>
+                      <a class="btn btn-sm ch-ig-btn" href="/app/channels/connect/<%= n.key %>/start?back=<%= encodeURIComponent(backTo) %>&amp;channel=<%= r.id %>"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span><%= has ? 'Connect another ' + n.label : 'Connect ' + n.label %></a>
                     <% } else { %>
                       <span class="btn btn-sm" aria-disabled="true" style="opacity:.6;cursor:default"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span><%= n.label %>: being switched on</span>
                     <% } %>

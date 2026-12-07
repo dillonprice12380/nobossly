@@ -9,10 +9,10 @@
 // Needs NoBossly's LinkedIn app with the Community Management API product:
 //   LINKEDIN_CLIENT_ID, LINKEDIN_CLIENT_SECRET
 //   LINKEDIN_SCOPES (optional; default "r_organization_social rw_organization_admin")
-//   redirect URI  https://nobossly.com/budget/connect/linkedin/callback
+//   redirect URI  https://nobossly.com/app/channels/connect/linkedin/callback
 // Access lasts 60 days; with programmatic refresh on, a refresh token lasts a year.
 
-const { call, form, redirectUri } = require('./common');
+const { call, form, channelRedirectUri: redirectUri } = require('./common');
 const S = require('./social_common');
 
 const API = 'https://api.linkedin.com/rest';

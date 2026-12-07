@@ -181,9 +181,9 @@ ok('...yet the collected count is still known', hidden.tcounts.collected === 4);
   const SC = require('../src/connections/social_common');
   Object.assign(process.env, { FACEBOOK_APP_ID: 'fa', FACEBOOK_APP_SECRET: 'fs', TIKTOK_CLIENT_KEY: 'tk', TIKTOK_CLIENT_SECRET: 'ts', LINKEDIN_CLIENT_ID: 'li', LINKEDIN_CLIENT_SECRET: 'ls' });
   const fu = new URL(FB.authUrl('s1')), tu = new URL(TT.authUrl('s2')), lu = new URL(LI.authUrl('s3'));
-  ok('Facebook asks only to list Pages and read their posts and insights', fu.searchParams.get('scope') === 'pages_show_list,pages_read_engagement,read_insights' && /\/budget\/connect\/facebook\/callback$/.test(fu.searchParams.get('redirect_uri')));
+  ok('Facebook asks only to list Pages and read their posts and insights', fu.searchParams.get('scope') === 'pages_show_list,pages_read_engagement,read_insights' && /\/app\/channels\/connect\/facebook\/callback$/.test(fu.searchParams.get('redirect_uri')));
   ok('TikTok asks only for profile, stats and video list scopes', tu.searchParams.get('scope') === 'user.info.basic,user.info.profile,user.info.stats,video.list' && tu.searchParams.get('client_key') === 'tk');
-  ok('LinkedIn asks for Page reporting only', lu.searchParams.get('scope') === 'r_organization_social rw_organization_admin' && /\/budget\/connect\/linkedin\/callback$/.test(lu.searchParams.get('redirect_uri')));
+  ok('LinkedIn asks for Page reporting only', lu.searchParams.get('scope') === 'r_organization_social rw_organization_admin' && /\/app\/channels\/connect\/linkedin\/callback$/.test(lu.searchParams.get('redirect_uri')));
   const j = (status, body) => ({ status, json: async () => body });
   const fbFetch = perms => async url => /oauth\/access_token/.test(url) ? j(200, { access_token: /fb_exchange_token/.test(url) ? 'long' : 'short' })
     : /\/me\/permissions/.test(url) ? j(200, { data: perms.map(p => ({ permission: p, status: 'granted' })) })
@@ -295,8 +295,9 @@ for (const [f, d] of Object.entries(pages)) {
   const html = render('app/channels.ejs', Object.assign({}, cp, { d: dd, impact: P.channelImpact(dd.channels, dd), open: null }));
   if (process.env.DUMP_CHANNELS) fs.writeFileSync(process.env.DUMP_CHANNELS, html);
   ok('a TikTok channel says videos and reads from TikTok', html.includes('Read from TikTok') && html.includes('61</b> videos') && html.includes('52,000</b> likes in all'));
-  ok('an unconnected channel offers every network, and a network not set up yet says so', html.includes('/budget/connect/facebook/start') && html.includes('/budget/connect/tiktok/start') && html.includes('LinkedIn: being switched on') && html.includes('optgroup label="Facebook"'));
+  ok('an unconnected channel offers every network, and a network not set up yet says so', html.includes('/app/channels/connect/facebook/start') && html.includes('/app/channels/connect/tiktok/start') && !html.includes('/budget/connect') && html.includes('LinkedIn: being switched on') && html.includes('optgroup label="Facebook"'));
 }
+ok('social connections live under Channels & leads, not the budget', (() => { const r = require('../src/routes/channel_connect'); const b = fs.readFileSync(path.join(ROOT, 'src', 'routes', 'connect.js'), 'utf8'); return Object.keys(r.NETS).join() === 'instagram,facebook,tiktok,linkedin' && typeof r.instagramCallback === 'function' && !/facebook|tiktok|linkedin/.test(b) && /app\.use\('\/app\/channels'/.test(fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')); })());
 const proofHtml = render('proof/page.ejs', pages['proof/page.ejs']);
 const previewHtml = render('proof/page.ejs', Object.assign({}, pages['proof/page.ejs'], { owner: { projectId: 'p1', published: false } }));
 ok('the owner sees an unpublished page as a preview, with a way to publish it', previewHtml.includes('isn\'t published yet') && previewHtml.includes('/app/p/p1/proof/publish'));

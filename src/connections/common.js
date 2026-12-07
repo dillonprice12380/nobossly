@@ -97,15 +97,18 @@ function sinceOf(conn, now = new Date()) {
 
 // OAuth: a random state in a short-lived cookie, checked on the way back.
 const STATE_COOKIE = 'nb_oauth_state';
-function newState(res, provider) {
+// Income-log connections keep theirs under /budget/connect; the channel
+// connections pass { cookie: 'nb_ch_state', path: '/' } so it reaches both
+// /app/channels/connect and Instagram's registered /budget/connect callback.
+function newState(res, provider, { cookie = STATE_COOKIE, path = '/budget/connect' } = {}) {
   const state = provider + '.' + crypto.randomBytes(18).toString('base64url');
-  res.cookie(STATE_COOKIE, state, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 15 * 60 * 1000, path: '/budget/connect' });
+  res.cookie(cookie, state, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 15 * 60 * 1000, path });
   return state;
 }
-function checkState(req, res, provider) {
-  const want = req.cookies && req.cookies[STATE_COOKIE];
+function checkState(req, res, provider, { cookie = STATE_COOKIE, path = '/budget/connect' } = {}) {
+  const want = req.cookies && req.cookies[cookie];
   const got = String((req.query && req.query.state) || '');
-  res.clearCookie(STATE_COOKIE, { path: '/budget/connect' });
+  res.clearCookie(cookie, { path });
   if (!want || !got || !want.startsWith(provider + '.')) return false;
   const a = Buffer.from(want), b = Buffer.from(got);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
@@ -113,5 +116,7 @@ function checkState(req, res, provider) {
 
 const SITE = (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, '');
 const redirectUri = provider => SITE + '/budget/connect/' + provider + '/callback';
+// Connections that feed Channels & leads come back to the channels area.
+const channelRedirectUri = provider => SITE + '/app/channels/connect/' + provider + '/callback';
 
-module.exports = { call, form, secretOf, store, fail, saveIncome, incomeRow, sinceOf, newState, checkState, redirectUri, SITE, FIRST_DAYS };
+module.exports = { call, form, secretOf, store, fail, saveIncome, incomeRow, sinceOf, newState, checkState, redirectUri, channelRedirectUri, SITE, FIRST_DAYS };
