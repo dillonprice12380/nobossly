@@ -32,14 +32,18 @@ const explain = (status, body) => {
   if (status === 0) return 'Facebook did not answer. We will try again later.';
   if (e && (e.code === 190 || e.code === 102)) return 'Facebook says NoBossly is not allowed in any more. Connect Facebook again.';
   if (e && (e.code === 4 || e.code === 17 || e.code === 32 || e.code === 613)) return 'Facebook asked us to slow down. We will try again shortly.';
-  if (e && e.code === 10) return 'Facebook needs the Page\'s insights permission. Connect Facebook again and leave it ticked.';
-  return 'Facebook did not answer properly (' + (status || 'no response') + '). We will try again later.';
+  if (e && (e.error_subcode === 2874008 || /at least 100/i.test(e.message || ''))) return 'Facebook only shares insights for Pages with at least 100 likes or follows. Posts still come through.';
+  const said = e && e.message ? ' Facebook said: ' + String(e.message).replace(/\s+/g, ' ').slice(0, 140) : '';
+  if (e && e.code === 10) return 'Facebook would not share part of this Page\'s numbers.' + said;
+  return 'Facebook did not answer properly (' + (status || 'no response') + ').' + (said || ' We will try again later.');
 };
 
 function authUrl(state) {
   const p = { client_id: appId(), redirect_uri: redirectUri('facebook'), state, response_type: 'code' };
   if (process.env.FACEBOOK_LOGIN_CONFIG_ID) p.config_id = process.env.FACEBOOK_LOGIN_CONFIG_ID;
   else p.scope = SCOPES.join(',');
+  // Always show the screen where the member ticks which Pages NoBossly may read.
+  p.auth_type = 'rerequest';
   return 'https://www.facebook.com/' + VERSION + '/dialog/oauth?' + form(p);
 }
 

@@ -1,0 +1,28 @@
+<%- include('../partials/head') %>
+<% var num = function (n) { return n == null ? '-' : Number(n).toLocaleString('en-US'); }; var badge = { instagram: 'ig', facebook: 'fb', tiktok: 'tt', linkedin: 'li' }[provider]; %>
+<p class="small muted"><a href="<%= back %>?c=<%= channel.id %>#ch-<%= channel.id %>">Channels &amp; leads</a> / <%= channel.name %></p>
+<div class="page-head"><div>
+  <h1>Which <%= label %> account should <%= channel.name %> read?</h1>
+  <p class="muted"><%= fresh > 1 ? label + ' gave NoBossly ' + fresh + ' accounts. ' : '' %>Pick one for this channel. The others stay connected, ready for your other channels.</p>
+</div></div>
+<form method="post" action="/app/channels/connect/<%= provider %>/pick" class="card ch-pick">
+  <input type="hidden" name="channel" value="<%= channel.id %>">
+  <fieldset><legend class="sr-only"><%= label %> accounts</legend>
+  <% accounts.forEach(function (a, i) { var m = a.meta || {}; var chosen = channel.connection_id ? channel.connection_id === a.id : i === 0; %>
+    <label class="ch-pick-row">
+      <input type="radio" name="connection_id" value="<%= a.id %>" <%= chosen ? 'checked' : '' %>>
+      <% if (m.picture) { %><img src="<%= m.picture %>" alt="" width="40" height="40" loading="lazy" referrerpolicy="no-referrer"><% } else { %><span class="ch-acct-badge <%= badge %>" aria-hidden="true"></span><% } %>
+      <span class="ch-pick-text"><strong><%= a.account_name || label %></strong>
+        <span class="tiny muted"><%= m.followers != null ? num(m.followers) + ' followers' : '' %><%= m.posts != null ? (m.followers != null ? ', ' : '') + num(m.posts) + ' posts' : '' %><%= channel.connection_id === a.id ? ', on this channel now' : '' %></span></span>
+    </label>
+  <% }) %>
+  </fieldset>
+  <div class="row-start" style="margin-top:1rem">
+    <button class="btn btn-primary btn-sm">Use this account</button>
+    <a class="btn btn-sm" href="<%= back %>?c=<%= channel.id %>#ch-<%= channel.id %>">Back to channels</a>
+  </div>
+  <% if (provider === 'facebook') { %>
+    <p class="tiny muted" style="margin-top:1rem">Don't see a Page? <a href="/app/channels/connect/facebook/start?back=<%= encodeURIComponent(back) %>&amp;channel=<%= channel.id %>">Connect Facebook again</a> and tick it on the Pages screen. Personal profiles can't be listed: Facebook only shares numbers with outside apps for Pages, not for personal profiles.</p>
+  <% } %>
+</form>
+<%- include('../partials/foot') %>

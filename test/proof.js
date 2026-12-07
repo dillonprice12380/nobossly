@@ -294,10 +294,15 @@ for (const [f, d] of Object.entries(pages)) {
   dd.igSummaries = { tt1: P.instagramSummary(Object.assign({ meta: { posts: 61, followers: 4100, likes_total: 52000 } }, dd.accounts[0]), [{ connection_id: 'tt1', media_id: 'v1', posted_at: new Date(Date.now() - 2 * 86400000).toISOString(), likes: 300, comments: 12, shares: 8, views: 9000 }], [{ connection_id: 'tt1', day: '2026-12-01', followers_total: 4000, likes_total: 50000 }]) };
   const html = render('app/channels.ejs', Object.assign({}, cp, { d: dd, impact: P.channelImpact(dd.channels, dd), open: null }));
   if (process.env.DUMP_CHANNELS) fs.writeFileSync(process.env.DUMP_CHANNELS, html);
-  ok('a TikTok channel says videos and reads from TikTok', html.includes('Read from TikTok') && html.includes('61</b> videos') && html.includes('52,000</b> likes in all'));
+  ok('a TikTok channel says videos and reads from TikTok', html.includes('/app/channels/connect/tiktok/pick?channel=') && html.includes('Read from TikTok') && html.includes('61</b> videos') && html.includes('52,000</b> likes in all'));
   ok('an unconnected channel offers every network, and a network not set up yet says so', html.includes('/app/channels/connect/facebook/start') && html.includes('/app/channels/connect/tiktok/start') && !html.includes('/budget/connect') && html.includes('Connecting LinkedIn is being switched on') && html.includes('data-net-select') && /ch-card-connect[\s\S]*?<option value="facebook" selected/.test(html) && html.includes('aria-label="Facebook account"') && html.includes('class="ch-card-connect"'));
 }
 ok('social connections live under Channels & leads, not the budget', (() => { const r = require('../src/routes/channel_connect'); const b = fs.readFileSync(path.join(ROOT, 'src', 'routes', 'connect.js'), 'utf8'); return Object.keys(r.NETS).join() === 'instagram,facebook,tiktok,linkedin' && typeof r.instagramCallback === 'function' && !/facebook|tiktok|linkedin/.test(b) && /app\.use\('\/app\/channels'/.test(fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')); })());
+{
+  const ph = render('app/channel_pick.ejs', { title: 'x', provider: 'facebook', label: 'Facebook', channel: { id: 'c1', name: 'Facebook', project_id: 'p', connection_id: 'b' }, back: '/app/p/p/channels', fresh: 2,
+    accounts: [{ id: 'a', account_name: 'NoBossly', meta: { followers: 0 } }, { id: 'b', account_name: 'EnRoute Jobs', meta: { followers: 900, picture: 'https://scontent.example/x.jpg' } }] });
+  ok('the Page picker lists every Page, marks the current one and explains personal profiles', ph.includes('NoBossly') && ph.includes('EnRoute Jobs') && /value="b" checked/.test(ph) && ph.includes('on this channel now') && ph.includes('personal profiles'));
+}
 const proofHtml = render('proof/page.ejs', pages['proof/page.ejs']);
 const previewHtml = render('proof/page.ejs', Object.assign({}, pages['proof/page.ejs'], { owner: { projectId: 'p1', published: false } }));
 ok('the owner sees an unpublished page as a preview, with a way to publish it', previewHtml.includes('isn\'t published yet') && previewHtml.includes('/app/p/p1/proof/publish'));
