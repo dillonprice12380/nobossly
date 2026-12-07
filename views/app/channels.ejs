@@ -75,7 +75,7 @@
                     <section>
                       <p class="ig-sub">Account activity <% if (a.days) { %><span class="tiny muted"><%= a.days %> day<%= a.days === 1 ? '' : 's' %> counted</span><% } %></p>
                       <dl class="ig-stats">
-                        <% [['Views', a.views], ['Likes', a.likes], ['Comments', a.comments], ['Saves', a.saves], ['Shares', a.shares], [igs.provider === 'linkedin' ? 'Clicks' : 'Link taps', a.linkTaps], ['Interactions', igs.provider === 'facebook' ? a.interactions : null]].filter(function (x) { return dash(x[1]) || (igs.provider === 'instagram' && x[0] !== 'Interactions'); }).forEach(function (x) { %><div><dt><%= x[0] %></dt><dd><%= num(x[1]) %></dd></div><% }) %>
+                        <% [[igs.provider === 'threads' ? 'Profile views' : 'Views', a.views], ['Likes', a.likes], ['Comments', a.comments], ['Saves', a.saves], ['Shares', a.shares], [igs.provider === 'linkedin' ? 'Clicks' : 'Link taps', a.linkTaps], ['Interactions', igs.provider === 'facebook' ? a.interactions : null]].filter(function (x) { return dash(x[1]) || (igs.provider === 'instagram' && x[0] !== 'Interactions'); }).forEach(function (x) { %><div><dt><%= x[0] %></dt><dd><%= num(x[1]) %></dd></div><% }) %>
                         <div><dt>Followers gained</dt><dd><%= a.followersGained == null ? '-' : (a.followersGained > 0 ? '+' : '') + num(a.followersGained) %></dd></div>
                         <% if (a.likesGained != null) { %><div><dt>Likes gained</dt><dd><%= (a.likesGained > 0 ? '+' : '') + num(a.likesGained) %></dd></div><% } %>
                       </dl>
@@ -284,7 +284,7 @@
     <section class="card">
       <h2 style="font-size:1.05rem">Where channel numbers come from</h2>
       <ul class="ticks small" style="margin-top:.4rem">
-        <li><strong>Instagram, Facebook, TikTok, LinkedIn and YouTube</strong>, connected read-only: views, likes, comments, shares and followers.</li>
+        <li><strong>Instagram, Facebook, Threads, TikTok, LinkedIn and YouTube</strong>, connected read-only: views, likes, comments, shares and followers.</li>
         <li><strong>Tracked links</strong> count clicks for you.</li>
         <li><strong>Your lead list</strong> counts leads and won customers by channel.</li>
         <li><strong>App data</strong> counts sign-ups from your own database.</li>

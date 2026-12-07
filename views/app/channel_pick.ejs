@@ -1,5 +1,5 @@
 <%- include('../partials/head') %>
-<% var num = function (n) { return n == null ? '-' : Number(n).toLocaleString('en-US'); }; var badge = { instagram: 'ig', facebook: 'fb', tiktok: 'tt', linkedin: 'li', youtube: 'yt' }[provider]; %>
+<% var num = function (n) { return n == null ? '-' : Number(n).toLocaleString('en-US'); }; var badge = { instagram: 'ig', facebook: 'fb', tiktok: 'tt', linkedin: 'li', youtube: 'yt', threads: 'th' }[provider]; %>
 <p class="small muted"><a href="<%= back %>?c=<%= channel.id %>#ch-<%= channel.id %>">Channels &amp; leads</a> / <%= channel.name %></p>
 <div class="page-head"><div>
   <% var thing = (provider === 'facebook' || provider === 'linkedin') ? label + ' Page' : label + ' account'; var who = String(channel.name).toLowerCase() === label.toLowerCase() ? 'this channel' : 'your ' + channel.name + ' channel'; %>
