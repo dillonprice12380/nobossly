@@ -238,6 +238,26 @@ ok('...yet the collected count is still known', hidden.tcounts.collected === 4);
   ok('YouTube: a video keeps its views, likes, comments and thumbnail', vr.views === 900 && vr.interactions === 46 && vr.thumb_url === 'https://i.ytimg.com/vi/v1/mq.jpg' && vr.permalink === 'https://www.youtube.com/watch?v=v1');
   delete process.env.YOUTUBE_CLIENT_ID; delete process.env.YOUTUBE_CLIENT_SECRET;
 })();
+// Threads: read-only scopes, a long-lived token, daily account totals.
+(async () => {
+  const TH = require('../src/connections/threads');
+  Object.assign(process.env, { THREADS_APP_ID: 'tid', THREADS_APP_SECRET: 'ts' });
+  const tu = new URL(TH.authUrl('st'));
+  ok('Threads asks only for the profile and insights', tu.searchParams.get('scope') === 'threads_basic,threads_manage_insights' && /\/app\/channels\/connect\/threads\/callback$/.test(tu.searchParams.get('redirect_uri')));
+  const j = (status, body) => ({ status, json: async () => body });
+  const tf = perms => async url => /oauth\/access_token/.test(url) ? j(200, { access_token: 'short', user_id: 77, permissions: perms })
+    : /th_exchange_token/.test(url) ? j(200, { access_token: 'long', expires_in: 5184000 })
+    : /threads_insights/.test(url) ? j(200, { data: [{ name: 'followers_count', total_value: { value: 220 } }] })
+    : j(200, { id: '77', username: 'enroutejobs', name: 'EnRoute Jobs' });
+  const good = await TH.exchange('c', { fetchImpl: tf(['threads_basic', 'threads_manage_insights']) });
+  const extra = await TH.exchange('c', { fetchImpl: tf(['threads_basic', 'threads_manage_insights', 'threads_content_publish']) });
+  ok('Threads: the account comes back with the long-lived token and followers', good.accounts[0].token === 'long' && good.accounts[0].name === '@enroutejobs' && good.accounts[0].meta.followers === 220);
+  ok('Threads: a token that could post is refused', !!extra.error);
+  const di = await TH.dayInsights(async () => j(200, { data: [{ name: 'views', values: [{ value: 40 }, { value: 2 }] }, { name: 'likes', total_value: { value: 9 } }, { name: 'reposts', total_value: { value: 2 } }, { name: 'quotes', total_value: { value: 1 } }, { name: 'replies', total_value: { value: 3 } }] }), 't', '77', new Date('2026-12-01T00:00:00Z'));
+  const row = TH.dayRow({ id: 'c' }, '2026-12-01', di.values, new Date());
+  ok('Threads: a day keeps profile views, and reposts plus quotes count as shares', row.views === 42 && row.likes === 9 && row.comments === 3 && row.shares === 3 && row.interactions === 15);
+  delete process.env.THREADS_APP_ID; delete process.env.THREADS_APP_SECRET;
+})();
 // TikTok over windows: no daily activity, so gains come from the daily snapshots.
 const tts = P.instagramSummary({ id: 't', provider: 'tiktok', account_name: '@n', meta: { posts: 2, followers: 4100, likes_total: 52000 } },
   [{ connection_id: 't', media_id: 'v1', posted_at: '2026-12-01T10:00:00Z', likes: 300, comments: 12, shares: 8, views: 9000 }],
@@ -293,7 +313,7 @@ const pages = {
     const dd = { channels: chs, entries: [{ id: 'e1', channel_id: 'c1', period_start: '2026-11-01', period_end: '2026-11-30', spend: 100, hours: 2, reach: 5000, clicks: 40, customers: 2, source: 'csv' }], links: [{ id: 'l1', channel_id: 'c1', code: 'abc1234', target_url: 'https://x.y/z', clicks: 7 }], linkDays: [{ link_id: 'l1', day: '2026-11-20', clicks: 7 }], leads: [{ id: 'l', name: 'Acme', stage: 'won', channel: 'events', value: 300, came_in_at: '2026-11-21T10:00:00Z', touches: 1 }], trackerDays: [{ connection_id: 'k', tracker: 't1', day: '2026-11-22', new_items: 5 }], trackers: [{ ref: 'k:t1', label: 'App: Users' }], accounts: [{ id: 'ig1', provider: 'instagram', account_name: '@northside', status: 'active', last_synced_at: '2026-12-04T10:00:00Z' }], connDays: [{ connection_id: 'ig1', day: '2026-11-20', views: 900, link_taps: 12 }] };
     dd.igSummaries = { ig1: P.instagramSummary(Object.assign({ meta: { posts: 45, followers: 133, picture: 'https://x.y/p.jpg' } }, dd.accounts[0]), [{ connection_id: 'ig1', media_id: 'm1', posted_at: new Date(Date.now() - 3 * 86400000).toISOString(), likes: 20, comments: 3, saves: 2, views: 400, permalink: 'https://www.instagram.com/p/x/', thumb_url: 'https://x.y/t.jpg' }], dd.connDays) };
     chs[0].connection_id = 'ig1';
-    return { d: dd, impact: P.channelImpact(chs, Object.assign({}, dd, { hourValue: 20 })), win: '90', WINDOWS: { 30: 'Last 30 days', 90: 'Last 90 days' }, rankBy: 'customers', site: 'https://nobossly.com', igReady: true, nets: [{ key: 'instagram', label: 'Instagram', badge: 'ig', posts: 'posts', note: 'IG note.', ready: true }, { key: 'facebook', label: 'Facebook', badge: 'fb', posts: 'posts', note: 'FB note.', ready: true }, { key: 'tiktok', label: 'TikTok', badge: 'tt', posts: 'videos', note: 'TT note.', ready: true }, { key: 'linkedin', label: 'LinkedIn', badge: 'li', posts: 'posts', note: 'LI note.', ready: false }, { key: 'youtube', label: 'YouTube', badge: 'yt', posts: 'videos', note: 'YT note.', ready: true }], archived: [chs[2]], leads: dd.leads, stats: P.leadStats(dd.leads), stage: '', open: 'c1', project: Object.assign({}, project, { hour_value: 20 }) };
+    return { d: dd, impact: P.channelImpact(chs, Object.assign({}, dd, { hourValue: 20 })), win: '90', WINDOWS: { 30: 'Last 30 days', 90: 'Last 90 days' }, rankBy: 'customers', site: 'https://nobossly.com', igReady: true, nets: [{ key: 'instagram', label: 'Instagram', badge: 'ig', posts: 'posts', note: 'IG note.', ready: true }, { key: 'facebook', label: 'Facebook', badge: 'fb', posts: 'posts', note: 'FB note.', ready: true }, { key: 'tiktok', label: 'TikTok', badge: 'tt', posts: 'videos', note: 'TT note.', ready: true }, { key: 'linkedin', label: 'LinkedIn', badge: 'li', posts: 'posts', note: 'LI note.', ready: false }, { key: 'youtube', label: 'YouTube', badge: 'yt', posts: 'videos', note: 'YT note.', ready: true }, { key: 'threads', label: 'Threads', badge: 'th', posts: 'posts', note: 'TH note.', ready: true }], archived: [chs[2]], leads: dd.leads, stats: P.leadStats(dd.leads), stage: '', open: 'c1', project: Object.assign({}, project, { hour_value: 20 }) };
   })()),
   'app/channel_import.ejs': Object.assign({}, proj, { channel: { id: 'c1', name: 'Instagram' }, headers: ['Date', 'Impressions', 'Link clicks'], sample: [['2026-11-01', '100', '4']], map: { date: '0', reach: '1', clicks: '2' }, plan: { months: [{ period_start: '2026-11-01', rows: 1, reach: 100, clicks: 4 }], used: 1, skipped: 0 }, csv: 'Date,Impressions\n', filename: 'x.csv' }),
   'app/proof.ejs': Object.assign({}, proj, { metrics: [{ id: 'm1', label: 'Orders', public: true }], tcounts: P.testimonialCounts(ts), s: {}, proofUrl: 'https://nobossly.com/proof/x', site: 'https://nobossly.com' }),
@@ -320,7 +340,7 @@ for (const [f, d] of Object.entries(pages)) {
   ok('a TikTok channel says videos and reads from TikTok', html.includes('/app/channels/connect/tiktok/pick?channel=') && html.includes('Read from TikTok') && html.includes('61</b> videos') && html.includes('52,000</b> likes in all'));
   ok('an unconnected channel offers every network, and a network not set up yet says so', html.includes('/app/channels/connect/facebook/start') && html.includes('/app/channels/connect/tiktok/start') && !html.includes('/budget/connect') && html.includes('Connecting LinkedIn is being switched on') && html.includes('data-net-select') && /ch-card-connect[\s\S]*?<option value="facebook" selected/.test(html) && html.includes('aria-label="Facebook account"') && html.includes('class="ch-card-connect"'));
 }
-ok('social connections live under Channels & leads, not the budget', (() => { const r = require('../src/routes/channel_connect'); const b = fs.readFileSync(path.join(ROOT, 'src', 'routes', 'connect.js'), 'utf8'); return Object.keys(r.NETS).join() === 'instagram,facebook,tiktok,linkedin,youtube' && typeof r.instagramCallback === 'function' && !/facebook|tiktok|linkedin/.test(b) && /app\.use\('\/app\/channels'/.test(fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')); })());
+ok('social connections live under Channels & leads, not the budget', (() => { const r = require('../src/routes/channel_connect'); const b = fs.readFileSync(path.join(ROOT, 'src', 'routes', 'connect.js'), 'utf8'); return Object.keys(r.NETS).join() === 'instagram,facebook,tiktok,linkedin,youtube,threads' && typeof r.instagramCallback === 'function' && !/facebook|tiktok|linkedin/.test(b) && /app\.use\('\/app\/channels'/.test(fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')); })());
 {
   const ph = render('app/channel_pick.ejs', { title: 'x', provider: 'facebook', label: 'Facebook', channel: { id: 'c1', name: 'Facebook', project_id: 'p', connection_id: 'b' }, back: '/app/p/p/channels', fresh: 2,
     accounts: [{ id: 'a', account_name: 'NoBossly', meta: { followers: 0 } }, { id: 'b', account_name: 'EnRoute Jobs', meta: { followers: 900, picture: 'https://scontent.example/x.jpg' } }] });
