@@ -11,9 +11,9 @@
 // Needs NoBossly's Meta app (the same app as Instagram, with Facebook Login for
 // Business added): FACEBOOK_APP_ID, FACEBOOK_APP_SECRET, and optionally
 // FACEBOOK_LOGIN_CONFIG_ID (a Facebook Login for Business configuration).
-//   redirect URI  https://nobossly.com/budget/connect/facebook/callback
+//   redirect URI  https://nobossly.com/app/channels/connect/facebook/callback
 
-const { call, form, redirectUri } = require('./common');
+const { call, form, channelRedirectUri: redirectUri } = require('./common');
 const S = require('./social_common');
 
 const GRAPH = 'https://graph.facebook.com';

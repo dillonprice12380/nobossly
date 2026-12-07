@@ -12,9 +12,9 @@
 //
 // Access tokens last a day and refresh with a refresh token (a year).
 // Needs NoBossly's TikTok app: TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET.
-//   redirect URI  https://nobossly.com/budget/connect/tiktok/callback
+//   redirect URI  https://nobossly.com/app/channels/connect/tiktok/callback
 
-const { call, form, redirectUri } = require('./common');
+const { call, form, channelRedirectUri: redirectUri } = require('./common');
 const S = require('./social_common');
 
 const API = 'https://open.tiktokapis.com/v2';
