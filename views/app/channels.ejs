@@ -59,40 +59,40 @@
               <div><dt>Per customer</dt><dd><%= r.perCustomer == null ? '-' : P.money(r.perCustomer) %></dd></div>
               <% if (r.followers != null) { %><div><dt>New followers</dt><dd><%= num(r.followers) %></dd></div><% } %>
             </dl>
-            <% var igs = ch && ch.connection_id ? d.igSummaries[ch.connection_id] : null; if (igs) { %>
+            <% var igs = ch && ch.connection_id ? d.igSummaries[ch.connection_id] : null; if (igs) { var net = nets.find(function (n) { return n.key === igs.provider; }) || nets[0]; var dash = function (v) { return v != null; }; %>
             <div class="ig-card" data-ig-card>
               <div class="ig-head">
-                <% if (igs.picture) { %><img src="<%= igs.picture %>" alt="" width="40" height="40" referrerpolicy="no-referrer" loading="lazy"><% } else { %><span class="ch-acct-badge ig" aria-hidden="true"></span><% } %>
+                <% if (igs.picture) { %><img src="<%= igs.picture %>" alt="" width="40" height="40" referrerpolicy="no-referrer" loading="lazy"><% } else { %><span class="ch-acct-badge <%= net.badge %>" aria-hidden="true"></span><% } %>
                 <div><strong><%= igs.name %></strong><% if (igs.displayName) { %> <span class="small muted"><%= igs.displayName %></span><% } %>
-                  <p class="ig-counts"><span><b><%= num(igs.posts) %></b> posts</span><span><b><%= num(igs.followers) %></b> followers</span><% if (igs.following != null) { %><span><b><%= num(igs.following) %></b> following</span><% } %></p></div>
-                <span class="pv pv-verified" style="margin-left:auto">Read from Instagram</span>
+                  <p class="ig-counts"><% if (igs.posts != null) { %><span><b><%= num(igs.posts) %></b> <%= net.posts %></span><% } %><span><b><%= num(igs.followers) %></b> followers</span><% if (igs.following != null) { %><span><b><%= num(igs.following) %></b> following</span><% } %><% if (igs.likesTotal != null) { %><span><b><%= num(igs.likesTotal) %></b> likes in all</span><% } %></p></div>
+                <span class="pv pv-verified" style="margin-left:auto">Read from <%= net.label %></span>
               </div>
               <div class="ig-tabs" role="tablist" aria-label="Period"><% igs.windows.forEach(function (w) { %><button type="button" role="tab" data-ig-tab="<%= w.key %>" aria-selected="<%= w.key === '30' ? 'true' : 'false' %>"><%= w.label %></button><% }) %></div>
               <% igs.windows.forEach(function (w) { var a = w.account, ps = w.posts; %>
                 <div class="ig-panel" role="tabpanel" data-ig-panel="<%= w.key %>" <%= w.key === '30' ? '' : 'hidden' %>>
                   <div class="ig-grid">
                     <section>
-                      <p class="ig-sub">Account activity <span class="tiny muted"><%= a.days %> day<%= a.days === 1 ? '' : 's' %> counted</span></p>
+                      <p class="ig-sub">Account activity <% if (a.days) { %><span class="tiny muted"><%= a.days %> day<%= a.days === 1 ? '' : 's' %> counted</span><% } %></p>
                       <dl class="ig-stats">
-                        <div><dt>Views</dt><dd><%= num(a.views) %></dd></div><div><dt>Likes</dt><dd><%= num(a.likes) %></dd></div><div><dt>Comments</dt><dd><%= num(a.comments) %></dd></div>
-                        <div><dt>Saves</dt><dd><%= num(a.saves) %></dd></div><div><dt>Shares</dt><dd><%= num(a.shares) %></dd></div><div><dt>Link taps</dt><dd><%= num(a.linkTaps) %></dd></div>
+                        <% [['Views', a.views], ['Likes', a.likes], ['Comments', a.comments], ['Saves', a.saves], ['Shares', a.shares], [igs.provider === 'linkedin' ? 'Clicks' : 'Link taps', a.linkTaps], ['Interactions', igs.provider === 'facebook' ? a.interactions : null]].filter(function (x) { return dash(x[1]) || (igs.provider === 'instagram' && x[0] !== 'Interactions'); }).forEach(function (x) { %><div><dt><%= x[0] %></dt><dd><%= num(x[1]) %></dd></div><% }) %>
                         <div><dt>Followers gained</dt><dd><%= a.followersGained == null ? '-' : (a.followersGained > 0 ? '+' : '') + num(a.followersGained) %></dd></div>
+                        <% if (a.likesGained != null) { %><div><dt>Likes gained</dt><dd><%= (a.likesGained > 0 ? '+' : '') + num(a.likesGained) %></dd></div><% } %>
                       </dl>
+                      <% if (igs.provider === 'tiktok') { %><p class="tiny muted">TikTok doesn't share daily account numbers with other apps, so gains are counted from what NoBossly reads each day, starting the day you connected.</p><% } %>
                       <% if (a.partial && igs.since) { %><p class="tiny muted">Daily numbers go back to <%= fmtDay(igs.since) %> so far. Older days fill in with each read, back to three months, and from then on they keep adding up.</p><% } %>
-                      <% if (w.key === '1') { %><p class="tiny muted">Instagram reports a day up to two days late, so this shows the latest full day it has.</p><% } %>
+                      <% if (w.key === '1' && igs.provider !== 'tiktok') { %><p class="tiny muted"><%= net.label %> reports a day up to two days late, so this shows the latest full day it has.</p><% } %>
                     </section>
                     <section>
-                      <p class="ig-sub">Posts published in this period <span class="tiny muted"><%= ps.count %> post<%= ps.count === 1 ? '' : 's' %></span></p>
+                      <p class="ig-sub"><%= net.posts === 'videos' ? 'Videos' : 'Posts' %> published in this period <span class="tiny muted"><%= ps.count %> <%= net.posts.slice(0, -1) %><%= ps.count === 1 ? '' : 's' %></span></p>
                       <dl class="ig-stats">
-                        <div><dt>Likes</dt><dd><%= num(ps.likes) %></dd></div><div><dt>Comments</dt><dd><%= num(ps.comments) %></dd></div><div><dt>Saves</dt><dd><%= num(ps.saves) %></dd></div>
-                        <div><dt>Shares</dt><dd><%= num(ps.shares) %></dd></div><div><dt>Views</dt><dd><%= num(ps.views) %></dd></div><div><dt>Reach</dt><dd><%= num(ps.reach) %></dd></div>
+                        <% [[igs.provider === 'facebook' ? 'Reactions' : 'Likes', ps.likes], ['Comments', ps.comments], ['Saves', ps.saves], ['Shares', ps.shares], ['Views', ps.views], ['Reach', ps.reach]].filter(function (x) { return dash(x[1]) || igs.provider === 'instagram'; }).forEach(function (x) { %><div><dt><%= x[0] %></dt><dd><%= num(x[1]) %></dd></div><% }) %>
                       </dl>
-                      <% if (ps.top.length) { %><div class="ig-top"><% ps.top.forEach(function (m) { %><a href="<%= m.permalink || '#' %>" target="_blank" rel="noopener" title="<%= m.caption || '' %>"><% if (m.thumb_url) { %><img src="<%= m.thumb_url %>" alt="" loading="lazy" referrerpolicy="no-referrer"><% } else { %><span class="ig-noimg"></span><% } %><span class="ig-top-n"><%= num(m.likes) %> likes, <%= num(m.comments) %> comments</span></a><% }) %></div><% } else { %><p class="tiny muted">No posts in this period.</p><% } %>
+                      <% if (ps.top.length) { %><div class="ig-top"><% ps.top.forEach(function (m) { %><a href="<%= m.permalink || '#' %>" target="_blank" rel="noopener" title="<%= m.caption || '' %>"><% if (m.thumb_url) { %><img src="<%= m.thumb_url %>" alt="" loading="lazy" referrerpolicy="no-referrer"><% } else { %><span class="ig-noimg"></span><% } %><span class="ig-top-n"><%= m.views != null && igs.provider === 'tiktok' ? num(m.views) + ' views, ' : '' %><%= num(m.likes) %> likes, <%= num(m.comments) %> comments</span></a><% }) %></div><% } else { %><p class="tiny muted">No <%= net.posts %> in this period.</p><% } %>
                     </section>
                   </div>
                 </div>
               <% }) %>
-              <p class="tiny muted" style="margin-top:.5rem">Post numbers are each post's totals so far. Read every six hours, read-only.</p>
+              <p class="tiny muted" style="margin-top:.5rem"><%= net.posts === 'videos' ? 'Video' : 'Post' %> numbers are each one's totals so far. Read every six hours, read-only.</p>
             </div>
             <% } %>
             <p class="ch-sources"><% if (!r.sources.length) { %><span class="tiny muted">No numbers yet. Open it to log some or connect a source.</span><% } %><% r.sources.forEach(function (s) { %><span class="pv <%= SRC[s][1] %>"><%= SRC[s][0] %></span><% }) %></p>
@@ -135,34 +135,38 @@
             <section>
               <h3>Connected account <span class="pv pv-verified">Read-only</span></h3>
               <% var acct = ch && ch.connection_id ? d.accounts.find(function (a) { return a.id === ch.connection_id; }) : null; var backTo = '/app/p/' + project.id + '/channels'; %>
-              <% if (acct) { %>
+              <% if (acct) { var an = nets.find(function (n) { return n.key === acct.provider; }) || nets[0]; %>
                 <div class="ch-acct">
-                  <span class="ch-acct-badge ig" aria-hidden="true"></span>
+                  <span class="ch-acct-badge <%= an.badge %>" aria-hidden="true"></span>
                   <div style="flex:1;min-width:14rem">
-                    <strong><%= acct.account_name || 'Instagram' %></strong>
-                    <p class="tiny muted"><% if (acct.status === 'error') { %><span style="color:var(--danger)"><%= acct.last_error %></span><% } else if (acct.last_synced_at) { %>Last read <%= fmtWhen(acct.last_synced_at) %>. <%= r.connected ? r.connected.days + (r.connected.days === 1 ? ' day' : ' days') + ' of views, reach and link taps in this period.' : '' %><% } else { %>Waiting for the first read.<% } %></p>
+                    <strong><%= acct.account_name || an.label %></strong>
+                    <p class="tiny muted"><% if (acct.status === 'error') { %><span style="color:var(--danger)"><%= acct.last_error %></span><% } else if (acct.last_synced_at) { %>Last read <%= fmtWhen(acct.last_synced_at) %>. <%= r.connected ? (r.connected.days ? r.connected.days + (r.connected.days === 1 ? ' day' : ' days') + ' of activity in this period.' : '') : '' %><% } else { %>Waiting for the first read.<% } %></p>
                   </div>
-                  <form method="post" action="/budget/connect/instagram/<%= acct.id %>/sync" class="inline"><input type="hidden" name="back" value="<%= backTo %>"><button class="btn btn-sm">Read now</button></form>
+                  <form method="post" action="/budget/connect/<%= acct.provider %>/<%= acct.id %>/sync" class="inline"><input type="hidden" name="back" value="<%= backTo %>"><button class="btn btn-sm">Read now</button></form>
                   <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>" class="inline"><input type="hidden" name="action" value="connection"><input type="hidden" name="connection_id" value=""><button class="btn btn-sm btn-ghost">Unlink</button></form>
-                  <form method="post" action="/budget/connect/instagram/<%= acct.id %>/disconnect" class="inline" data-confirm="Disconnect <%= acct.account_name || 'Instagram' %>? NoBossly deletes its access and the numbers it read."><input type="hidden" name="back" value="<%= backTo %>"><button class="btn-link tiny" style="color:var(--danger)">Disconnect</button></form>
+                  <form method="post" action="/budget/connect/<%= acct.provider %>/<%= acct.id %>/disconnect" class="inline" data-confirm="Disconnect <%= acct.account_name || an.label %>? NoBossly deletes its access and the numbers it read."><input type="hidden" name="back" value="<%= backTo %>"><button class="btn-link tiny" style="color:var(--danger)">Disconnect</button></form>
                 </div>
-                <p class="tiny muted" style="margin-top:.4rem">Views count as reach, taps on the links in your profile as clicks, and followers gained comes from your follower count each day. Read every few hours.</p>
+                <p class="tiny muted" style="margin-top:.4rem">Views count as reach, <%= acct.provider === 'linkedin' ? 'clicks on your posts' : 'taps on the links in your profile' %> as clicks, and followers gained comes from your follower count each day. Read every few hours.</p>
               <% } else { %>
                 <p class="small muted">Let NoBossly read this channel's numbers for you. It can only read: it can't post, reply or change anything.</p>
+                <% var nm = String(r.name || '').toLowerCase(); var order = nets.slice().sort(function (x, y) { return (nm.indexOf(y.label.toLowerCase()) >= 0) - (nm.indexOf(x.label.toLowerCase()) >= 0); }); var mine = d.accounts.filter(function (a) { return nets.some(function (n) { return n.key === a.provider; }); }); %>
                 <div class="ch-connectors">
-                  <% var igAccts = d.accounts.filter(function (a) { return a.provider === 'instagram'; }); %>
-                  <% if (igAccts.length) { %>
+                  <% if (mine.length) { %>
                     <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>" class="row-start"><input type="hidden" name="action" value="connection">
-                      <select name="connection_id" aria-label="Instagram account"><% igAccts.forEach(function (a) { %><option value="<%= a.id %>"><%= a.account_name || 'Instagram' %></option><% }) %></select>
+                      <select name="connection_id" aria-label="Connected account"><% order.forEach(function (n) { var list = mine.filter(function (a) { return a.provider === n.key; }); if (!list.length) return; %><optgroup label="<%= n.label %>"><% list.forEach(function (a) { %><option value="<%= a.id %>"><%= a.account_name || n.label %></option><% }) %></optgroup><% }) %></select>
                       <button class="btn btn-sm">Use this account</button></form>
                   <% } %>
-                  <% if (igReady) { %>
-                    <a class="btn btn-sm ch-ig-btn" href="/budget/connect/instagram/start?back=<%= encodeURIComponent(backTo) %>&amp;channel=<%= r.id %>"><span class="ch-acct-badge ig" aria-hidden="true"></span><%= igAccts.length ? 'Connect another Instagram' : 'Connect Instagram' %></a>
-                  <% } else { %>
-                    <span class="btn btn-sm" aria-disabled="true" style="opacity:.6;cursor:default"><span class="ch-acct-badge ig" aria-hidden="true"></span>Instagram: being switched on</span>
-                  <% } %>
+                  <div class="ch-net-btns">
+                  <% order.forEach(function (n) { var has = mine.some(function (a) { return a.provider === n.key; }); %>
+                    <% if (n.ready) { %>
+                      <a class="btn btn-sm ch-ig-btn" href="/budget/connect/<%= n.key %>/start?back=<%= encodeURIComponent(backTo) %>&amp;channel=<%= r.id %>"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span><%= has ? 'Connect another ' + n.label : 'Connect ' + n.label %></a>
+                    <% } else { %>
+                      <span class="btn btn-sm" aria-disabled="true" style="opacity:.6;cursor:default"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span><%= n.label %>: being switched on</span>
+                    <% } %>
+                  <% }) %>
+                  </div>
                 </div>
-                <p class="tiny muted" style="margin-top:.5rem">Instagram needs a professional account (Creator or Business), a free switch in Instagram's settings. Coming next: YouTube, TikTok, Facebook, Meta Ads, Google Ads and Google Analytics.</p>
+                <p class="tiny muted" style="margin-top:.5rem"><%= order[0].note %> Coming next: YouTube, Meta Ads, Google Ads and Google Analytics.</p>
               <% } %>
             </section>
 
@@ -257,14 +261,14 @@
     <section class="card">
       <h2 style="font-size:1.05rem">Where channel numbers come from</h2>
       <ul class="ticks small" style="margin-top:.4rem">
-        <li><strong>Instagram</strong>, connected read-only: views, reach, link taps and followers.</li>
+        <li><strong>Instagram, Facebook, TikTok and LinkedIn</strong>, connected read-only: views, likes, comments, shares and followers.</li>
         <li><strong>Tracked links</strong> count clicks for you.</li>
         <li><strong>Your lead list</strong> counts leads and won customers by channel.</li>
         <li><strong>App data</strong> counts sign-ups from your own database.</li>
         <li><strong>CSV imports</strong> from Instagram, TikTok, YouTube Studio, Meta Ads, Google Ads, LinkedIn, Pinterest, Mailchimp, Kit, beehiiv or Google Analytics.</li>
         <li><strong>Typing them in</strong>, for anything else.</li>
       </ul>
-      <p class="tiny muted" style="margin-top:.6rem">Direct connections to YouTube, TikTok, Meta Ads, Google Ads, Google Analytics and email tools are coming next. Until then, a monthly CSV export does the same job.</p>
+      <p class="tiny muted" style="margin-top:.6rem">Direct connections to YouTube, Meta Ads, Google Ads, Google Analytics and email tools are coming next. Until then, a monthly CSV export does the same job.</p>
     </section>
   </aside>
 </div>

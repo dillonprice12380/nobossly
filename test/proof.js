@@ -175,6 +175,51 @@ ok('...yet the collected count is still known', hidden.tcounts.collected === 4);
   ok('Instagram: Meta\'s deletion requests are verified before anything is deleted', IG.parseSignedRequest(sig + '.' + payload).user_id === '1784' && IG.parseSignedRequest('AAAA.' + payload) === null);
   delete process.env.INSTAGRAM_APP_ID; delete process.env.INSTAGRAM_APP_SECRET;
 })();
+// Facebook, TikTok and LinkedIn: read-only, and each refuses a token with more.
+(async () => {
+  const FB = require('../src/connections/facebook'), TT = require('../src/connections/tiktok'), LI = require('../src/connections/linkedin');
+  const SC = require('../src/connections/social_common');
+  Object.assign(process.env, { FACEBOOK_APP_ID: 'fa', FACEBOOK_APP_SECRET: 'fs', TIKTOK_CLIENT_KEY: 'tk', TIKTOK_CLIENT_SECRET: 'ts', LINKEDIN_CLIENT_ID: 'li', LINKEDIN_CLIENT_SECRET: 'ls' });
+  const fu = new URL(FB.authUrl('s1')), tu = new URL(TT.authUrl('s2')), lu = new URL(LI.authUrl('s3'));
+  ok('Facebook asks only to list Pages and read their posts and insights', fu.searchParams.get('scope') === 'pages_show_list,pages_read_engagement,read_insights' && /\/budget\/connect\/facebook\/callback$/.test(fu.searchParams.get('redirect_uri')));
+  ok('TikTok asks only for profile, stats and video list scopes', tu.searchParams.get('scope') === 'user.info.basic,user.info.profile,user.info.stats,video.list' && tu.searchParams.get('client_key') === 'tk');
+  ok('LinkedIn asks for Page reporting only', lu.searchParams.get('scope') === 'r_organization_social rw_organization_admin' && /\/budget\/connect\/linkedin\/callback$/.test(lu.searchParams.get('redirect_uri')));
+  const j = (status, body) => ({ status, json: async () => body });
+  const fbFetch = perms => async url => /oauth\/access_token/.test(url) ? j(200, { access_token: /fb_exchange_token/.test(url) ? 'long' : 'short' })
+    : /\/me\/permissions/.test(url) ? j(200, { data: perms.map(p => ({ permission: p, status: 'granted' })) })
+    : /\/me\/accounts/.test(url) ? j(200, { data: [{ id: '55', name: 'Northside Bakes', access_token: 'pagetok', followers_count: 812 }, { id: '56', name: 'Second', access_token: 'p2' }] })
+    : j(200, { id: '900', name: 'Ana' });
+  const fbGood = await FB.exchange('c', { fetchImpl: fbFetch(['pages_show_list', 'pages_read_engagement', 'read_insights', 'public_profile']) });
+  const fbExtra = await FB.exchange('c', { fetchImpl: fbFetch(['pages_show_list', 'pages_read_engagement', 'read_insights', 'pages_manage_posts']) });
+  ok('Facebook: each Page comes back with its own token and the member\'s id for deletion requests', fbGood.accounts.length === 2 && fbGood.accounts[0].token === 'pagetok' && fbGood.accounts[0].meta.fb_user === '900' && fbGood.accounts[0].meta.followers === 812);
+  ok('Facebook: a token that could post is refused', !!fbExtra.error && !fbExtra.accounts);
+  const ttFetch = scope => async url => /oauth\/token/.test(url) ? j(200, { access_token: 'a1', refresh_token: 'r1', expires_in: 86400, open_id: 'o1', scope })
+    : j(200, { data: { user: { open_id: 'o1', username: 'northside', display_name: 'Northside', follower_count: 4100, likes_count: 52000, video_count: 61 } } });
+  const ttGood = await TT.exchange('c', { fetchImpl: ttFetch('user.info.basic,user.info.profile,user.info.stats,video.list') });
+  const ttExtra = await TT.exchange('c', { fetchImpl: ttFetch('user.info.basic,user.info.stats,video.list,video.publish') });
+  ok('TikTok: the account comes back with both tokens kept together', ttGood.accounts[0].name === '@northside' && SC.unpackPair(ttGood.accounts[0].token).refresh === 'r1' && ttGood.accounts[0].meta.followers === 4100);
+  ok('TikTok: a token that could post is refused', !!ttExtra.error);
+  // An expired TikTok token is refreshed and the new pair saved.
+  const saved = [];
+  const sc = { rpc: async (fn, args) => { if (fn === 'channel_connection_secret') return { data: SC.packPair('old', 'r1') }; saved.push(args); return { data: null }; } };
+  const acc = await TT.access(sc, { id: 'x', token_expires_at: '2026-12-01T00:00:00Z' }, { now: new Date('2026-12-02T00:00:00Z'), fetchImpl: async () => j(200, { access_token: 'new', refresh_token: 'r2', expires_in: 86400 }) });
+  ok('TikTok: an expired access token is refreshed and saved', acc.token === 'new' && SC.unpackPair(saved[0].p_secret).refresh === 'r2');
+  const liFetch = scope => async url => /accessToken/.test(url) ? j(200, { access_token: 'la', refresh_token: 'lr', expires_in: 5184000, scope })
+    : /organizationAcls/.test(url) ? j(200, { elements: [{ organization: 'urn:li:organization:123' }] }) : j(200, { localizedName: 'Northside Co', vanityName: 'northside' });
+  const liGood = await LI.exchange('c', { fetchImpl: liFetch('r_organization_social,rw_organization_admin') });
+  const liExtra = await LI.exchange('c', { fetchImpl: liFetch('r_organization_social,rw_organization_admin,w_organization_social') });
+  ok('LinkedIn: the Pages the member administers come back by name', liGood.accounts[0].account_id === '123' && liGood.accounts[0].name === 'Northside Co' && /company\/northside/.test(liGood.accounts[0].meta.link));
+  ok('LinkedIn: a token that could post is refused', !!liExtra.error);
+  // Facebook's daily insights: a day's value ends at end_time, so it belongs to the day before.
+  const fbDays = await FB.dailyInsights(async () => j(200, { data: [{ name: 'page_media_view', values: [{ value: 300, end_time: '2026-11-21T08:00:00+0000' }] }] }), 't', '55', new Date('2026-11-20T00:00:00Z'), new Date('2026-11-21T00:00:00Z'), new Set());
+  ok('Facebook: daily views land on the right day', fbDays.byDay['2026-11-20'] && fbDays.byDay['2026-11-20'].page_media_view === 300);
+  ['FACEBOOK_APP_ID', 'FACEBOOK_APP_SECRET', 'TIKTOK_CLIENT_KEY', 'TIKTOK_CLIENT_SECRET', 'LINKEDIN_CLIENT_ID', 'LINKEDIN_CLIENT_SECRET'].forEach(k => delete process.env[k]);
+})();
+// TikTok over windows: no daily activity, so gains come from the daily snapshots.
+const tts = P.instagramSummary({ id: 't', provider: 'tiktok', account_name: '@n', meta: { posts: 2, followers: 4100, likes_total: 52000 } },
+  [{ connection_id: 't', media_id: 'v1', posted_at: '2026-12-01T10:00:00Z', likes: 300, comments: 12, shares: 8, views: 9000 }],
+  [{ connection_id: 't', day: '2026-11-28', followers_total: 4000, likes_total: 50000 }, { connection_id: 't', day: '2026-12-04', followers_total: 4100, likes_total: 52000 }], { now: new Date('2026-12-04T22:00:00Z') });
+ok('TikTok windows: followers and likes gained come from the daily snapshots', tts.provider === 'tiktok' && tts.likesTotal === 52000 && tts.windows.find(x => x.key === '7').account.likesGained === 2000 && tts.windows.find(x => x.key === '7').account.followersGained === 100 && tts.windows.find(x => x.key === '7').posts.views === 9000);
 // A connected account's views, link taps and follower change add to the channel.
 const igImp = P.channelImpact([{ id: 'a', name: 'Instagram', connection_id: 'k' }], { connDays: [{ connection_id: 'k', day: '2026-11-01', views: 100, link_taps: 3 }, { connection_id: 'k', day: '2026-11-02', views: 50, link_taps: 1, followers_total: 200 }, { connection_id: 'k', day: '2026-11-09', followers_total: 230 }] }).rows[0];
 ok('channels: a connected Instagram adds views as reach, link taps as clicks, and followers gained', igImp.reach === 150 && igImp.clicks === 4 && igImp.followers === 30 && igImp.sources.includes('connector'));
@@ -225,7 +270,7 @@ const pages = {
     const dd = { channels: chs, entries: [{ id: 'e1', channel_id: 'c1', period_start: '2026-11-01', period_end: '2026-11-30', spend: 100, hours: 2, reach: 5000, clicks: 40, customers: 2, source: 'csv' }], links: [{ id: 'l1', channel_id: 'c1', code: 'abc1234', target_url: 'https://x.y/z', clicks: 7 }], linkDays: [{ link_id: 'l1', day: '2026-11-20', clicks: 7 }], leads: [{ id: 'l', name: 'Acme', stage: 'won', channel: 'events', value: 300, came_in_at: '2026-11-21T10:00:00Z', touches: 1 }], trackerDays: [{ connection_id: 'k', tracker: 't1', day: '2026-11-22', new_items: 5 }], trackers: [{ ref: 'k:t1', label: 'App: Users' }], accounts: [{ id: 'ig1', provider: 'instagram', account_name: '@northside', status: 'active', last_synced_at: '2026-12-04T10:00:00Z' }], connDays: [{ connection_id: 'ig1', day: '2026-11-20', views: 900, link_taps: 12 }] };
     dd.igSummaries = { ig1: P.instagramSummary(Object.assign({ meta: { posts: 45, followers: 133, picture: 'https://x.y/p.jpg' } }, dd.accounts[0]), [{ connection_id: 'ig1', media_id: 'm1', posted_at: new Date(Date.now() - 3 * 86400000).toISOString(), likes: 20, comments: 3, saves: 2, views: 400, permalink: 'https://www.instagram.com/p/x/', thumb_url: 'https://x.y/t.jpg' }], dd.connDays) };
     chs[0].connection_id = 'ig1';
-    return { d: dd, impact: P.channelImpact(chs, Object.assign({}, dd, { hourValue: 20 })), win: '90', WINDOWS: { 30: 'Last 30 days', 90: 'Last 90 days' }, rankBy: 'customers', site: 'https://nobossly.com', igReady: true, archived: [chs[2]], leads: dd.leads, stats: P.leadStats(dd.leads), stage: '', open: 'c1', project: Object.assign({}, project, { hour_value: 20 }) };
+    return { d: dd, impact: P.channelImpact(chs, Object.assign({}, dd, { hourValue: 20 })), win: '90', WINDOWS: { 30: 'Last 30 days', 90: 'Last 90 days' }, rankBy: 'customers', site: 'https://nobossly.com', igReady: true, nets: [{ key: 'instagram', label: 'Instagram', badge: 'ig', posts: 'posts', note: 'IG note.', ready: true }, { key: 'facebook', label: 'Facebook', badge: 'fb', posts: 'posts', note: 'FB note.', ready: true }, { key: 'tiktok', label: 'TikTok', badge: 'tt', posts: 'videos', note: 'TT note.', ready: true }, { key: 'linkedin', label: 'LinkedIn', badge: 'li', posts: 'posts', note: 'LI note.', ready: false }], archived: [chs[2]], leads: dd.leads, stats: P.leadStats(dd.leads), stage: '', open: 'c1', project: Object.assign({}, project, { hour_value: 20 }) };
   })()),
   'app/channel_import.ejs': Object.assign({}, proj, { channel: { id: 'c1', name: 'Instagram' }, headers: ['Date', 'Impressions', 'Link clicks'], sample: [['2026-11-01', '100', '4']], map: { date: '0', reach: '1', clicks: '2' }, plan: { months: [{ period_start: '2026-11-01', rows: 1, reach: 100, clicks: 4 }], used: 1, skipped: 0 }, csv: 'Date,Impressions\n', filename: 'x.csv' }),
   'app/proof.ejs': Object.assign({}, proj, { metrics: [{ id: 'm1', label: 'Orders', public: true }], tcounts: P.testimonialCounts(ts), s: {}, proofUrl: 'https://nobossly.com/proof/x', site: 'https://nobossly.com' }),
@@ -240,6 +285,17 @@ ok('every page gets the number helpers, even when its route forgets to pass them
 for (const [f, d] of Object.entries(pages)) {
   const html = render(f, d);
   ok(f, !html.startsWith('ERR') && html.includes('</html>'), html.startsWith('ERR') ? html.slice(0, 300) : undefined);
+}
+// The channel card speaks the connected network's language.
+{
+  const cp = pages['app/channels.ejs'], dd = Object.assign({}, cp.d);
+  dd.accounts = [{ id: 'tt1', provider: 'tiktok', account_name: '@northside', status: 'active', last_synced_at: '2026-12-04T10:00:00Z' }, { id: 'fb1', provider: 'facebook', account_name: 'Northside Bakes', status: 'active' }];
+  dd.channels = dd.channels.map((c, i) => (i === 0 ? Object.assign({}, c, { name: 'TikTok', connection_id: 'tt1' }) : i === 1 ? Object.assign({}, c, { connection_id: null }) : c));
+  dd.igSummaries = { tt1: P.instagramSummary(Object.assign({ meta: { posts: 61, followers: 4100, likes_total: 52000 } }, dd.accounts[0]), [{ connection_id: 'tt1', media_id: 'v1', posted_at: new Date(Date.now() - 2 * 86400000).toISOString(), likes: 300, comments: 12, shares: 8, views: 9000 }], [{ connection_id: 'tt1', day: '2026-12-01', followers_total: 4000, likes_total: 50000 }]) };
+  const html = render('app/channels.ejs', Object.assign({}, cp, { d: dd, impact: P.channelImpact(dd.channels, dd), open: null }));
+  if (process.env.DUMP_CHANNELS) fs.writeFileSync(process.env.DUMP_CHANNELS, html);
+  ok('a TikTok channel says videos and reads from TikTok', html.includes('Read from TikTok') && html.includes('61</b> videos') && html.includes('52,000</b> likes in all'));
+  ok('an unconnected channel offers every network, and a network not set up yet says so', html.includes('/budget/connect/facebook/start') && html.includes('/budget/connect/tiktok/start') && html.includes('LinkedIn: being switched on') && html.includes('optgroup label="Facebook"'));
 }
 const proofHtml = render('proof/page.ejs', pages['proof/page.ejs']);
 const previewHtml = render('proof/page.ejs', Object.assign({}, pages['proof/page.ejs'], { owner: { projectId: 'p1', published: false } }));
