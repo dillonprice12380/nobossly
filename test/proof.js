@@ -295,7 +295,7 @@ for (const [f, d] of Object.entries(pages)) {
   const html = render('app/channels.ejs', Object.assign({}, cp, { d: dd, impact: P.channelImpact(dd.channels, dd), open: null }));
   if (process.env.DUMP_CHANNELS) fs.writeFileSync(process.env.DUMP_CHANNELS, html);
   ok('a TikTok channel says videos and reads from TikTok', html.includes('Read from TikTok') && html.includes('61</b> videos') && html.includes('52,000</b> likes in all'));
-  ok('an unconnected channel offers every network, and a network not set up yet says so', html.includes('/app/channels/connect/facebook/start') && html.includes('/app/channels/connect/tiktok/start') && !html.includes('/budget/connect') && html.includes('LinkedIn: being switched on') && html.includes('optgroup label="Facebook"'));
+  ok('an unconnected channel offers every network, and a network not set up yet says so', html.includes('/app/channels/connect/facebook/start') && html.includes('/app/channels/connect/tiktok/start') && !html.includes('/budget/connect') && html.includes('Connecting LinkedIn is being switched on') && html.includes('data-net-select') && /data-net="facebook"[^>]*hidden/.test(html) && html.includes('aria-label="Facebook account"'));
 }
 ok('social connections live under Channels & leads, not the budget', (() => { const r = require('../src/routes/channel_connect'); const b = fs.readFileSync(path.join(ROOT, 'src', 'routes', 'connect.js'), 'utf8'); return Object.keys(r.NETS).join() === 'instagram,facebook,tiktok,linkedin' && typeof r.instagramCallback === 'function' && !/facebook|tiktok|linkedin/.test(b) && /app\.use\('\/app\/channels'/.test(fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')); })());
 const proofHtml = render('proof/page.ejs', pages['proof/page.ejs']);

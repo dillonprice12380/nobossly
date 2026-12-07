@@ -15,3 +15,17 @@
     });
   });
 })();
+
+// Connected account: the network picked in the dropdown decides which
+// connect button (and which saved accounts) show.
+(function () {
+  document.querySelectorAll('[data-net-picker]').forEach(function (box) {
+    var sel = box.querySelector('[data-net-select]');
+    if (!sel) return;
+    var show = function () {
+      box.querySelectorAll('[data-net]').forEach(function (p) { p.hidden = p.getAttribute('data-net') !== sel.value; });
+    };
+    sel.addEventListener('change', show);
+    show();
+  });
+})();

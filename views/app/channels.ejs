@@ -150,23 +150,30 @@
               <% } else { %>
                 <p class="small muted">Let NoBossly read this channel's numbers for you. It can only read: it can't post, reply or change anything.</p>
                 <% var nm = String(r.name || '').toLowerCase(); var order = nets.slice().sort(function (x, y) { return (nm.indexOf(y.label.toLowerCase()) >= 0) - (nm.indexOf(x.label.toLowerCase()) >= 0); }); var mine = d.accounts.filter(function (a) { return nets.some(function (n) { return n.key === a.provider; }); }); %>
-                <div class="ch-connectors">
-                  <% if (mine.length) { %>
-                    <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>" class="row-start"><input type="hidden" name="action" value="connection">
-                      <select name="connection_id" aria-label="Connected account"><% order.forEach(function (n) { var list = mine.filter(function (a) { return a.provider === n.key; }); if (!list.length) return; %><optgroup label="<%= n.label %>"><% list.forEach(function (a) { %><option value="<%= a.id %>"><%= a.account_name || n.label %></option><% }) %></optgroup><% }) %></select>
-                      <button class="btn btn-sm">Use this account</button></form>
-                  <% } %>
-                  <div class="ch-net-btns">
-                  <% order.forEach(function (n) { var has = mine.some(function (a) { return a.provider === n.key; }); %>
-                    <% if (n.ready) { %>
-                      <a class="btn btn-sm ch-ig-btn" href="/app/channels/connect/<%= n.key %>/start?back=<%= encodeURIComponent(backTo) %>&amp;channel=<%= r.id %>"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span><%= has ? 'Connect another ' + n.label : 'Connect ' + n.label %></a>
-                    <% } else { %>
-                      <span class="btn btn-sm" aria-disabled="true" style="opacity:.6;cursor:default"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span><%= n.label %>: being switched on</span>
-                    <% } %>
+                <div class="ch-connectors" data-net-picker>
+                  <label class="ch-net-pick"><span class="small">Network to connect</span>
+                    <select data-net-select aria-label="Network to connect">
+                      <% order.forEach(function (n, i) { %><option value="<%= n.key %>"<%= i === 0 ? ' selected' : '' %>><%= n.label %></option><% }) %>
+                    </select>
+                  </label>
+                  <% order.forEach(function (n, i) { var list = mine.filter(function (a) { return a.provider === n.key; }); %>
+                    <div class="ch-net-panel" data-net="<%= n.key %>"<%= i === 0 ? '' : ' hidden' %>>
+                      <% if (n.ready) { %>
+                        <a class="btn btn-primary btn-sm ch-ig-btn" href="/app/channels/connect/<%= n.key %>/start?back=<%= encodeURIComponent(backTo) %>&amp;channel=<%= r.id %>"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span><%= list.length ? 'Connect another ' + n.label + ' account' : 'Connect ' + n.label %></a>
+                      <% } else { %>
+                        <span class="btn btn-sm" aria-disabled="true" style="opacity:.6;cursor:default"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span>Connecting <%= n.label %> is being switched on</span>
+                      <% } %>
+                      <% if (list.length) { %>
+                        <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>" class="row-start ch-net-use"><input type="hidden" name="action" value="connection">
+                          <span class="small muted">or use one you've connected:</span>
+                          <select name="connection_id" aria-label="<%= n.label %> account"><% list.forEach(function (a) { %><option value="<%= a.id %>"><%= a.account_name || n.label %></option><% }) %></select>
+                          <button class="btn btn-sm">Use this account</button></form>
+                      <% } %>
+                      <p class="tiny muted" style="margin-top:.5rem"><%= n.note %></p>
+                    </div>
                   <% }) %>
-                  </div>
+                  <p class="tiny muted">Coming next: YouTube, Meta Ads, Google Ads and Google Analytics.</p>
                 </div>
-                <p class="tiny muted" style="margin-top:.5rem"><%= order[0].note %> Coming next: YouTube, Meta Ads, Google Ads and Google Analytics.</p>
               <% } %>
             </section>
 
@@ -311,5 +318,5 @@
   </table></div>
   <% } %>
 </section>
-<script src="/js/channels.js?v=1" defer></script>
+<script src="/js/channels.js?v=2" defer></script>
 <%- include('../partials/foot') %>
