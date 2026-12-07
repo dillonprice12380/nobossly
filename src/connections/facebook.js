@@ -3,6 +3,7 @@
 //
 //   pages_show_list        which Pages the member manages
 //   pages_read_engagement  the Page's posts, with reactions, comments and shares
+//   pages_read_user_content  needed by Facebook to list a Page's posts
 //   read_insights          the Page's daily views, engagement and follows
 //
 // Each Page the member picks becomes its own connection. Page tokens made from
@@ -18,7 +19,7 @@ const S = require('./social_common');
 
 const GRAPH = 'https://graph.facebook.com';
 const VERSION = 'v25.0';
-const SCOPES = ['pages_show_list', 'pages_read_engagement', 'read_insights'];
+const SCOPES = ['pages_show_list', 'pages_read_engagement', 'pages_read_user_content', 'read_insights'];
 const ALLOWED = new Set(SCOPES.concat(['public_profile', 'business_management']));
 const DAY_METRICS = ['page_media_view', 'page_total_media_view_unique', 'page_post_engagements', 'page_daily_follows_unique'];
 const POST_METRICS = ['post_media_view', 'post_total_media_view_unique', 'post_clicks'];
