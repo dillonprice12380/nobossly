@@ -95,9 +95,23 @@
               <p class="tiny muted" style="margin-top:.5rem"><%= net.posts === 'videos' ? 'Video' : 'Post' %> numbers are each one's totals so far. Read every six hours, read-only.</p>
             </div>
             <% } %>
-            <p class="ch-sources"><% if (!r.sources.length) { %><span class="tiny muted">No numbers yet. Open it to log some or connect a source.</span><% } %><% r.sources.forEach(function (s) { %><span class="pv <%= SRC[s][1] %>"><%= SRC[s][0] %></span><% }) %></p>
+            <p class="ch-sources"><% if (!r.sources.length) { %><span class="tiny muted">No numbers yet. Connect an account below, or log some.</span><% } %><% r.sources.forEach(function (s) { %><span class="pv <%= SRC[s][1] %>"><%= SRC[s][0] %></span><% }) %></p>
           </div>
         </div>
+        <% var cardNm = String(r.name || '').toLowerCase(); var cardMatch = nets.find(function (n) { return cardNm.indexOf(n.label.toLowerCase()) >= 0; }); if (!(ch && ch.connection_id) && (cardMatch || r.kind === 'social' || r.kind === 'video')) { var cardOrder = nets.slice().sort(function (x, y) { return (y === cardMatch) - (x === cardMatch); }); var cardBack = '/app/p/' + project.id + '/channels'; %>
+          <div class="ch-card-connect" data-net-picker>
+            <span class="small"><strong>Connect an account</strong> <span class="muted">to bring in its numbers, read-only</span></span>
+            <select data-net-select aria-label="Network to connect for <%= r.name %>">
+              <% cardOrder.forEach(function (n, i) { %><option value="<%= n.key %>"<%= i === 0 ? ' selected' : '' %>><%= n.label %></option><% }) %>
+            </select>
+            <% cardOrder.forEach(function (n, i) { %>
+              <span class="ch-net-panel" data-net="<%= n.key %>"<%= i === 0 ? '' : ' hidden' %>>
+                <% if (n.ready) { %><a class="btn btn-primary btn-sm ch-ig-btn" href="/app/channels/connect/<%= n.key %>/start?back=<%= encodeURIComponent(cardBack) %>&amp;channel=<%= r.id %>"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span>Connect <%= n.label %></a>
+                <% } else { %><span class="btn btn-sm" aria-disabled="true" style="opacity:.6;cursor:default"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span><%= n.label %> is being switched on</span><% } %>
+              </span>
+            <% }) %>
+          </div>
+        <% } %>
         <details class="ch-more" <%= isOpen ? 'open' : '' %>>
           <summary class="btn btn-sm">Log numbers, links and data</summary>
           <div class="ch-panels">
@@ -318,5 +332,5 @@
   </table></div>
   <% } %>
 </section>
-<script src="/js/channels.js?v=2" defer></script>
+<script src="/js/channels.js?v=3" defer></script>
 <%- include('../partials/foot') %>
