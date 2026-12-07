@@ -47,6 +47,7 @@ async function callback(p, req, res, next) {
     res.clearCookie(BACK, { path: '/' });
     const back = safeBack(ctx.back) + (ID.test(String(ctx.channel || '')) ? '?c=' + ctx.channel + '#ch-' + ctx.channel : '');
     if (ctx.p !== p || !common.checkState(req, res, p, STATE)) return go(res, back, 'That ' + n.label + ' connection did not finish. Try again.');
+    if (/unauthorized_scope/i.test(String(req.query.error || ''))) return go(res, back, n.label + ' hasn\'t switched on NoBossly\'s access to Page numbers yet. ' + (p === 'linkedin' ? 'LinkedIn is reviewing the request and will email when it\'s approved; connect again after that.' : 'Try again later.'));
     if (req.query.error || !req.query.code) return go(res, back, n.label + ' was not connected' + (/denied|cancel/i.test(String(req.query.error || '') + String(req.query.error_reason || '')) ? ' (you said no).' : '.'));
     const sc = service();
     if (!sc) return go(res, back, 'Connecting is not switched on right now. Try again later.');
