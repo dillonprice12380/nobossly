@@ -79,9 +79,9 @@
                         <div><dt>Followers gained</dt><dd><%= a.followersGained == null ? '-' : (a.followersGained > 0 ? '+' : '') + num(a.followersGained) %></dd></div>
                         <% if (a.likesGained != null) { %><div><dt>Likes gained</dt><dd><%= (a.likesGained > 0 ? '+' : '') + num(a.likesGained) %></dd></div><% } %>
                       </dl>
-                      <% if (igs.provider === 'tiktok') { %><p class="tiny muted">TikTok doesn't share daily account numbers with other apps, so gains are counted from what NoBossly reads each day, starting the day you connected.</p><% } %>
+                      <% if (igs.provider === 'tiktok' || igs.provider === 'x') { %><p class="tiny muted"><%= net.label %> doesn't share daily account numbers with other apps, so gains are counted from what NoBossly reads each day, starting the day you connected.</p><% } %>
                       <% if (a.partial && igs.since) { %><p class="tiny muted">Daily numbers go back to <%= fmtDay(igs.since) %> so far. Older days fill in with each read, back to three months, and from then on they keep adding up.</p><% } %>
-                      <% if (w.key === '1' && igs.provider !== 'tiktok') { %><p class="tiny muted"><%= net.label %> reports a day up to two days late, so this shows the latest full day it has.</p><% } %>
+                      <% if (w.key === '1' && igs.provider !== 'tiktok' && igs.provider !== 'x') { %><p class="tiny muted"><%= net.label %> reports a day up to two days late, so this shows the latest full day it has.</p><% } %>
                     </section>
                     <section>
                       <p class="ig-sub"><%= net.posts === 'videos' ? 'Videos' : 'Posts' %> published in this period <span class="tiny muted"><%= ps.count %> <%= net.posts.slice(0, -1) %><%= ps.count === 1 ? '' : 's' %></span></p>
@@ -99,7 +99,7 @@
             <p class="ch-sources"><% if (!r.sources.length) { %><span class="tiny muted">No numbers yet. Connect an account below, or log some.</span><% } %><% r.sources.forEach(function (s) { %><span class="pv <%= SRC[s][1] %>"><%= SRC[s][0] %></span><% }) %></p>
           </div>
         </div>
-        <% var cardNm = String(r.name || '').toLowerCase(); var cardMatch = nets.find(function (n) { return cardNm.indexOf(n.label.toLowerCase()) >= 0; }); if (!(ch && ch.connection_id) && (cardMatch || r.kind === 'social' || r.kind === 'video')) { var cardOrder = nets.slice().sort(function (x, y) { return (y === cardMatch) - (x === cardMatch); }); var cardBack = '/app/p/' + project.id + '/channels'; %>
+        <% var cardNm = String(r.name || '').toLowerCase(); var cardMatch = nets.find(function (n) { return netNamed(r.name, n); }); if (!(ch && ch.connection_id) && (cardMatch || r.kind === 'social' || r.kind === 'video')) { var cardOrder = nets.slice().sort(function (x, y) { return (y === cardMatch) - (x === cardMatch); }); var cardBack = '/app/p/' + project.id + '/channels'; %>
           <div class="ch-card-connect" data-net-picker>
             <span class="small"><strong>Connect an account</strong> <span class="muted">to bring in its numbers, read-only</span></span>
             <select data-net-select aria-label="Network to connect for <%= r.name %>">
@@ -165,7 +165,7 @@
                 <p class="tiny muted" style="margin-top:.4rem">Views count as reach, <%= acct.provider === 'linkedin' ? 'clicks on your posts' : 'taps on the links in your profile' %> as clicks, and followers gained comes from your follower count each day. Read every few hours.</p>
               <% } else { %>
                 <p class="small muted">Let NoBossly read this channel's numbers for you. It can only read: it can't post, reply or change anything.</p>
-                <% var nm = String(r.name || '').toLowerCase(); var order = nets.slice().sort(function (x, y) { return (nm.indexOf(y.label.toLowerCase()) >= 0) - (nm.indexOf(x.label.toLowerCase()) >= 0); }); var mine = d.accounts.filter(function (a) { return nets.some(function (n) { return n.key === a.provider; }); }); %>
+                <% var nm = String(r.name || '').toLowerCase(); var order = nets.slice().sort(function (x, y) { return netNamed(r.name, y) - netNamed(r.name, x); }); var mine = d.accounts.filter(function (a) { return nets.some(function (n) { return n.key === a.provider; }); }); %>
                 <div class="ch-connectors" data-net-picker>
                   <label class="ch-net-pick"><span class="small">Network to connect</span>
                     <select data-net-select aria-label="Network to connect">
@@ -284,7 +284,7 @@
     <section class="card">
       <h2 style="font-size:1.05rem">Where channel numbers come from</h2>
       <ul class="ticks small" style="margin-top:.4rem">
-        <li><strong>Instagram, Facebook, TikTok and LinkedIn</strong>, connected read-only: views, likes, comments, shares and followers.</li>
+        <li><strong>Instagram, Facebook, TikTok, LinkedIn and X</strong>, connected read-only: views, likes, comments, shares and followers.</li>
         <li><strong>Tracked links</strong> count clicks for you.</li>
         <li><strong>Your lead list</strong> counts leads and won customers by channel.</li>
         <li><strong>App data</strong> counts sign-ups from your own database.</li>

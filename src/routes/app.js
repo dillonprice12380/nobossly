@@ -402,8 +402,11 @@ const SOCIAL_NETS = [
   { key: 'instagram', label: 'Instagram', badge: 'ig', posts: 'posts', note: 'Instagram needs a professional account (Creator or Business), a free switch in Instagram\'s settings.' },
   { key: 'facebook', label: 'Facebook', badge: 'fb', posts: 'posts', note: 'Facebook reads a Page you manage, not a personal profile.' },
   { key: 'tiktok', label: 'TikTok', badge: 'tt', posts: 'videos', note: 'TikTok shares followers, total likes and each public video\'s views, likes, comments and shares.' },
-  { key: 'linkedin', label: 'LinkedIn', badge: 'li', posts: 'posts', note: 'LinkedIn reads a company Page you\'re an admin of.' }
+  { key: 'linkedin', label: 'LinkedIn', badge: 'li', posts: 'posts', note: 'LinkedIn reads a company Page you\'re an admin of.' },
+  { key: 'x', label: 'X', badge: 'x', posts: 'posts', note: 'X shares followers and each of your posts\' impressions, likes, replies, reposts and bookmarks. Read once a day.', also: ['twitter'] }
 ];
+// Whether a channel's name names this network ("X" and "Twitter" count as whole words only).
+const netNamed = (name, n) => [n.label].concat(n.also || []).some(w => new RegExp('(^|[^a-z])' + w.toLowerCase() + '($|[^a-z])').test(String(name || '').toLowerCase()));
 
 async function channelData(req, p) {
   const [channels, entries, links, leads, conns] = await Promise.all([
@@ -437,7 +440,7 @@ router.get('/p/:id/channels', async (req, res, next) => {
     const impact = P.channelImpact(d.channels, Object.assign({}, d, { since: sinceFor(win), hourValue: p.hour_value, rankBy }));
     const site = (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, '');
     res.render('app/channels', {
-      title: 'Channels & leads', tab: 'channels', impact, win, WINDOWS, rankBy, d, site, igReady: require('../connections/instagram').configured(), nets: SOCIAL_NETS.map(n => Object.assign({ ready: require('../connections/' + n.key).configured() }, n)),
+      title: 'Channels & leads', tab: 'channels', impact, win, WINDOWS, rankBy, d, site, igReady: require('../connections/instagram').configured(), nets: SOCIAL_NETS.map(n => Object.assign({ ready: require('../connections/' + n.key).configured() }, n)), netNamed,
       archived: d.channels.filter(c => c.archived_at),
       leads: d.leads, stats: P.leadStats(d.leads), stage: ['new', 'contacted', 'meeting', 'proposal', 'won', 'lost'].includes(req.query.stage) ? req.query.stage : '',
       open: S.isId(req.query.c) ? req.query.c : null

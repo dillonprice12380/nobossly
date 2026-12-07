@@ -215,6 +215,32 @@ ok('...yet the collected count is still known', hidden.tcounts.collected === 4);
   ok('Facebook: daily views land on the right day', fbDays.byDay['2026-11-20'] && fbDays.byDay['2026-11-20'].page_media_view === 300);
   ['FACEBOOK_APP_ID', 'FACEBOOK_APP_SECRET', 'TIKTOK_CLIENT_KEY', 'TIKTOK_CLIENT_SECRET', 'LINKEDIN_CLIENT_ID', 'LINKEDIN_CLIENT_SECRET'].forEach(k => delete process.env[k]);
 })();
+// X: PKCE, read-only scopes, rotating refresh tokens, once-a-day reads.
+(async () => {
+  const XC = require('../src/connections/x'), SC = require('../src/connections/social_common');
+  Object.assign(process.env, { X_CLIENT_ID: 'xid', X_CLIENT_SECRET: 'xs' });
+  const jar = {};
+  const fakeRes = { cookie: (k, v) => { jar[k] = v; }, clearCookie: k => { delete jar[k]; } };
+  const xu = new URL(XC.authUrl('st', { res: fakeRes }));
+  const verifier = jar.nb_x_pkce;
+  ok('X asks only to read posts and profile, with PKCE', xu.searchParams.get('scope') === 'tweet.read users.read offline.access' && xu.searchParams.get('code_challenge_method') === 'S256'
+    && xu.searchParams.get('code_challenge') === require('crypto').createHash('sha256').update(verifier).digest('base64url') && /\/app\/channels\/connect\/x\/callback$/.test(xu.searchParams.get('redirect_uri')));
+  const j = (status, body) => ({ status, json: async () => body });
+  let sentVerifier = null;
+  const xf = scope => async (url, opts) => { if (/oauth2\/token/.test(url)) { sentVerifier = new URLSearchParams(opts.body).get('code_verifier'); return j(200, { access_token: 'xa', refresh_token: 'xr', expires_in: 7200, scope }); }
+    return j(200, { data: { id: '42', username: 'enroutejobs', name: 'EnRoute Jobs', public_metrics: { followers_count: 310, following_count: 80, tweet_count: 950 } } }); };
+  const good = await XC.exchange('c', { fetchImpl: xf('tweet.read users.read offline.access'), req: { cookies: { nb_x_pkce: verifier } }, res: fakeRes });
+  const extra = await XC.exchange('c', { fetchImpl: xf('tweet.read users.read offline.access tweet.write'), verifier });
+  const noPkce = await XC.exchange('c', { fetchImpl: xf('tweet.read users.read offline.access') });
+  ok('X: the account comes back with both tokens and the verifier is sent', good.accounts[0].name === '@enroutejobs' && sentVerifier === verifier && SC.unpackPair(good.accounts[0].token).refresh === 'xr' && good.accounts[0].meta.followers === 310);
+  ok('X: a token that could post is refused, and a missing verifier stops the connection', !!extra.error && !!noPkce.error);
+  const row = XC.postRow({ id: 'c' }, { id: '9', created_at: '2026-12-01T10:00:00Z', text: 'hi', public_metrics: { impression_count: 1200, like_count: 30, reply_count: 4, retweet_count: 5, quote_count: 1, bookmark_count: 2 } }, new Date());
+  ok('X: a post keeps impressions as views and adds reposts and quotes as shares', row.views === 1200 && row.shares === 6 && row.interactions === 42 && row.saves === 2);
+  const skipped = await XC.sync(null, { id: 'c', last_synced_at: new Date(Date.now() - 3600000).toISOString() });
+  ok('X: background reads wait a day, since each read is billed', skipped.skipped === true);
+  delete process.env.X_CLIENT_ID; delete process.env.X_CLIENT_SECRET;
+})();
+ok('a channel called X or Twitter offers X first, but Box or Linkedin does not', (() => { const nn = (name, n) => [n.label].concat(n.also || []).some(w => new RegExp('(^|[^a-z])' + w.toLowerCase() + '($|[^a-z])').test(String(name || '').toLowerCase())); const X = { label: 'X', also: ['twitter'] }; return nn('X', X) && nn('Twitter (old)', X) && nn('X / Twitter', X) && !nn('Box', X) && !nn('LinkedIn', X) && !nn('Inbox exchange', X); })());
 // TikTok over windows: no daily activity, so gains come from the daily snapshots.
 const tts = P.instagramSummary({ id: 't', provider: 'tiktok', account_name: '@n', meta: { posts: 2, followers: 4100, likes_total: 52000 } },
   [{ connection_id: 't', media_id: 'v1', posted_at: '2026-12-01T10:00:00Z', likes: 300, comments: 12, shares: 8, views: 9000 }],
@@ -270,7 +296,7 @@ const pages = {
     const dd = { channels: chs, entries: [{ id: 'e1', channel_id: 'c1', period_start: '2026-11-01', period_end: '2026-11-30', spend: 100, hours: 2, reach: 5000, clicks: 40, customers: 2, source: 'csv' }], links: [{ id: 'l1', channel_id: 'c1', code: 'abc1234', target_url: 'https://x.y/z', clicks: 7 }], linkDays: [{ link_id: 'l1', day: '2026-11-20', clicks: 7 }], leads: [{ id: 'l', name: 'Acme', stage: 'won', channel: 'events', value: 300, came_in_at: '2026-11-21T10:00:00Z', touches: 1 }], trackerDays: [{ connection_id: 'k', tracker: 't1', day: '2026-11-22', new_items: 5 }], trackers: [{ ref: 'k:t1', label: 'App: Users' }], accounts: [{ id: 'ig1', provider: 'instagram', account_name: '@northside', status: 'active', last_synced_at: '2026-12-04T10:00:00Z' }], connDays: [{ connection_id: 'ig1', day: '2026-11-20', views: 900, link_taps: 12 }] };
     dd.igSummaries = { ig1: P.instagramSummary(Object.assign({ meta: { posts: 45, followers: 133, picture: 'https://x.y/p.jpg' } }, dd.accounts[0]), [{ connection_id: 'ig1', media_id: 'm1', posted_at: new Date(Date.now() - 3 * 86400000).toISOString(), likes: 20, comments: 3, saves: 2, views: 400, permalink: 'https://www.instagram.com/p/x/', thumb_url: 'https://x.y/t.jpg' }], dd.connDays) };
     chs[0].connection_id = 'ig1';
-    return { d: dd, impact: P.channelImpact(chs, Object.assign({}, dd, { hourValue: 20 })), win: '90', WINDOWS: { 30: 'Last 30 days', 90: 'Last 90 days' }, rankBy: 'customers', site: 'https://nobossly.com', igReady: true, nets: [{ key: 'instagram', label: 'Instagram', badge: 'ig', posts: 'posts', note: 'IG note.', ready: true }, { key: 'facebook', label: 'Facebook', badge: 'fb', posts: 'posts', note: 'FB note.', ready: true }, { key: 'tiktok', label: 'TikTok', badge: 'tt', posts: 'videos', note: 'TT note.', ready: true }, { key: 'linkedin', label: 'LinkedIn', badge: 'li', posts: 'posts', note: 'LI note.', ready: false }], archived: [chs[2]], leads: dd.leads, stats: P.leadStats(dd.leads), stage: '', open: 'c1', project: Object.assign({}, project, { hour_value: 20 }) };
+    return { d: dd, impact: P.channelImpact(chs, Object.assign({}, dd, { hourValue: 20 })), win: '90', WINDOWS: { 30: 'Last 30 days', 90: 'Last 90 days' }, rankBy: 'customers', site: 'https://nobossly.com', igReady: true, nets: [{ key: 'instagram', label: 'Instagram', badge: 'ig', posts: 'posts', note: 'IG note.', ready: true }, { key: 'facebook', label: 'Facebook', badge: 'fb', posts: 'posts', note: 'FB note.', ready: true }, { key: 'tiktok', label: 'TikTok', badge: 'tt', posts: 'videos', note: 'TT note.', ready: true }, { key: 'linkedin', label: 'LinkedIn', badge: 'li', posts: 'posts', note: 'LI note.', ready: false }, { key: 'x', label: 'X', badge: 'x', posts: 'posts', note: 'X note.', ready: true, also: ['twitter'] }], netNamed: (name, n) => [n.label].concat(n.also || []).some(w => new RegExp('(^|[^a-z])' + w.toLowerCase() + '($|[^a-z])').test(String(name || '').toLowerCase())), archived: [chs[2]], leads: dd.leads, stats: P.leadStats(dd.leads), stage: '', open: 'c1', project: Object.assign({}, project, { hour_value: 20 }) };
   })()),
   'app/channel_import.ejs': Object.assign({}, proj, { channel: { id: 'c1', name: 'Instagram' }, headers: ['Date', 'Impressions', 'Link clicks'], sample: [['2026-11-01', '100', '4']], map: { date: '0', reach: '1', clicks: '2' }, plan: { months: [{ period_start: '2026-11-01', rows: 1, reach: 100, clicks: 4 }], used: 1, skipped: 0 }, csv: 'Date,Impressions\n', filename: 'x.csv' }),
   'app/proof.ejs': Object.assign({}, proj, { metrics: [{ id: 'm1', label: 'Orders', public: true }], tcounts: P.testimonialCounts(ts), s: {}, proofUrl: 'https://nobossly.com/proof/x', site: 'https://nobossly.com' }),
@@ -297,7 +323,7 @@ for (const [f, d] of Object.entries(pages)) {
   ok('a TikTok channel says videos and reads from TikTok', html.includes('/app/channels/connect/tiktok/pick?channel=') && html.includes('Read from TikTok') && html.includes('61</b> videos') && html.includes('52,000</b> likes in all'));
   ok('an unconnected channel offers every network, and a network not set up yet says so', html.includes('/app/channels/connect/facebook/start') && html.includes('/app/channels/connect/tiktok/start') && !html.includes('/budget/connect') && html.includes('Connecting LinkedIn is being switched on') && html.includes('data-net-select') && /ch-card-connect[\s\S]*?<option value="facebook" selected/.test(html) && html.includes('aria-label="Facebook account"') && html.includes('class="ch-card-connect"'));
 }
-ok('social connections live under Channels & leads, not the budget', (() => { const r = require('../src/routes/channel_connect'); const b = fs.readFileSync(path.join(ROOT, 'src', 'routes', 'connect.js'), 'utf8'); return Object.keys(r.NETS).join() === 'instagram,facebook,tiktok,linkedin' && typeof r.instagramCallback === 'function' && !/facebook|tiktok|linkedin/.test(b) && /app\.use\('\/app\/channels'/.test(fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')); })());
+ok('social connections live under Channels & leads, not the budget', (() => { const r = require('../src/routes/channel_connect'); const b = fs.readFileSync(path.join(ROOT, 'src', 'routes', 'connect.js'), 'utf8'); return Object.keys(r.NETS).join() === 'instagram,facebook,tiktok,linkedin,x' && typeof r.instagramCallback === 'function' && !/facebook|tiktok|linkedin/.test(b) && /app\.use\('\/app\/channels'/.test(fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')); })());
 {
   const ph = render('app/channel_pick.ejs', { title: 'x', provider: 'facebook', label: 'Facebook', channel: { id: 'c1', name: 'Facebook', project_id: 'p', connection_id: 'b' }, back: '/app/p/p/channels', fresh: 2,
     accounts: [{ id: 'a', account_name: 'NoBossly', meta: { followers: 0 } }, { id: 'b', account_name: 'EnRoute Jobs', meta: { followers: 900, picture: 'https://scontent.example/x.jpg' } }] });
