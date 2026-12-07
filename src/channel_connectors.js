@@ -1,9 +1,12 @@
 // Background reads for the read-only connections that feed channels
-// (src/connections/instagram.js, more to come). Each account is read at most
+// (src/connections/instagram.js, facebook.js, tiktok.js, linkedin.js). Each account is read at most
 // every six hours; sync_runner.js calls runAll on its schedule.
 const instagram = require('./connections/instagram');
+const facebook = require('./connections/facebook');
+const tiktok = require('./connections/tiktok');
+const linkedin = require('./connections/linkedin');
 
-const PROVIDERS = { instagram };
+const PROVIDERS = { instagram, facebook, tiktok, linkedin };
 const EVERY_HOURS = 6;
 const due = (c, now) => !c.last_synced_at || now - new Date(c.last_synced_at) > EVERY_HOURS * 3600000;
 
@@ -14,7 +17,7 @@ async function runAll(sc, { now = new Date(), limit = 50 } = {}) {
     && !(c.status === 'error' && /connect .* again/i.test(c.last_error || ''))).slice(0, limit);
   const out = { checked: list.length, synced: 0, errors: 0 };
   for (const c of list) {
-    const r = await PROVIDERS[c.provider].sync(sc, c, { now });
+    const r = await PROVIDERS[c.provider].sync(sc, c, { now }).catch(e => ({ error: e.message }));
     if (r.error) out.errors++; else out.synced++;
   }
   return out;

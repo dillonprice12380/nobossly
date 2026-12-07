@@ -243,7 +243,7 @@ function channelImpact(channels, { entries = [], linkDays = [], links = [], lead
   return { rows, totals, rankBy: key, rate, top: rows.length && val(rows[0]) > 0 && val(rows[0]) !== Infinity ? rows[0].name : null };
 }
 
-// A connected Instagram account over set windows: what its posts earned
+// A connected social account (Instagram, Facebook, TikTok, LinkedIn) over set windows: what its posts earned
 // (posts published in the window, lifetime totals per post) and what the
 // account did (daily totals, as far back as NoBossly has read).
 const IG_WINDOWS = [['1', 'Last 24 hours'], ['7', '7 days'], ['30', '30 days'], ['60', '60 days'], ['90', '90 days'], ['182', '6 months'], ['365', '1 year'], ['all', 'All time']];
@@ -265,10 +265,11 @@ function instagramSummary(conn, media = [], days = [], { now = new Date() } = {}
       posts: { count: posts.length, likes: sumOf(posts, 'likes'), comments: sumOf(posts, 'comments'), saves: sumOf(posts, 'saves'), shares: sumOf(posts, 'shares'), views: sumOf(posts, 'views'), reach: sumOf(posts, 'reach'), interactions: sumOf(posts, 'interactions'), top },
       account: { days: ds.length, views: sumOf(ds, 'views'), likes: sumOf(ds, 'likes'), comments: sumOf(ds, 'comments'), saves: sumOf(ds, 'saves'), shares: sumOf(ds, 'shares'), interactions: sumOf(ds, 'interactions'), linkTaps: sumOf(ds, 'link_taps'),
         followersGained: snaps.length > 1 ? Number(snaps[snaps.length - 1].followers_total) - Number(snaps[0].followers_total) : null,
+        likesGained: (l => (l.length > 1 ? Number(l[l.length - 1].likes_total) - Number(l[0].likes_total) : null))(sortedDays.filter(d => d.likes_total != null && (!dayCut || d.day >= dayCut))),
         partial: !!(cutoff && firstDay && firstDay.day > dayCut) || key === 'all' }
     };
   });
-  return { id: conn.id, name: conn.account_name, posts: meta.posts ?? null, followers: meta.followers ?? null, following: meta.following ?? null, picture: meta.picture || null,
+  return { id: conn.id, provider: conn.provider || 'instagram', name: conn.account_name, posts: meta.posts ?? null, likesTotal: meta.likes_total ?? null, link: meta.link || null, followers: meta.followers ?? null, following: meta.following ?? null, picture: meta.picture || null,
     displayName: meta.name || null, since: firstDay ? firstDay.day : null, postsRead: media.filter(m => m.connection_id === conn.id).length, windows };
 }
 

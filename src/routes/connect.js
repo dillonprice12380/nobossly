@@ -254,6 +254,85 @@ router.post('/connect/instagram/:cid/disconnect', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// ------------------------------------------------- Facebook, TikTok, LinkedIn
+// The same read-only pattern as Instagram for the other social networks
+// (src/connections/facebook.js, tiktok.js, linkedin.js). One sign-in can
+// bring several Pages; the channel the member started from gets the first.
+const SOCIAL = { facebook: C.facebook, tiktok: C.tiktok, linkedin: C.linkedin };
+const SOCIAL_RE = 'facebook|tiktok|linkedin';
+const SOCIAL_BACK = 'nb_social_back';
+const NAMES = { facebook: 'Facebook', tiktok: 'TikTok', linkedin: 'LinkedIn' };
+const WHERE = {
+  facebook: 'You can also remove NoBossly in Facebook under Settings > Business integrations.',
+  tiktok: 'You can also remove NoBossly in TikTok under Settings > Security > Manage app permissions.',
+  linkedin: 'You can also remove NoBossly in LinkedIn under Settings > Data privacy > Permitted services.'
+};
+
+router.get('/connect/:provider(' + SOCIAL_RE + ')/start', (req, res) => {
+  const p = req.params.provider, back = safeBack(req.query.back);
+  if (!SOCIAL[p].configured()) return go(res, back, 'Connecting ' + NAMES[p] + ' is being switched on. Check back shortly.');
+  res.cookie(SOCIAL_BACK, JSON.stringify({ p, back, channel: ID.test(String(req.query.channel || '')) ? String(req.query.channel) : null }),
+    { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 15 * 60 * 1000, path: '/budget/connect' });
+  res.redirect(SOCIAL[p].authUrl(common.newState(res, p)));
+});
+
+router.get('/connect/:provider(' + SOCIAL_RE + ')/callback', async (req, res, next) => {
+  try {
+    const p = req.params.provider, label = NAMES[p];
+    let ctx = { back: '/app', channel: null };
+    try { ctx = Object.assign(ctx, JSON.parse(req.cookies[SOCIAL_BACK] || '{}')); } catch (_) { /* default */ }
+    res.clearCookie(SOCIAL_BACK, { path: '/budget/connect' });
+    const back = safeBack(ctx.back) + (ctx.channel ? '?c=' + ctx.channel + '#ch-' + ctx.channel : '');
+    if (ctx.p !== p || !common.checkState(req, res, p)) return go(res, back, 'That ' + label + ' connection did not finish. Try again.');
+    if (req.query.error || !req.query.code) return go(res, back, label + ' was not connected' + (/denied|cancel/i.test(String(req.query.error || '') + String(req.query.error_reason || '')) ? ' (you said no).' : '.'));
+    const sc = service();
+    if (!sc) return go(res, back, 'Connecting is not switched on right now. Try again later.');
+    const t = await SOCIAL[p].exchange(String(req.query.code));
+    if (t.error) return go(res, back, t.error);
+    const saved = [];
+    for (const acct of t.accounts) {
+      const { data: id, error } = await sc.rpc('channel_connection_store', {
+        p_user: req.user.id, p_provider: p, p_account_id: acct.account_id, p_account_name: String(acct.name).slice(0, 100), p_secret: acct.token,
+        p_expires: acct.expires ? acct.expires.toISOString() : null, p_meta: acct.meta || {}
+      });
+      if (!error && id) saved.push({ id, name: acct.name });
+    }
+    if (!saved.length) return go(res, back, 'Could not save the ' + label + ' connection. Please try again.');
+    if (ctx.channel) await req.sb.from('channels').update({ connection_id: saved[0].id }).eq('id', ctx.channel).eq('user_id', req.user.id);
+    const { data: conn } = await sc.from('channel_connections').select('*').eq('id', saved[0].id).maybeSingle();
+    const r = conn ? await SOCIAL[p].sync(sc, conn) : { days: 0 };
+    const others = saved.length > 1 ? ' ' + (saved.length - 1) + ' more ' + (saved.length === 2 ? 'Page is' : 'Pages are') + ' ready to pick on your other channels.' : '';
+    go(res, back, saved[0].name + ' connected, read-only. ' + (r.error ? r.error : (r.posts != null ? r.posts + (p === 'tiktok' ? ' videos' : ' posts') : '') + (r.followers != null ? ' and ' + r.followers + ' followers' : '') + ' brought in.' + (r.days > 1 ? ' Plus ' + (r.days - 1) + ' days of activity.' : '')) + others);
+  } catch (e) { next(e); }
+});
+
+router.post('/connect/:provider(' + SOCIAL_RE + ')/:cid/sync', async (req, res, next) => {
+  try {
+    const p = req.params.provider, back = safeBack(req.body.back);
+    const sc = service();
+    if (!sc || !ID.test(req.params.cid)) return go(res, back);
+    const { data: conn } = await sc.from('channel_connections').select('*').eq('id', req.params.cid).eq('user_id', req.user.id).eq('provider', p).maybeSingle();
+    if (!conn) return go(res, back);
+    if (conn.last_synced_at && Date.now() - new Date(conn.last_synced_at).getTime() < 60000) return go(res, back, 'Read less than a minute ago.');
+    const r = await SOCIAL[p].sync(sc, conn);
+    go(res, back, r.error || NAMES[p] + ' read again.');
+  } catch (e) { next(e); }
+});
+
+router.post('/connect/:provider(' + SOCIAL_RE + ')/:cid/disconnect', async (req, res, next) => {
+  try {
+    const p = req.params.provider, back = safeBack(req.body.back);
+    if (!ID.test(req.params.cid)) return go(res, back);
+    const sc = service();
+    if (sc && SOCIAL[p].revoke) {
+      const { data: conn } = await sc.from('channel_connections').select('*').eq('id', req.params.cid).eq('user_id', req.user.id).maybeSingle();
+      if (conn) await SOCIAL[p].revoke(sc, conn).catch(() => {});
+    }
+    await req.sb.rpc('channel_disconnect', { p_id: req.params.cid });
+    go(res, back, NAMES[p] + ' disconnected. NoBossly deleted its access. ' + WHERE[p]);
+  } catch (e) { next(e); }
+});
+
 // -------------------------------------------------------------------- Banks
 router.get('/connect/bank', async (req, res, next) => {
   try {

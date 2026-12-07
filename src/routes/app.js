@@ -397,6 +397,14 @@ const sinceFor = w => (w === 'all' ? null : new Date(Date.now() - Number(w) * 86
 const urlOrNull = v => { const u = str(v, 500); return /^https?:\/\/[^\s]+\.[^\s]+$/i.test(u) ? u : null; };
 const intOrNull = v => { const n = numOrNull(v); return n == null ? null : Math.round(n); };
 
+// Networks a channel can connect to read-only, in the order they're offered.
+const SOCIAL_NETS = [
+  { key: 'instagram', label: 'Instagram', badge: 'ig', posts: 'posts', note: 'Instagram needs a professional account (Creator or Business), a free switch in Instagram\'s settings.' },
+  { key: 'facebook', label: 'Facebook', badge: 'fb', posts: 'posts', note: 'Facebook reads a Page you manage, not a personal profile.' },
+  { key: 'tiktok', label: 'TikTok', badge: 'tt', posts: 'videos', note: 'TikTok shares followers, total likes and each public video\'s views, likes, comments and shares.' },
+  { key: 'linkedin', label: 'LinkedIn', badge: 'li', posts: 'posts', note: 'LinkedIn reads a company Page you\'re an admin of.' }
+];
+
 async function channelData(req, p) {
   const [channels, entries, links, leads, conns] = await Promise.all([
     S.rows(req.sb.from('channels').select('*').eq('project_id', p.id).order('created_at')),
@@ -413,10 +421,10 @@ async function channelData(req, p) {
   conns.data.forEach(c => ((c.config && c.config.trackers) || []).forEach(t => trackers.push({ ref: c.id + ':' + t.key, label: (c.label || 'App') + ': ' + t.label })));
   const accounts = await S.rows(req.sb.from('channel_connections').select('id, provider, account_id, account_name, token_expires_at, status, last_error, last_synced_at, synced_through, created_at, meta').eq('user_id', req.user.id).order('created_at'));
   const usedIds = [...new Set(channels.map(c => c.connection_id).filter(Boolean))];
-  const connDays = usedIds.length ? await S.rows(req.sb.from('channel_connection_days').select('connection_id, day, views, reach, link_taps, followers_total, likes, comments, saves, shares, interactions').in('connection_id', usedIds).order('day').limit(10000)) : [];
+  const connDays = usedIds.length ? await S.rows(req.sb.from('channel_connection_days').select('connection_id, day, views, reach, link_taps, followers_total, likes_total, likes, comments, saves, shares, interactions').in('connection_id', usedIds).order('day').limit(10000)) : [];
   const media = usedIds.length ? await S.rows(req.sb.from('channel_media').select('connection_id, media_id, posted_at, media_type, product_type, permalink, caption, thumb_url, likes, comments, views, reach, saves, shares, interactions').in('connection_id', usedIds).order('posted_at', { ascending: false }).limit(5000)) : [];
   const igSummaries = {};
-  accounts.filter(a => usedIds.includes(a.id) && a.provider === 'instagram').forEach(a => { igSummaries[a.id] = P.instagramSummary(a, media, connDays); });
+  accounts.filter(a => usedIds.includes(a.id)).forEach(a => { igSummaries[a.id] = P.instagramSummary(a, media, connDays); });
   return { channels, entries, links, leads, linkDays, trackerDays, trackers, accounts, connDays, igSummaries };
 }
 
@@ -429,7 +437,7 @@ router.get('/p/:id/channels', async (req, res, next) => {
     const impact = P.channelImpact(d.channels, Object.assign({}, d, { since: sinceFor(win), hourValue: p.hour_value, rankBy }));
     const site = (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, '');
     res.render('app/channels', {
-      title: 'Channels & leads', tab: 'channels', impact, win, WINDOWS, rankBy, d, site, igReady: require('../connections/instagram').configured(),
+      title: 'Channels & leads', tab: 'channels', impact, win, WINDOWS, rankBy, d, site, igReady: require('../connections/instagram').configured(), nets: SOCIAL_NETS.map(n => Object.assign({ ready: require('../connections/' + n.key).configured() }, n)),
       archived: d.channels.filter(c => c.archived_at),
       leads: d.leads, stats: P.leadStats(d.leads), stage: ['new', 'contacted', 'meeting', 'proposal', 'won', 'lost'].includes(req.query.stage) ? req.query.stage : '',
       open: S.isId(req.query.c) ? req.query.c : null

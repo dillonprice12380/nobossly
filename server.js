@@ -57,6 +57,25 @@ app.post('/webhooks/instagram/data-deletion', express.urlencoded({ extended: fal
   res.json({ url: (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, '') + '/webhooks/instagram/deletion-status?code=' + code, confirmation_code: code });
 }).catch(next));
 app.get('/webhooks/instagram/deletion-status', (req, res) => res.type('text/plain').send('NoBossly has deleted the Instagram connection, its access token and every number read from it. Confirmation code: ' + String(req.query.code || '').replace(/[^a-f0-9]/g, '').slice(0, 16)));
+// The same two callbacks for Facebook Pages, signed with the Meta app's own
+// secret. Meta sends the member's app-scoped id; each Page they connected is
+// stored with it in meta.fb_user.
+const fbForget = async (req) => {
+  const ig = require('./src/connections/instagram');
+  const p = ig.parseSignedRequest(req.body && req.body.signed_request, process.env.FACEBOOK_APP_SECRET);
+  if (!p || !p.user_id) return null;
+  let sc = null; try { sc = serviceClient(); } catch (_) { return null; }
+  const { data } = await sc.from('channel_connections').select('id').eq('provider', 'facebook').eq('meta->>fb_user', String(p.user_id));
+  for (const c of data || []) await sc.rpc('channel_disconnect', { p_id: c.id });
+  return String(p.user_id);
+};
+app.post('/webhooks/facebook/deauthorize', express.urlencoded({ extended: false }), (req, res, next) => fbForget(req).then(() => res.json({ ok: true })).catch(next));
+app.post('/webhooks/facebook/data-deletion', express.urlencoded({ extended: false }), (req, res, next) => fbForget(req).then(uid => {
+  if (!uid) return res.status(400).json({ error: 'invalid signed_request' });
+  const code = require('crypto').createHash('sha256').update('fb-del:' + uid).digest('hex').slice(0, 16);
+  res.json({ url: (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, '') + '/webhooks/facebook/deletion-status?code=' + code, confirmation_code: code });
+}).catch(next));
+app.get('/webhooks/facebook/deletion-status', (req, res) => res.type('text/plain').send('NoBossly has deleted the Facebook Page connection, its access token and every number read from it. Confirmation code: ' + String(req.query.code || '').replace(/[^a-f0-9]/g, '').slice(0, 16)));
 
 app.post('/webhooks/shopify', express.raw({ type: '*/*' }), (req, res, next) => require('./src/connections/shopify').webhook(req, res, { service: () => { try { return serviceClient(); } catch (_) { return null; } } }).catch(next));
 // Connector syncs, started by the Supabase cron job (src/sync_runner.js).
