@@ -86,7 +86,7 @@ router.get('/connect/:provider(' + RE + ')/pick', async (req, res, next) => {
     if (!channel) return go(res, back);
     const { data: accounts } = await req.sb.from('channel_connections').select('id, account_name, meta, status, last_synced_at, created_at').eq('user_id', req.user.id).eq('provider', p).order('created_at');
     if (!accounts || !accounts.length) return go(res, back, 'No ' + NETS[p].label + ' accounts are connected yet.');
-    res.render('app/channel_pick', { title: 'Choose a ' + NETS[p].label + ' account', provider: p, label: NETS[p].label, channel, accounts, back: '/app/p/' + channel.project_id + '/channels', fresh: Number(req.query.new) || 0 });
+    res.render('app/channel_pick', { title: 'Choose a ' + NETS[p].label + (p === 'facebook' || p === 'linkedin' ? ' Page' : ' account'), provider: p, label: NETS[p].label, channel, accounts, back: '/app/p/' + channel.project_id + '/channels', fresh: Number(req.query.new) || 0 });
   } catch (e) { next(e); }
 });
 
