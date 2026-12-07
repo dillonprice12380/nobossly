@@ -14,7 +14,8 @@ const NETS = {
   instagram: { mod: require('../connections/instagram'), label: 'Instagram', where: 'You can also remove NoBossly under Instagram settings > Apps and websites.' },
   facebook: { mod: require('../connections/facebook'), label: 'Facebook', where: 'You can also remove NoBossly in Facebook under Settings > Business integrations.' },
   tiktok: { mod: require('../connections/tiktok'), label: 'TikTok', where: 'You can also remove NoBossly in TikTok under Settings > Security > Manage app permissions.' },
-  linkedin: { mod: require('../connections/linkedin'), label: 'LinkedIn', where: 'You can also remove NoBossly in LinkedIn under Settings > Data privacy > Permitted services.' }
+  linkedin: { mod: require('../connections/linkedin'), label: 'LinkedIn', where: 'You can also remove NoBossly in LinkedIn under Settings > Data privacy > Permitted services.' },
+  x: { mod: require('../connections/x'), label: 'X', where: 'You can also remove NoBossly in X under Settings > Security and account access > Apps and sessions.' }
 };
 const RE = Object.keys(NETS).join('|');
 const ID = /^[0-9a-f-]{36}$/i;
@@ -36,7 +37,7 @@ router.get('/connect/:provider(' + RE + ')/start', (req, res) => {
   const p = req.params.provider, n = NETS[p], back = safeBack(req.query.back);
   if (!n.mod.configured()) return go(res, back, 'Connecting ' + n.label + ' is being switched on. Check back shortly.');
   res.cookie(BACK, JSON.stringify({ p, back, channel: ID.test(String(req.query.channel || '')) ? String(req.query.channel) : null }), cookieOpts);
-  res.redirect(n.mod.authUrl(common.newState(res, p, STATE)));
+  res.redirect(n.mod.authUrl(common.newState(res, p, STATE), { req, res }));
 });
 
 async function callback(p, req, res, next) {
@@ -51,7 +52,7 @@ async function callback(p, req, res, next) {
     if (req.query.error || !req.query.code) return go(res, back, n.label + ' was not connected' + (/denied|cancel/i.test(String(req.query.error || '') + String(req.query.error_reason || '')) ? ' (you said no).' : '.'));
     const sc = service();
     if (!sc) return go(res, back, 'Connecting is not switched on right now. Try again later.');
-    const t = await n.mod.exchange(String(req.query.code));
+    const t = await n.mod.exchange(String(req.query.code), { req, res });
     if (t.error) return go(res, back, t.error);
     const saved = [];
     for (const acct of accountsFrom(p, t)) {
@@ -116,7 +117,9 @@ router.post('/connect/:provider(' + RE + ')/:cid/sync', async (req, res, next) =
     const { data: conn } = await sc.from('channel_connections').select('*').eq('id', req.params.cid).eq('user_id', req.user.id).eq('provider', p).maybeSingle();
     if (!conn) return go(res, back);
     if (conn.last_synced_at && Date.now() - new Date(conn.last_synced_at).getTime() < 60000) return go(res, back, 'Read less than a minute ago.');
-    const r = await NETS[p].mod.sync(sc, conn);
+    // X bills NoBossly for every read, so a manual read is allowed once an hour.
+    if (p === 'x' && conn.last_synced_at && Date.now() - new Date(conn.last_synced_at).getTime() < 3600000) return go(res, back, 'X was read less than an hour ago. It reads again on its own each day.');
+    const r = await NETS[p].mod.sync(sc, conn, { force: true });
     go(res, back, r.error || NETS[p].label + ' read again.');
   } catch (e) { next(e); }
 });

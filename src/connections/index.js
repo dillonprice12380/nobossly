@@ -11,6 +11,7 @@ const instagram = require('./instagram');   // these four feed channels, not the
 const facebook = require('./facebook');
 const tiktok = require('./tiktok');
 const linkedin = require('./linkedin');
+const x = require('./x');
 
 const EVERY_HOURS = 6;
 const PROVIDERS = {
@@ -53,4 +54,4 @@ async function runAll(sc, { now = new Date(), limit = 50 } = {}) {
   return out;
 }
 
-module.exports = { EVERY_HOURS, PROVIDERS, AFFILIATES, ALL, affiliates, due, runAll, shopify, gumroad, square, plaid, instagram, facebook, tiktok, linkedin };
+module.exports = { EVERY_HOURS, PROVIDERS, AFFILIATES, ALL, affiliates, due, runAll, shopify, gumroad, square, plaid, instagram, facebook, tiktok, linkedin, x };
