@@ -877,6 +877,12 @@ details > summary { cursor: pointer; }
 .ch-net-pick { display: flex; flex-direction: column; gap: .3rem; max-width: 22rem; margin-bottom: .7rem; }
 .ch-connectors[data-net-picker] { display: block; }
 .ch-net-panel[hidden] { display: none; }
+.ch-pick { max-width: 40rem; }
+.ch-pick fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.ch-pick-row { display: flex; align-items: center; gap: .75rem; padding: .7rem .85rem; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.ch-pick-row:has(input:checked) { border-color: var(--accent, #0b6b4f); box-shadow: 0 0 0 1px var(--accent, #0b6b4f) inset; }
+.ch-pick-row img { border-radius: 50%; object-fit: cover; }
+.ch-pick-text { display: flex; flex-direction: column; }
 .ch-card-connect { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin: .2rem 0 .8rem; padding: .7rem .85rem; border: 1px solid var(--line, #dfe5ec); border-radius: 10px; background: var(--panel-2); }
 .ch-card-connect > .small { flex: 1 1 14rem; }
 .ch-card-connect select { width: auto; min-width: 9rem; margin: 0; }

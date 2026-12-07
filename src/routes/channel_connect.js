@@ -61,6 +61,10 @@ async function callback(p, req, res, next) {
       if (!error && id) saved.push({ id, name: acct.name });
     }
     if (!saved.length) return go(res, back, 'Could not save the ' + n.label + ' connection. Please try again.');
+    // Several Pages came through: let the member choose which one this channel reads.
+    if (saved.length > 1 && ID.test(String(ctx.channel || ''))) {
+      return res.redirect('/app/channels/connect/' + p + '/pick?channel=' + ctx.channel + '&back=' + encodeURIComponent(safeBack(ctx.back)) + '&new=' + saved.length);
+    }
     if (ID.test(String(ctx.channel || ''))) await req.sb.from('channels').update({ connection_id: saved[0].id }).eq('id', ctx.channel).eq('user_id', req.user.id);
     const { data: conn } = await sc.from('channel_connections').select('*').eq('id', saved[0].id).maybeSingle();
     const r = conn ? await n.mod.sync(sc, conn) : { days: 0 };
@@ -72,6 +76,36 @@ async function callback(p, req, res, next) {
   } catch (e) { next(e); }
 }
 router.get('/connect/:provider(' + RE + ')/callback', (req, res, next) => callback(req.params.provider, req, res, next));
+
+// Choose which connected account (Facebook Page, LinkedIn Page...) a channel reads.
+router.get('/connect/:provider(' + RE + ')/pick', async (req, res, next) => {
+  try {
+    const p = req.params.provider, back = safeBack(req.query.back), cid = String(req.query.channel || '');
+    if (!ID.test(cid)) return go(res, back);
+    const { data: channel } = await req.sb.from('channels').select('id, name, project_id, connection_id').eq('id', cid).eq('user_id', req.user.id).maybeSingle();
+    if (!channel) return go(res, back);
+    const { data: accounts } = await req.sb.from('channel_connections').select('id, account_name, meta, status, last_synced_at, created_at').eq('user_id', req.user.id).eq('provider', p).order('created_at');
+    if (!accounts || !accounts.length) return go(res, back, 'No ' + NETS[p].label + ' accounts are connected yet.');
+    res.render('app/channel_pick', { title: 'Choose a ' + NETS[p].label + ' account', provider: p, label: NETS[p].label, channel, accounts, back: '/app/p/' + channel.project_id + '/channels', fresh: Number(req.query.new) || 0 });
+  } catch (e) { next(e); }
+});
+
+router.post('/connect/:provider(' + RE + ')/pick', async (req, res, next) => {
+  try {
+    const p = req.params.provider, cid = String(req.body.channel || ''), aid = String(req.body.connection_id || '');
+    if (!ID.test(cid) || !ID.test(aid)) return go(res, '/app');
+    const { data: channel } = await req.sb.from('channels').select('id, project_id').eq('id', cid).eq('user_id', req.user.id).maybeSingle();
+    const { data: own } = await req.sb.from('channel_connections').select('id').eq('id', aid).eq('user_id', req.user.id).eq('provider', p).maybeSingle();
+    if (!channel || !own) return go(res, '/app');
+    const back = '/app/p/' + channel.project_id + '/channels?c=' + cid + '#ch-' + cid;
+    await req.sb.from('channels').update({ connection_id: aid }).eq('id', cid).eq('user_id', req.user.id);
+    const sc = service();
+    const { data: conn } = sc ? await sc.from('channel_connections').select('*').eq('id', aid).maybeSingle() : { data: null };
+    let note = '';
+    if (conn && !conn.last_synced_at) { const r = await NETS[p].mod.sync(sc, conn); note = r.error ? ' ' + r.error : ''; }
+    go(res, back, (conn && conn.account_name ? conn.account_name : NETS[p].label) + ' is now this channel\'s account.' + note);
+  } catch (e) { next(e); }
+});
 
 router.post('/connect/:provider(' + RE + ')/:cid/sync', async (req, res, next) => {
   try {

@@ -65,7 +65,8 @@
                 <% if (igs.picture) { %><img src="<%= igs.picture %>" alt="" width="40" height="40" referrerpolicy="no-referrer" loading="lazy"><% } else { %><span class="ch-acct-badge <%= net.badge %>" aria-hidden="true"></span><% } %>
                 <div><strong><%= igs.name %></strong><% if (igs.displayName) { %> <span class="small muted"><%= igs.displayName %></span><% } %>
                   <p class="ig-counts"><% if (igs.posts != null) { %><span><b><%= num(igs.posts) %></b> <%= net.posts %></span><% } %><span><b><%= num(igs.followers) %></b> followers</span><% if (igs.following != null) { %><span><b><%= num(igs.following) %></b> following</span><% } %><% if (igs.likesTotal != null) { %><span><b><%= num(igs.likesTotal) %></b> likes in all</span><% } %></p></div>
-                <span class="pv pv-verified" style="margin-left:auto">Read from <%= net.label %></span>
+                <span style="margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:.3rem"><span class="pv pv-verified">Read from <%= net.label %></span>
+                  <a class="tiny" href="/app/channels/connect/<%= igs.provider %>/pick?channel=<%= r.id %>&amp;back=<%= encodeURIComponent('/app/p/' + project.id + '/channels') %>">Change account</a></span>
               </div>
               <div class="ig-tabs" role="tablist" aria-label="Period"><% igs.windows.forEach(function (w) { %><button type="button" role="tab" data-ig-tab="<%= w.key %>" aria-selected="<%= w.key === '30' ? 'true' : 'false' %>"><%= w.label %></button><% }) %></div>
               <% igs.windows.forEach(function (w) { var a = w.account, ps = w.posts; %>
@@ -156,6 +157,7 @@
                     <strong><%= acct.account_name || an.label %></strong>
                     <p class="tiny muted"><% if (acct.status === 'error') { %><span style="color:var(--danger)"><%= acct.last_error %></span><% } else if (acct.last_synced_at) { %>Last read <%= fmtWhen(acct.last_synced_at) %>. <%= r.connected ? (r.connected.days ? r.connected.days + (r.connected.days === 1 ? ' day' : ' days') + ' of activity in this period.' : '') : '' %><% } else { %>Waiting for the first read.<% } %></p>
                   </div>
+                  <a class="btn btn-sm" href="/app/channels/connect/<%= acct.provider %>/pick?channel=<%= r.id %>&amp;back=<%= encodeURIComponent(backTo) %>">Change account</a>
                   <form method="post" action="/app/channels/connect/<%= acct.provider %>/<%= acct.id %>/sync" class="inline"><input type="hidden" name="back" value="<%= backTo %>"><button class="btn btn-sm">Read now</button></form>
                   <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>" class="inline"><input type="hidden" name="action" value="connection"><input type="hidden" name="connection_id" value=""><button class="btn btn-sm btn-ghost">Unlink</button></form>
                   <form method="post" action="/app/channels/connect/<%= acct.provider %>/<%= acct.id %>/disconnect" class="inline" data-confirm="Disconnect <%= acct.account_name || an.label %>? NoBossly deletes its access and the numbers it read."><input type="hidden" name="back" value="<%= backTo %>"><button class="btn-link tiny" style="color:var(--danger)">Disconnect</button></form>
