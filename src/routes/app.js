@@ -402,7 +402,8 @@ const SOCIAL_NETS = [
   { key: 'instagram', label: 'Instagram', badge: 'ig', posts: 'posts', note: 'Instagram needs a professional account (Creator or Business), a free switch in Instagram\'s settings.' },
   { key: 'facebook', label: 'Facebook', badge: 'fb', posts: 'posts', note: 'Facebook reads a Page you manage, not a personal profile.' },
   { key: 'tiktok', label: 'TikTok', badge: 'tt', posts: 'videos', note: 'TikTok shares followers, total likes and each public video\'s views, likes, comments and shares.' },
-  { key: 'linkedin', label: 'LinkedIn', badge: 'li', posts: 'posts', note: 'LinkedIn reads a company Page you\'re an admin of.' }
+  { key: 'linkedin', label: 'LinkedIn', badge: 'li', posts: 'posts', note: 'LinkedIn reads a company Page you\'re an admin of.' },
+  { key: 'youtube', label: 'YouTube', badge: 'yt', posts: 'videos', note: 'YouTube reads the channel you pick on Google\'s screen: a year of daily views, likes, comments, shares and subscribers, plus every video\'s numbers.' }
 ];
 
 async function channelData(req, p) {

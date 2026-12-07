@@ -14,7 +14,8 @@ const NETS = {
   instagram: { mod: require('../connections/instagram'), label: 'Instagram', where: 'You can also remove NoBossly under Instagram settings > Apps and websites.' },
   facebook: { mod: require('../connections/facebook'), label: 'Facebook', where: 'You can also remove NoBossly in Facebook under Settings > Business integrations.' },
   tiktok: { mod: require('../connections/tiktok'), label: 'TikTok', where: 'You can also remove NoBossly in TikTok under Settings > Security > Manage app permissions.' },
-  linkedin: { mod: require('../connections/linkedin'), label: 'LinkedIn', where: 'You can also remove NoBossly in LinkedIn under Settings > Data privacy > Permitted services.' }
+  linkedin: { mod: require('../connections/linkedin'), label: 'LinkedIn', where: 'You can also remove NoBossly in LinkedIn under Settings > Data privacy > Permitted services.' },
+  youtube: { mod: require('../connections/youtube'), label: 'YouTube', where: 'You can also remove NoBossly in your Google Account under Security > Your connections to third-party apps.' }
 };
 const RE = Object.keys(NETS).join('|');
 const ID = /^[0-9a-f-]{36}$/i;
