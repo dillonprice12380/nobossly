@@ -181,7 +181,7 @@ ok('...yet the collected count is still known', hidden.tcounts.collected === 4);
   const SC = require('../src/connections/social_common');
   Object.assign(process.env, { FACEBOOK_APP_ID: 'fa', FACEBOOK_APP_SECRET: 'fs', TIKTOK_CLIENT_KEY: 'tk', TIKTOK_CLIENT_SECRET: 'ts', LINKEDIN_CLIENT_ID: 'li', LINKEDIN_CLIENT_SECRET: 'ls' });
   const fu = new URL(FB.authUrl('s1')), tu = new URL(TT.authUrl('s2')), lu = new URL(LI.authUrl('s3'));
-  ok('Facebook asks only to list Pages and read their posts and insights', fu.searchParams.get('scope') === 'pages_show_list,pages_read_engagement,read_insights' && /\/app\/channels\/connect\/facebook\/callback$/.test(fu.searchParams.get('redirect_uri')));
+  ok('Facebook asks only to list Pages and read their posts and insights', fu.searchParams.get('scope') === 'pages_show_list,pages_read_engagement,pages_read_user_content,read_insights' && /\/app\/channels\/connect\/facebook\/callback$/.test(fu.searchParams.get('redirect_uri')));
   ok('TikTok asks only for profile, stats and video list scopes', tu.searchParams.get('scope') === 'user.info.basic,user.info.profile,user.info.stats,video.list' && tu.searchParams.get('client_key') === 'tk');
   ok('LinkedIn asks for Page reporting only', lu.searchParams.get('scope') === 'r_organization_social rw_organization_admin' && /\/app\/channels\/connect\/linkedin\/callback$/.test(lu.searchParams.get('redirect_uri')));
   const j = (status, body) => ({ status, json: async () => body });
