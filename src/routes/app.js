@@ -410,6 +410,17 @@ const SOCIAL_NETS = [
   { key: 'google_analytics', label: 'Google Analytics', short: 'Analytics', badge: 'ga', posts: 'pages', also: ['website', 'web site', 'site traffic', 'analytics', 'ga4'], note: 'Google Analytics reads your website\'s daily visits, visitors and key events (like sign-ups), going back 14 months, and where visits came from.' }
 ];
 
+// Up to `pages` pages of 1,000 rows from a query built per page.
+async function pagedRows(build, pages) {
+  const out = [];
+  for (let page = 0; page < pages; page++) {
+    const part = await S.rows(build(page));
+    out.push(...part);
+    if (part.length < 1000) break;
+  }
+  return out;
+}
+
 async function channelData(req, p) {
   const [channels, entries, links, leads, conns] = await Promise.all([
     S.rows(req.sb.from('channels').select('*').eq('project_id', p.id).order('created_at')),
@@ -426,8 +437,15 @@ async function channelData(req, p) {
   conns.data.forEach(c => ((c.config && c.config.trackers) || []).forEach(t => trackers.push({ ref: c.id + ':' + t.key, label: (c.label || 'App') + ': ' + t.label })));
   const accounts = await S.rows(req.sb.from('channel_connections').select('id, provider, account_id, account_name, token_expires_at, status, last_error, last_synced_at, synced_through, created_at, meta').eq('user_id', req.user.id).order('created_at'));
   const usedIds = [...new Set(channels.map(c => c.connection_id).filter(Boolean))];
-  const connDays = usedIds.length ? await S.rows(req.sb.from('channel_connection_days').select('connection_id, day, views, reach, link_taps, followers_total, likes_total, likes, comments, saves, shares, interactions, conversions').in('connection_id', usedIds).order('day').limit(10000)) : [];
-  const media = usedIds.length ? await S.rows(req.sb.from('channel_media').select('connection_id, media_id, posted_at, media_type, product_type, permalink, caption, thumb_url, likes, comments, views, reach, saves, shares, interactions').in('connection_id', usedIds).order('posted_at', { ascending: false }).limit(5000)) : [];
+  // Read each connection on its own, newest first and a page at a time: the
+  // database answers at most 1,000 rows per request, and one shared request
+  // across every connection dropped the most recent days once the total grew.
+  const DAY_COLS = 'connection_id, day, views, reach, link_taps, followers_total, likes_total, likes, comments, saves, shares, interactions, conversions';
+  const MEDIA_COLS = 'connection_id, media_id, posted_at, media_type, product_type, permalink, caption, thumb_url, likes, comments, views, reach, saves, shares, interactions';
+  const [connDays, media] = await Promise.all([
+    Promise.all(usedIds.map(id => pagedRows(page => req.sb.from('channel_connection_days').select(DAY_COLS).eq('connection_id', id).order('day', { ascending: false }).range(page * 1000, page * 1000 + 999), 3))).then(l => l.flat().reverse()),
+    Promise.all(usedIds.map(id => pagedRows(page => req.sb.from('channel_media').select(MEDIA_COLS).eq('connection_id', id).order('posted_at', { ascending: false }).range(page * 1000, page * 1000 + 999), 2))).then(l => l.flat())
+  ]);
   const igSummaries = {};
   accounts.filter(a => usedIds.includes(a.id)).forEach(a => { igSummaries[a.id] = P.instagramSummary(a, media, connDays); });
   return { channels, entries, links, leads, linkDays, trackerDays, trackers, accounts, connDays, igSummaries };
