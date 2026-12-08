@@ -269,7 +269,8 @@ function instagramSummary(conn, media = [], days = [], { now = new Date() } = {}
         partial: !!(cutoff && firstDay && firstDay.day > dayCut) || key === 'all' }
     };
   });
-  return { id: conn.id, provider: conn.provider || 'instagram', name: conn.account_name, posts: meta.posts ?? null, likesTotal: meta.likes_total ?? null, link: meta.link || null, followers: meta.followers ?? null, following: meta.following ?? null, picture: meta.picture || null,
+  return { id: conn.id, provider: conn.provider || 'instagram', name: conn.account_name, posts: meta.posts ?? null, likesTotal: meta.likes_total ?? null, link: meta.link || null,
+    topQueries: Array.isArray(meta.top_queries) ? meta.top_queries : [], topPages: Array.isArray(meta.top_pages) ? meta.top_pages : [], topSince: meta.top_since || null, followers: meta.followers ?? null, following: meta.following ?? null, picture: meta.picture || null,
     displayName: meta.name || null, since: firstDay ? firstDay.day : null, postsRead: media.filter(m => m.connection_id === conn.id).length, windows };
 }
 
