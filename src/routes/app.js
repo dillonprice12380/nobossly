@@ -404,7 +404,8 @@ const SOCIAL_NETS = [
   { key: 'tiktok', label: 'TikTok', badge: 'tt', posts: 'videos', note: 'TikTok shares followers, total likes and each public video\'s views, likes, comments and shares.' },
   { key: 'linkedin', label: 'LinkedIn', badge: 'li', posts: 'posts', note: 'LinkedIn reads a company Page you\'re an admin of.' },
   { key: 'youtube', label: 'YouTube', badge: 'yt', posts: 'videos', note: 'YouTube reads the channel you pick on Google\'s screen: a year of daily views, likes, comments, shares and subscribers, plus every video\'s numbers.' },
-  { key: 'threads', label: 'Threads', badge: 'th', posts: 'posts', note: 'Threads reads your profile views, likes, replies, reposts and quotes by day, your followers, and each post\'s numbers. Insights start once a profile has a few followers.' }
+  { key: 'threads', label: 'Threads', badge: 'th', posts: 'posts', note: 'Threads reads your profile views, likes, replies, reposts and quotes by day, your followers, and each post\'s numbers. Insights start once a profile has a few followers.' },
+  { key: 'pinterest', label: 'Pinterest', badge: 'pi', posts: 'Pins', note: 'Pinterest reads 90 days of daily impressions, saves and outbound clicks, your followers, and your Pins. Analytics need a free Pinterest business account.' }
 ];
 
 async function channelData(req, p) {
