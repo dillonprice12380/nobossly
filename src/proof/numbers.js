@@ -208,7 +208,8 @@ function channelImpact(channels, { entries = [], linkDays = [], links = [], lead
     const connClicks = cdSum('link_taps');
     const connFollowers = snaps.length > 1 ? Number(snaps[snaps.length - 1].followers_total) - Number(snaps[0].followers_total) : null;
     const spend = round2(sum('spend')), hours = round2(sum('hours'));
-    const leadsN = sum('leads') + ls.length + (c.tracker_as === 'leads' ? tr : 0);
+    // Key events read from Google Analytics (sign-ups and the like) count as leads.
+    const leadsN = sum('leads') + ls.length + (c.tracker_as === 'leads' ? tr : 0) + cdSum('conversions');
     const customers = sum('customers') + won.length + (c.tracker_as === 'customers' ? tr : 0);
     const revenue = round2(sum('revenue') + won.reduce((s, l) => s + (Number(l.value) || 0), 0));
     const cost = round2(spend + hours * rate);
@@ -263,14 +264,14 @@ function instagramSummary(conn, media = [], days = [], { now = new Date() } = {}
     return {
       key, label,
       posts: { count: posts.length, likes: sumOf(posts, 'likes'), comments: sumOf(posts, 'comments'), saves: sumOf(posts, 'saves'), shares: sumOf(posts, 'shares'), views: sumOf(posts, 'views'), reach: sumOf(posts, 'reach'), interactions: sumOf(posts, 'interactions'), top },
-      account: { days: ds.length, views: sumOf(ds, 'views'), likes: sumOf(ds, 'likes'), comments: sumOf(ds, 'comments'), saves: sumOf(ds, 'saves'), shares: sumOf(ds, 'shares'), interactions: sumOf(ds, 'interactions'), linkTaps: sumOf(ds, 'link_taps'),
+      account: { days: ds.length, views: sumOf(ds, 'views'), reach: sumOf(ds, 'reach'), conversions: sumOf(ds, 'conversions'), likes: sumOf(ds, 'likes'), comments: sumOf(ds, 'comments'), saves: sumOf(ds, 'saves'), shares: sumOf(ds, 'shares'), interactions: sumOf(ds, 'interactions'), linkTaps: sumOf(ds, 'link_taps'),
         followersGained: snaps.length > 1 ? Number(snaps[snaps.length - 1].followers_total) - Number(snaps[0].followers_total) : null,
         likesGained: (l => (l.length > 1 ? Number(l[l.length - 1].likes_total) - Number(l[0].likes_total) : null))(sortedDays.filter(d => d.likes_total != null && (!dayCut || d.day >= dayCut))),
         partial: !!(cutoff && firstDay && firstDay.day > dayCut) || key === 'all' }
     };
   });
   return { id: conn.id, provider: conn.provider || 'instagram', name: conn.account_name, posts: meta.posts ?? null, likesTotal: meta.likes_total ?? null, link: meta.link || null,
-    topQueries: Array.isArray(meta.top_queries) ? meta.top_queries : [], topPages: Array.isArray(meta.top_pages) ? meta.top_pages : [], topSince: meta.top_since || null, followers: meta.followers ?? null, following: meta.following ?? null, picture: meta.picture || null,
+    topQueries: Array.isArray(meta.top_queries) ? meta.top_queries : [], topChannels: Array.isArray(meta.top_channels) ? meta.top_channels : [], topSources: Array.isArray(meta.top_sources) ? meta.top_sources : [], topPages: Array.isArray(meta.top_pages) ? meta.top_pages : [], topSince: meta.top_since || null, followers: meta.followers ?? null, following: meta.following ?? null, picture: meta.picture || null,
     displayName: meta.name || null, since: firstDay ? firstDay.day : null, postsRead: media.filter(m => m.connection_id === conn.id).length, windows };
 }
 

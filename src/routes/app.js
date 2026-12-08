@@ -406,7 +406,8 @@ const SOCIAL_NETS = [
   { key: 'youtube', label: 'YouTube', badge: 'yt', posts: 'videos', note: 'YouTube reads the channel you pick on Google\'s screen: a year of daily views, likes, comments, shares and subscribers, plus every video\'s numbers.' },
   { key: 'threads', label: 'Threads', badge: 'th', posts: 'posts', note: 'Threads reads your profile views, likes, replies, reposts and quotes by day, your followers, and each post\'s numbers. Insights start once a profile has a few followers.' },
   { key: 'pinterest', label: 'Pinterest', badge: 'pi', posts: 'Pins', note: 'Pinterest reads 90 days of daily impressions, saves and outbound clicks, your followers, and your Pins. Analytics need a free Pinterest business account.' },
-  { key: 'search_console', label: 'Google Search Console', short: 'Search Console', badge: 'gs', posts: 'pages', also: ['google search', 'search console', 'seo', 'organic search'], note: 'Search Console reads your site\'s Google search clicks and impressions by day, going back 16 months, plus your top searches and pages.' }
+  { key: 'search_console', label: 'Google Search Console', short: 'Search Console', badge: 'gs', posts: 'pages', also: ['google search', 'search console', 'seo', 'organic search'], note: 'Search Console reads your site\'s Google search clicks and impressions by day, going back 16 months, plus your top searches and pages.' },
+  { key: 'google_analytics', label: 'Google Analytics', short: 'Analytics', badge: 'ga', posts: 'pages', also: ['website', 'web site', 'site traffic', 'analytics', 'ga4'], note: 'Google Analytics reads your website\'s daily visits, visitors and key events (like sign-ups), going back 14 months, and where visits came from.' }
 ];
 
 async function channelData(req, p) {
@@ -425,7 +426,7 @@ async function channelData(req, p) {
   conns.data.forEach(c => ((c.config && c.config.trackers) || []).forEach(t => trackers.push({ ref: c.id + ':' + t.key, label: (c.label || 'App') + ': ' + t.label })));
   const accounts = await S.rows(req.sb.from('channel_connections').select('id, provider, account_id, account_name, token_expires_at, status, last_error, last_synced_at, synced_through, created_at, meta').eq('user_id', req.user.id).order('created_at'));
   const usedIds = [...new Set(channels.map(c => c.connection_id).filter(Boolean))];
-  const connDays = usedIds.length ? await S.rows(req.sb.from('channel_connection_days').select('connection_id, day, views, reach, link_taps, followers_total, likes_total, likes, comments, saves, shares, interactions').in('connection_id', usedIds).order('day').limit(10000)) : [];
+  const connDays = usedIds.length ? await S.rows(req.sb.from('channel_connection_days').select('connection_id, day, views, reach, link_taps, followers_total, likes_total, likes, comments, saves, shares, interactions, conversions').in('connection_id', usedIds).order('day').limit(10000)) : [];
   const media = usedIds.length ? await S.rows(req.sb.from('channel_media').select('connection_id, media_id, posted_at, media_type, product_type, permalink, caption, thumb_url, likes, comments, views, reach, saves, shares, interactions').in('connection_id', usedIds).order('posted_at', { ascending: false }).limit(5000)) : [];
   const igSummaries = {};
   accounts.filter(a => usedIds.includes(a.id)).forEach(a => { igSummaries[a.id] = P.instagramSummary(a, media, connDays); });

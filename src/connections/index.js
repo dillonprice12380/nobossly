@@ -15,6 +15,7 @@ const youtube = require('./youtube');
 const threads = require('./threads');
 const pinterest = require('./pinterest');
 const search_console = require('./search_console');
+const google_analytics = require('./google_analytics');
 
 const EVERY_HOURS = 6;
 const PROVIDERS = {
@@ -57,4 +58,4 @@ async function runAll(sc, { now = new Date(), limit = 50 } = {}) {
   return out;
 }
 
-module.exports = { EVERY_HOURS, PROVIDERS, AFFILIATES, ALL, affiliates, due, runAll, shopify, gumroad, square, plaid, instagram, facebook, tiktok, linkedin, youtube, threads, pinterest, search_console };
+module.exports = { EVERY_HOURS, PROVIDERS, AFFILIATES, ALL, affiliates, due, runAll, shopify, gumroad, square, plaid, instagram, facebook, tiktok, linkedin, youtube, threads, pinterest, search_console, google_analytics };
