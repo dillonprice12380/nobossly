@@ -187,6 +187,7 @@
     "channel_connection_days": [
       "comments",
       "connection_id",
+      "conversions",
       "day",
       "followers_total",
       "interactions",

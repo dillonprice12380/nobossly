@@ -64,7 +64,7 @@
               <div class="ig-head">
                 <% if (igs.picture) { %><img src="<%= igs.picture %>" alt="" width="40" height="40" referrerpolicy="no-referrer" loading="lazy"><% } else { %><span class="ch-acct-badge <%= net.badge %>" aria-hidden="true"></span><% } %>
                 <div><strong><%= igs.name %></strong><% if (igs.displayName) { %> <span class="small muted"><%= igs.displayName %></span><% } %>
-                  <p class="ig-counts"><% if (igs.provider === 'search_console') { %><span>Google search, read-only</span><% } else { %><% if (igs.posts != null) { %><span><b><%= num(igs.posts) %></b> <%= net.posts %></span><% } %><span><b><%= num(igs.followers) %></b> followers</span><% if (igs.following != null) { %><span><b><%= num(igs.following) %></b> following</span><% } %><% if (igs.likesTotal != null) { %><span><b><%= num(igs.likesTotal) %></b> likes in all</span><% } %><% } %></p></div>
+                  <p class="ig-counts"><% if (igs.provider === 'search_console') { %><span>Google search, read-only</span><% } else if (igs.provider === 'google_analytics') { %><span>Website visits, read-only</span><% } else { %><% if (igs.posts != null) { %><span><b><%= num(igs.posts) %></b> <%= net.posts %></span><% } %><span><b><%= num(igs.followers) %></b> followers</span><% if (igs.following != null) { %><span><b><%= num(igs.following) %></b> following</span><% } %><% if (igs.likesTotal != null) { %><span><b><%= num(igs.likesTotal) %></b> likes in all</span><% } %><% } %></p></div>
                 <span style="margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:.3rem"><span class="pv pv-verified">Read from <%= net.label %></span>
                   <a class="tiny" href="/app/channels/connect/<%= igs.provider %>/pick?channel=<%= r.id %>&amp;back=<%= encodeURIComponent('/app/p/' + project.id + '/channels') %>">Change account</a></span>
               </div>
@@ -73,18 +73,24 @@
                 <div class="ig-panel" role="tabpanel" data-ig-panel="<%= w.key %>" <%= w.key === '30' ? '' : 'hidden' %>>
                   <div class="ig-grid">
                     <section>
-                      <p class="ig-sub"><%= igs.provider === 'search_console' ? 'Search activity' : 'Account activity' %> <% if (a.days) { %><span class="tiny muted"><%= a.days %> day<%= a.days === 1 ? '' : 's' %> counted</span><% } %></p>
+                      <p class="ig-sub"><%= igs.provider === 'search_console' ? 'Search activity' : igs.provider === 'google_analytics' ? 'Website activity' : 'Account activity' %> <% if (a.days) { %><span class="tiny muted"><%= a.days %> day<%= a.days === 1 ? '' : 's' %> counted</span><% } %></p>
                       <dl class="ig-stats">
-                        <% if (igs.provider === 'search_console') { %><div><dt>Clicks</dt><dd><%= num(a.linkTaps) %></dd></div><div><dt>Impressions</dt><dd><%= num(a.views) %></dd></div><div><dt>Click rate</dt><dd><%= a.views ? (Math.round(a.linkTaps / a.views * 1000) / 10) + '%' : '-' %></dd></div><% } else { %>
+                        <% if (igs.provider === 'google_analytics') { %><div><dt>Visits</dt><dd><%= num(a.views) %></dd></div><div><dt>Visitors</dt><dd><%= num(a.reach) %></dd></div><div><dt>Engaged visits</dt><dd><%= num(a.interactions) %></dd></div><div><dt>Key events</dt><dd><%= num(a.conversions) %></dd></div><% } else if (igs.provider === 'search_console') { %><div><dt>Clicks</dt><dd><%= num(a.linkTaps) %></dd></div><div><dt>Impressions</dt><dd><%= num(a.views) %></dd></div><div><dt>Click rate</dt><dd><%= a.views ? (Math.round(a.linkTaps / a.views * 1000) / 10) + '%' : '-' %></dd></div><% } else { %>
                         <% [[igs.provider === 'threads' ? 'Profile views' : 'Views', a.views], ['Likes', a.likes], ['Comments', a.comments], ['Saves', a.saves], ['Shares', a.shares], [igs.provider === 'linkedin' ? 'Clicks' : igs.provider === 'pinterest' ? 'Outbound clicks' : 'Link taps', a.linkTaps], ['Interactions', igs.provider === 'facebook' ? a.interactions : null]].filter(function (x) { return dash(x[1]) || (igs.provider === 'instagram' && x[0] !== 'Interactions'); }).forEach(function (x) { %><div><dt><%= x[0] %></dt><dd><%= num(x[1]) %></dd></div><% }) %>
                         <div><dt>Followers gained</dt><dd><%= a.followersGained == null ? '-' : (a.followersGained > 0 ? '+' : '') + num(a.followersGained) %></dd></div><% } %>
                         <% if (a.likesGained != null) { %><div><dt>Likes gained</dt><dd><%= (a.likesGained > 0 ? '+' : '') + num(a.likesGained) %></dd></div><% } %>
                       </dl>
                       <% if (igs.provider === 'tiktok') { %><p class="tiny muted">TikTok doesn't share daily account numbers with other apps, so gains are counted from what NoBossly reads each day, starting the day you connected.</p><% } %>
                       <% if (a.partial && igs.since && igs.provider === 'instagram') { %><p class="tiny muted">Daily numbers go back to <%= fmtDay(igs.since) %> so far. Older days fill in with each read, back to three months, and from then on they keep adding up.</p><% } %>
-                      <% if (w.key === '1' && igs.provider !== 'tiktok') { %><p class="tiny muted"><%= net.short || net.label %> reports a day up to two days late, so this shows the latest full day it has.</p><% } %>
+                      <% if (w.key === '1' && igs.provider !== 'tiktok' && igs.provider !== 'google_analytics') { %><p class="tiny muted"><%= net.short || net.label %> reports a day up to two days late, so this shows the latest full day it has.</p><% } %>
                     </section>
-                    <% if (igs.provider === 'search_console') { %>
+                    <% if (igs.provider === 'google_analytics') { %>
+                    <section>
+                      <p class="ig-sub">Where visits came from <span class="tiny muted">last 28 days</span></p>
+                      <% if (igs.topChannels.length) { %><ol class="gs-top"><% igs.topChannels.slice(0, 7).forEach(function (q) { %><li><span><%= q.k %></span><span class="tiny muted"><%= num(q.sessions) %> visits<%= q.conversions ? ', ' + num(q.conversions) + ' key events' : '' %></span></li><% }) %></ol><% } else { %><p class="tiny muted">No visits yet in the last 28 days.</p><% } %>
+                      <% if (igs.topSources.length) { %><p class="ig-sub" style="margin-top:.8rem">Top sources</p><ol class="gs-top"><% igs.topSources.slice(0, 6).forEach(function (q) { %><li><span><%= q.k %></span><span class="tiny muted"><%= num(q.sessions) %> visits</span></li><% }) %></ol><% } %>
+                    </section>
+                    <% } else if (igs.provider === 'search_console') { %>
                     <section>
                       <p class="ig-sub">Top searches <span class="tiny muted">last 28 days</span></p>
                       <% if (igs.topQueries.length) { %><ol class="gs-top"><% igs.topQueries.slice(0, 8).forEach(function (q) { %><li><span><%= q.k %></span><span class="tiny muted"><%= num(q.clicks) %> clicks, <%= num(q.impressions) %> shown<%= q.position != null ? ', spot ' + q.position : '' %></span></li><% }) %></ol><% } else { %><p class="tiny muted">No searches yet. Google shows them once your site starts appearing in results.</p><% } %>
@@ -102,13 +108,13 @@
                   </div>
                 </div>
               <% }) %>
-              <p class="tiny muted" style="margin-top:.5rem"><%= igs.provider === 'search_console' ? 'Google reports search numbers two to three days late, and keeps 16 months.' : igs.provider === 'pinterest' ? 'Pin numbers cover the last 90 days, for your top 50 Pins.' : (net.posts === 'videos' ? 'Video' : 'Post') + ' numbers are each one\'s totals so far.' %> Read every six hours, read-only.</p>
+              <p class="tiny muted" style="margin-top:.5rem"><%= igs.provider === 'google_analytics' ? 'Key events are the actions you marked as important in Google Analytics, like sign-ups, and count as leads here. Yesterday\'s numbers can still change for a day or two.' : igs.provider === 'search_console' ? 'Google reports search numbers two to three days late, and keeps 16 months.' : igs.provider === 'pinterest' ? 'Pin numbers cover the last 90 days, for your top 50 Pins.' : (net.posts === 'videos' ? 'Video' : 'Post') + ' numbers are each one\'s totals so far.' %> Read every six hours, read-only.</p>
             </div>
             <% } %>
             <p class="ch-sources"><% if (!r.sources.length) { %><span class="tiny muted">No numbers yet. Connect an account below, or log some.</span><% } %><% r.sources.forEach(function (s) { %><span class="pv <%= SRC[s][1] %>"><%= SRC[s][0] %></span><% }) %></p>
           </div>
         </div>
-        <% var cardNm = String(r.name || '').toLowerCase(); var named = function (nm, n) { return [n.label].concat(n.also || []).some(function (w) { return nm.indexOf(w.toLowerCase()) >= 0; }); }; var cardMatch = nets.find(function (n) { return named(cardNm, n); }) || (r.kind === 'search' ? nets.find(function (n) { return n.key === 'search_console'; }) : null);
+        <% var cardNm = String(r.name || '').toLowerCase(); var named = function (nm, n) { return [n.label].concat(n.also || []).some(function (w) { return nm.indexOf(w.toLowerCase()) >= 0; }); }; var cardMatch = nets.find(function (n) { return named(cardNm, n); }) || (r.kind === 'search' ? nets.find(function (n) { return n.key === 'search_console'; }) : r.kind === 'content' ? nets.find(function (n) { return n.key === 'google_analytics'; }) : null);
            // Networks with no way to connect: say so, and point to what works instead.
            var noConnect = /\breddit\b/.test(cardNm) ? { label: 'Reddit', why: 'Reddit closed its data API to new apps and is shutting it down in 2027, so NoBossly can\'t read a Reddit account.' } : null; %>
         <% if (noConnect && !(ch && ch.connection_id)) { %>
@@ -116,7 +122,7 @@
             <span class="small"><strong>No direct connection for <%= noConnect.label %></strong> <span class="muted"><%= noConnect.why %> Put a tracked link in your posts and profile to count clicks, set your leads' channel to <%= noConnect.label %>, and log anything else under Log numbers.</span></span>
             <a class="btn btn-sm" href="?c=<%= r.id %>#ch-<%= r.id %>">Make a tracked link</a>
           </div>
-        <% } else if (!(ch && ch.connection_id) && (cardMatch || r.kind === 'social' || r.kind === 'video' || r.kind === 'search')) { var cardOrder = nets.slice().sort(function (x, y) { return (y === cardMatch) - (x === cardMatch); }); var cardBack = '/app/p/' + project.id + '/channels'; %>
+        <% } else if (!(ch && ch.connection_id) && (cardMatch || r.kind === 'social' || r.kind === 'video' || r.kind === 'search' || r.kind === 'content')) { var cardOrder = nets.slice().sort(function (x, y) { return (y === cardMatch) - (x === cardMatch); }); var cardBack = '/app/p/' + project.id + '/channels'; %>
           <div class="ch-card-connect" data-net-picker>
             <span class="small"><strong>Connect an account</strong> <span class="muted">to bring in its numbers, read-only</span></span>
             <select data-net-select aria-label="Network to connect for <%= r.name %>">
@@ -303,6 +309,7 @@
       <ul class="ticks small" style="margin-top:.4rem">
         <li><strong>Instagram, Facebook, Threads, TikTok, LinkedIn, YouTube and Pinterest</strong>, connected read-only: views, likes, comments, shares and followers.</li>
         <li><strong>Google Search Console</strong>, connected read-only: Google search clicks and impressions for your site.</li>
+        <li><strong>Google Analytics</strong>, connected read-only: website visits, visitors and key events, which count as leads.</li>
         <li><strong>Tracked links</strong> count clicks for you.</li>
         <li><strong>Your lead list</strong> counts leads and won customers by channel.</li>
         <li><strong>App data</strong> counts sign-ups from your own database.</li>

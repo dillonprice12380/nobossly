@@ -18,7 +18,8 @@ const NETS = {
   youtube: { mod: require('../connections/youtube'), label: 'YouTube', where: 'You can also remove NoBossly in your Google Account under Security > Your connections to third-party apps.' },
   threads: { mod: require('../connections/threads'), label: 'Threads', where: 'You can also remove NoBossly in Threads under Settings > Account > Website permissions.' },
   pinterest: { mod: require('../connections/pinterest'), label: 'Pinterest', where: 'You can also remove NoBossly in Pinterest under Settings > Security and logins > Apps.' },
-  search_console: { mod: require('../connections/search_console'), label: 'Search Console', where: 'You can also remove NoBossly in your Google Account under Security > Your connections to third-party apps.' }
+  search_console: { mod: require('../connections/search_console'), label: 'Search Console', where: 'You can also remove NoBossly in your Google Account under Security > Your connections to third-party apps.' },
+  google_analytics: { mod: require('../connections/google_analytics'), label: 'Google Analytics', where: 'You can also remove NoBossly in your Google Account under Security > Your connections to third-party apps.' }
 };
 const RE = Object.keys(NETS).join('|');
 const ID = /^[0-9a-f-]{36}$/i;
@@ -76,6 +77,7 @@ async function callback(p, req, res, next) {
     const count = r.posts != null ? r.posts : r.media;
     const others = saved.length > 1 ? ' ' + (saved.length - 1) + ' more ' + (saved.length === 2 ? 'Page is' : 'Pages are') + ' ready to pick on your other channels.' : '';
     if (p === 'search_console' && !r.error) return go(res, back, saved[0].name + ' connected, read-only. ' + (r.days ? r.days + ' days of Google search clicks and impressions brought in.' : 'Google has no search numbers for it yet.') + others);
+    if (p === 'google_analytics' && !r.error) return go(res, back, saved[0].name + ' connected, read-only. ' + (r.days ? r.days + ' days of website visits brought in.' : 'Google Analytics has no visits for it yet.') + (saved.length > 1 ? ' ' + (saved.length - 1) + ' more ' + (saved.length === 2 ? 'property is' : 'properties are') + ' ready to pick on your other channels.' : ''));
     go(res, back, saved[0].name + ' connected, read-only. ' + (r.error ? r.error
       : (count != null ? count + (p === 'tiktok' ? ' videos' : ' posts') : '') + (r.followers != null ? (count != null ? ' and ' : '') + r.followers + ' followers' : '') + ' brought in.'
         + (r.days > 1 ? ' Plus ' + (r.days - 1) + ' days of activity' + (p === 'instagram' ? '; older days keep filling in, back to three months.' : '.') : '')) + others);
@@ -92,7 +94,7 @@ router.get('/connect/:provider(' + RE + ')/pick', async (req, res, next) => {
     if (!channel) return go(res, back);
     const { data: accounts } = await req.sb.from('channel_connections').select('id, account_name, meta, status, last_synced_at, created_at').eq('user_id', req.user.id).eq('provider', p).order('created_at');
     if (!accounts || !accounts.length) return go(res, back, 'No ' + NETS[p].label + ' accounts are connected yet.');
-    res.render('app/channel_pick', { title: p === 'search_console' ? 'Choose a site' : 'Choose a ' + NETS[p].label + (p === 'facebook' || p === 'linkedin' ? ' Page' : ' account'), provider: p, label: NETS[p].label, channel, accounts, back: '/app/p/' + channel.project_id + '/channels', fresh: Number(req.query.new) || 0 });
+    res.render('app/channel_pick', { title: p === 'google_analytics' ? 'Choose a property' : p === 'search_console' ? 'Choose a site' : 'Choose a ' + NETS[p].label + (p === 'facebook' || p === 'linkedin' ? ' Page' : ' account'), provider: p, label: NETS[p].label, channel, accounts, back: '/app/p/' + channel.project_id + '/channels', fresh: Number(req.query.new) || 0 });
   } catch (e) { next(e); }
 });
 
