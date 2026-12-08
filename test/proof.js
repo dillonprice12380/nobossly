@@ -365,6 +365,12 @@ ok('social connections live under Channels & leads, not the budget', (() => { co
     accounts: [{ id: 'a', account_name: 'NoBossly', meta: { followers: 0 } }, { id: 'b', account_name: 'EnRoute Jobs', meta: { followers: 900, picture: 'https://scontent.example/x.jpg' } }] });
   ok('the Page picker lists every Page, marks the current one and explains personal profiles', ph.includes('NoBossly') && ph.includes('EnRoute Jobs') && /value="b" checked/.test(ph) && ph.includes('on this channel now') && ph.includes('personal profiles'));
 }
+{
+  const cp = pages['app/channels.ejs'], dd = Object.assign({}, cp.d);
+  dd.channels = dd.channels.map((c, i) => (i === 1 ? Object.assign({}, c, { name: 'Reddit', kind: 'social', connection_id: null }) : c));
+  const html = render('app/channels.ejs', Object.assign({}, cp, { d: dd, impact: P.channelImpact(dd.channels, dd), open: null }));
+  ok('a Reddit channel says there is no direct connection and offers a tracked link instead', html.includes('No direct connection for Reddit') && html.includes('Make a tracked link') && !/ch-card-connect" data-net-picker[\s\S]{0,400}Network to connect for Reddit/.test(html));
+}
 const proofHtml = render('proof/page.ejs', pages['proof/page.ejs']);
 const previewHtml = render('proof/page.ejs', Object.assign({}, pages['proof/page.ejs'], { owner: { projectId: 'p1', published: false } }));
 ok('the owner sees an unpublished page as a preview, with a way to publish it', previewHtml.includes('isn\'t published yet') && previewHtml.includes('/app/p/p1/proof/publish'));
