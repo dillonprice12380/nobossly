@@ -881,6 +881,11 @@ details > summary { cursor: pointer; }
 .gs-top li > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .gs-top li > .tiny { flex-shrink: 0; }
 .ch-acct-badge.ga { background: linear-gradient(90deg, #f9ab00 0 33%, #e37400 33% 66%, #f9ab00 66%); }
+.ch-acct-badge.mc { background: #ffe01b; box-shadow: inset 0 0 0 2px #241c15; }
+.ch-acct-badge.kt { background: #fb6970; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .35); }
+.ch-acct-badge.bh { background: linear-gradient(180deg, #ffd25f 0 50%, #ff8b4a 50%); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .35); }
+.ch-key-form { display: inline-flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: 0; }
+.ch-key-form input[type=password] { width: 15rem; max-width: 100%; margin: 0; }
 .ch-acct-badge.li { background: #0a66c2; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .35); }
 .ch-net-btns { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .5rem; }
 .ch-net-pick { display: flex; flex-direction: column; gap: .3rem; max-width: 22rem; margin-bottom: .7rem; }
