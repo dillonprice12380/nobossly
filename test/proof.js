@@ -277,6 +277,24 @@ ok('...yet the collected count is still known', hidden.tcounts.collected === 4);
   ok('Pinterest: a day keeps impressions, saves and outbound clicks, and skips days still processing', row.views === 900 && row.saves === 12 && row.link_taps === 8 && row.interactions === 50 && !rep.byDay['2026-12-07']);
   delete process.env.PINTEREST_APP_ID; delete process.env.PINTEREST_APP_SECRET;
 })();
+// Google Search Console: one read-only scope, each site its own connection.
+(async () => {
+  const GS = require('../src/connections/search_console');
+  Object.assign(process.env, { YOUTUBE_CLIENT_ID: 'gid', YOUTUBE_CLIENT_SECRET: 'gs' });
+  const gu = new URL(GS.authUrl('st'));
+  ok('Search Console asks only to read search data, reusing the Google client', gu.searchParams.get('scope') === 'https://www.googleapis.com/auth/webmasters.readonly' && gu.searchParams.get('client_id') === 'gid' && /\/app\/channels\/connect\/search_console\/callback$/.test(gu.searchParams.get('redirect_uri')));
+  const j = (status, body) => ({ status, json: async () => body });
+  const gf = scope => async url => /oauth2\.googleapis\.com\/token/.test(url) ? j(200, { access_token: 'ga', refresh_token: 'gr', expires_in: 3599, scope })
+    : j(200, { siteEntry: [{ siteUrl: 'https://nobossly.com/', permissionLevel: 'siteOwner' }, { siteUrl: 'sc-domain:enroutejobs.com', permissionLevel: 'siteFullUser' }, { siteUrl: 'https://other.com/', permissionLevel: 'siteUnverifiedUser' }] });
+  const good = await GS.exchange('c', { fetchImpl: gf('https://www.googleapis.com/auth/webmasters.readonly') });
+  const extra = await GS.exchange('c', { fetchImpl: gf('https://www.googleapis.com/auth/webmasters') });
+  ok('Search Console: each verified site comes back, domain properties first, unverified ones left out', good.accounts.length === 2 && good.accounts[0].name === 'enroutejobs.com' && good.accounts[0].meta.link === 'https://enroutejobs.com/' && good.accounts[1].account_id === 'https://nobossly.com/');
+  ok('Search Console: full (writable) access is refused', !!extra.error);
+  const row = GS.dayRow({ id: 'c' }, { keys: ['2026-12-01'], clicks: 14, impressions: 820, ctr: 0.017, position: 18.2 }, new Date());
+  const top = GS.top([{ keys: ['seasonal jobs abroad'], clicks: 9, impressions: 300, position: 7.46 }]);
+  ok('Search Console: a day keeps impressions and clicks, and top searches keep their spot', row.views === 820 && row.link_taps === 14 && top[0].k === 'seasonal jobs abroad' && top[0].position === 7.5);
+  delete process.env.YOUTUBE_CLIENT_ID; delete process.env.YOUTUBE_CLIENT_SECRET;
+})();
 // TikTok over windows: no daily activity, so gains come from the daily snapshots.
 const tts = P.instagramSummary({ id: 't', provider: 'tiktok', account_name: '@n', meta: { posts: 2, followers: 4100, likes_total: 52000 } },
   [{ connection_id: 't', media_id: 'v1', posted_at: '2026-12-01T10:00:00Z', likes: 300, comments: 12, shares: 8, views: 9000 }],
@@ -332,7 +350,7 @@ const pages = {
     const dd = { channels: chs, entries: [{ id: 'e1', channel_id: 'c1', period_start: '2026-11-01', period_end: '2026-11-30', spend: 100, hours: 2, reach: 5000, clicks: 40, customers: 2, source: 'csv' }], links: [{ id: 'l1', channel_id: 'c1', code: 'abc1234', target_url: 'https://x.y/z', clicks: 7 }], linkDays: [{ link_id: 'l1', day: '2026-11-20', clicks: 7 }], leads: [{ id: 'l', name: 'Acme', stage: 'won', channel: 'events', value: 300, came_in_at: '2026-11-21T10:00:00Z', touches: 1 }], trackerDays: [{ connection_id: 'k', tracker: 't1', day: '2026-11-22', new_items: 5 }], trackers: [{ ref: 'k:t1', label: 'App: Users' }], accounts: [{ id: 'ig1', provider: 'instagram', account_name: '@northside', status: 'active', last_synced_at: '2026-12-04T10:00:00Z' }], connDays: [{ connection_id: 'ig1', day: '2026-11-20', views: 900, link_taps: 12 }] };
     dd.igSummaries = { ig1: P.instagramSummary(Object.assign({ meta: { posts: 45, followers: 133, picture: 'https://x.y/p.jpg' } }, dd.accounts[0]), [{ connection_id: 'ig1', media_id: 'm1', posted_at: new Date(Date.now() - 3 * 86400000).toISOString(), likes: 20, comments: 3, saves: 2, views: 400, permalink: 'https://www.instagram.com/p/x/', thumb_url: 'https://x.y/t.jpg' }], dd.connDays) };
     chs[0].connection_id = 'ig1';
-    return { d: dd, impact: P.channelImpact(chs, Object.assign({}, dd, { hourValue: 20 })), win: '90', WINDOWS: { 30: 'Last 30 days', 90: 'Last 90 days' }, rankBy: 'customers', site: 'https://nobossly.com', igReady: true, nets: [{ key: 'instagram', label: 'Instagram', badge: 'ig', posts: 'posts', note: 'IG note.', ready: true }, { key: 'facebook', label: 'Facebook', badge: 'fb', posts: 'posts', note: 'FB note.', ready: true }, { key: 'tiktok', label: 'TikTok', badge: 'tt', posts: 'videos', note: 'TT note.', ready: true }, { key: 'linkedin', label: 'LinkedIn', badge: 'li', posts: 'posts', note: 'LI note.', ready: false }, { key: 'youtube', label: 'YouTube', badge: 'yt', posts: 'videos', note: 'YT note.', ready: true }, { key: 'threads', label: 'Threads', badge: 'th', posts: 'posts', note: 'TH note.', ready: true }, { key: 'pinterest', label: 'Pinterest', badge: 'pi', posts: 'Pins', note: 'PI note.', ready: true }], archived: [chs[2]], leads: dd.leads, stats: P.leadStats(dd.leads), stage: '', open: 'c1', project: Object.assign({}, project, { hour_value: 20 }) };
+    return { d: dd, impact: P.channelImpact(chs, Object.assign({}, dd, { hourValue: 20 })), win: '90', WINDOWS: { 30: 'Last 30 days', 90: 'Last 90 days' }, rankBy: 'customers', site: 'https://nobossly.com', igReady: true, nets: [{ key: 'instagram', label: 'Instagram', badge: 'ig', posts: 'posts', note: 'IG note.', ready: true }, { key: 'facebook', label: 'Facebook', badge: 'fb', posts: 'posts', note: 'FB note.', ready: true }, { key: 'tiktok', label: 'TikTok', badge: 'tt', posts: 'videos', note: 'TT note.', ready: true }, { key: 'linkedin', label: 'LinkedIn', badge: 'li', posts: 'posts', note: 'LI note.', ready: false }, { key: 'youtube', label: 'YouTube', badge: 'yt', posts: 'videos', note: 'YT note.', ready: true }, { key: 'threads', label: 'Threads', badge: 'th', posts: 'posts', note: 'TH note.', ready: true }, { key: 'pinterest', label: 'Pinterest', badge: 'pi', posts: 'Pins', note: 'PI note.', ready: true }, { key: 'search_console', label: 'Google Search Console', short: 'Search Console', badge: 'gs', posts: 'pages', also: ['google search', 'seo'], note: 'GS note.', ready: true }], archived: [chs[2]], leads: dd.leads, stats: P.leadStats(dd.leads), stage: '', open: 'c1', project: Object.assign({}, project, { hour_value: 20 }) };
   })()),
   'app/channel_import.ejs': Object.assign({}, proj, { channel: { id: 'c1', name: 'Instagram' }, headers: ['Date', 'Impressions', 'Link clicks'], sample: [['2026-11-01', '100', '4']], map: { date: '0', reach: '1', clicks: '2' }, plan: { months: [{ period_start: '2026-11-01', rows: 1, reach: 100, clicks: 4 }], used: 1, skipped: 0 }, csv: 'Date,Impressions\n', filename: 'x.csv' }),
   'app/proof.ejs': Object.assign({}, proj, { metrics: [{ id: 'm1', label: 'Orders', public: true }], tcounts: P.testimonialCounts(ts), s: {}, proofUrl: 'https://nobossly.com/proof/x', site: 'https://nobossly.com' }),
@@ -359,7 +377,7 @@ for (const [f, d] of Object.entries(pages)) {
   ok('a TikTok channel says videos and reads from TikTok', html.includes('/app/channels/connect/tiktok/pick?channel=') && html.includes('Read from TikTok') && html.includes('61</b> videos') && html.includes('52,000</b> likes in all'));
   ok('an unconnected channel offers every network, and a network not set up yet says so', html.includes('/app/channels/connect/facebook/start') && html.includes('/app/channels/connect/tiktok/start') && !html.includes('/budget/connect') && html.includes('Connecting LinkedIn is being switched on') && html.includes('data-net-select') && /ch-card-connect[\s\S]*?<option value="facebook" selected/.test(html) && html.includes('aria-label="Facebook account"') && html.includes('class="ch-card-connect"'));
 }
-ok('social connections live under Channels & leads, not the budget', (() => { const r = require('../src/routes/channel_connect'); const b = fs.readFileSync(path.join(ROOT, 'src', 'routes', 'connect.js'), 'utf8'); return Object.keys(r.NETS).join() === 'instagram,facebook,tiktok,linkedin,youtube,threads,pinterest' && typeof r.instagramCallback === 'function' && !/facebook|tiktok|linkedin/.test(b) && /app\.use\('\/app\/channels'/.test(fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')); })());
+ok('social connections live under Channels & leads, not the budget', (() => { const r = require('../src/routes/channel_connect'); const b = fs.readFileSync(path.join(ROOT, 'src', 'routes', 'connect.js'), 'utf8'); return Object.keys(r.NETS).join() === 'instagram,facebook,tiktok,linkedin,youtube,threads,pinterest,search_console' && typeof r.instagramCallback === 'function' && !/facebook|tiktok|linkedin/.test(b) && /app\.use\('\/app\/channels'/.test(fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')); })());
 {
   const ph = render('app/channel_pick.ejs', { title: 'x', provider: 'facebook', label: 'Facebook', channel: { id: 'c1', name: 'Facebook', project_id: 'p', connection_id: 'b' }, back: '/app/p/p/channels', fresh: 2,
     accounts: [{ id: 'a', account_name: 'NoBossly', meta: { followers: 0 } }, { id: 'b', account_name: 'EnRoute Jobs', meta: { followers: 900, picture: 'https://scontent.example/x.jpg' } }] });
@@ -370,6 +388,15 @@ ok('social connections live under Channels & leads, not the budget', (() => { co
   dd.channels = dd.channels.map((c, i) => (i === 1 ? Object.assign({}, c, { name: 'Reddit', kind: 'social', connection_id: null }) : c));
   const html = render('app/channels.ejs', Object.assign({}, cp, { d: dd, impact: P.channelImpact(dd.channels, dd), open: null }));
   ok('a Reddit channel says there is no direct connection and offers a tracked link instead', html.includes('No direct connection for Reddit') && html.includes('Make a tracked link') && !/ch-card-connect" data-net-picker[\s\S]{0,400}Network to connect for Reddit/.test(html));
+}
+{
+  const cp = pages['app/channels.ejs'], dd = Object.assign({}, cp.d);
+  dd.accounts = [{ id: 'gs1', provider: 'search_console', account_name: 'nobossly.com', status: 'active' }];
+  dd.channels = dd.channels.map((c, i) => (i === 0 ? Object.assign({}, c, { name: 'Google search', kind: 'search', connection_id: 'gs1' }) : i === 1 ? Object.assign({}, c, { name: 'SEO', kind: 'search', connection_id: null }) : c));
+  dd.igSummaries = { gs1: P.instagramSummary(Object.assign({ meta: { top_queries: [{ k: 'side business tracker', clicks: 12, impressions: 400, position: 6.1 }] } }, dd.accounts[0]), [], [{ connection_id: 'gs1', day: new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10), views: 400, link_taps: 12 }]) };
+  const html = render('app/channels.ejs', Object.assign({}, cp, { d: dd, impact: P.channelImpact(dd.channels, dd), open: null }));
+  if (process.env.DUMP_GS) fs.writeFileSync(process.env.DUMP_GS, html);
+  ok('a Search Console card shows clicks, impressions, click rate and top searches, and an SEO channel offers Search Console first', html.includes('Read from Google Search Console') && html.includes('Click rate') && html.includes('side business tracker') && /Network to connect for SEO[\s\S]{0,200}<option value="search_console" selected/.test(html));
 }
 const proofHtml = render('proof/page.ejs', pages['proof/page.ejs']);
 const previewHtml = render('proof/page.ejs', Object.assign({}, pages['proof/page.ejs'], { owner: { projectId: 'p1', published: false } }));

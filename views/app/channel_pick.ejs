@@ -1,8 +1,8 @@
 <%- include('../partials/head') %>
-<% var num = function (n) { return n == null ? '-' : Number(n).toLocaleString('en-US'); }; var badge = { instagram: 'ig', facebook: 'fb', tiktok: 'tt', linkedin: 'li', youtube: 'yt', threads: 'th', pinterest: 'pi' }[provider]; %>
+<% var num = function (n) { return n == null ? '-' : Number(n).toLocaleString('en-US'); }; var badge = { instagram: 'ig', facebook: 'fb', tiktok: 'tt', linkedin: 'li', youtube: 'yt', threads: 'th', pinterest: 'pi', search_console: 'gs' }[provider]; %>
 <p class="small muted"><a href="<%= back %>?c=<%= channel.id %>#ch-<%= channel.id %>">Channels &amp; leads</a> / <%= channel.name %></p>
 <div class="page-head"><div>
-  <% var thing = (provider === 'facebook' || provider === 'linkedin') ? label + ' Page' : label + ' account'; var who = String(channel.name).toLowerCase() === label.toLowerCase() ? 'this channel' : 'your ' + channel.name + ' channel'; %>
+  <% var thing = provider === 'search_console' ? 'site' : (provider === 'facebook' || provider === 'linkedin') ? label + ' Page' : label + ' account'; var who = String(channel.name).toLowerCase() === label.toLowerCase() ? 'this channel' : 'your ' + channel.name + ' channel'; %>
   <h1>Which <%= thing %> should <%= who %> read?</h1>
   <p class="muted"><%= fresh > 1 ? label + ' gave NoBossly ' + fresh + ' accounts. ' : '' %>Pick one for this channel. The others stay connected, ready for your other channels.</p>
 </div></div>
