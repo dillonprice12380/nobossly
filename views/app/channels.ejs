@@ -99,7 +99,15 @@
             <p class="ch-sources"><% if (!r.sources.length) { %><span class="tiny muted">No numbers yet. Connect an account below, or log some.</span><% } %><% r.sources.forEach(function (s) { %><span class="pv <%= SRC[s][1] %>"><%= SRC[s][0] %></span><% }) %></p>
           </div>
         </div>
-        <% var cardNm = String(r.name || '').toLowerCase(); var cardMatch = nets.find(function (n) { return cardNm.indexOf(n.label.toLowerCase()) >= 0; }); if (!(ch && ch.connection_id) && (cardMatch || r.kind === 'social' || r.kind === 'video')) { var cardOrder = nets.slice().sort(function (x, y) { return (y === cardMatch) - (x === cardMatch); }); var cardBack = '/app/p/' + project.id + '/channels'; %>
+        <% var cardNm = String(r.name || '').toLowerCase(); var cardMatch = nets.find(function (n) { return cardNm.indexOf(n.label.toLowerCase()) >= 0; });
+           // Networks with no way to connect: say so, and point to what works instead.
+           var noConnect = /\breddit\b/.test(cardNm) ? { label: 'Reddit', why: 'Reddit closed its data API to new apps and is shutting it down in 2027, so NoBossly can\'t read a Reddit account.' } : null; %>
+        <% if (noConnect && !(ch && ch.connection_id)) { %>
+          <div class="ch-card-connect ch-card-note">
+            <span class="small"><strong>No direct connection for <%= noConnect.label %></strong> <span class="muted"><%= noConnect.why %> Put a tracked link in your posts and profile to count clicks, set your leads' channel to <%= noConnect.label %>, and log anything else under Log numbers.</span></span>
+            <a class="btn btn-sm" href="?c=<%= r.id %>#ch-<%= r.id %>">Make a tracked link</a>
+          </div>
+        <% } else if (!(ch && ch.connection_id) && (cardMatch || r.kind === 'social' || r.kind === 'video')) { var cardOrder = nets.slice().sort(function (x, y) { return (y === cardMatch) - (x === cardMatch); }); var cardBack = '/app/p/' + project.id + '/channels'; %>
           <div class="ch-card-connect" data-net-picker>
             <span class="small"><strong>Connect an account</strong> <span class="muted">to bring in its numbers, read-only</span></span>
             <select data-net-select aria-label="Network to connect for <%= r.name %>">
