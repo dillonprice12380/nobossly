@@ -75,7 +75,7 @@
                     <section>
                       <p class="ig-sub">Account activity <% if (a.days) { %><span class="tiny muted"><%= a.days %> day<%= a.days === 1 ? '' : 's' %> counted</span><% } %></p>
                       <dl class="ig-stats">
-                        <% [[igs.provider === 'threads' ? 'Profile views' : 'Views', a.views], ['Likes', a.likes], ['Comments', a.comments], ['Saves', a.saves], ['Shares', a.shares], [igs.provider === 'linkedin' ? 'Clicks' : 'Link taps', a.linkTaps], ['Interactions', igs.provider === 'facebook' ? a.interactions : null]].filter(function (x) { return dash(x[1]) || (igs.provider === 'instagram' && x[0] !== 'Interactions'); }).forEach(function (x) { %><div><dt><%= x[0] %></dt><dd><%= num(x[1]) %></dd></div><% }) %>
+                        <% [[igs.provider === 'threads' ? 'Profile views' : 'Views', a.views], ['Likes', a.likes], ['Comments', a.comments], ['Saves', a.saves], ['Shares', a.shares], [igs.provider === 'linkedin' ? 'Clicks' : igs.provider === 'pinterest' ? 'Outbound clicks' : 'Link taps', a.linkTaps], ['Interactions', igs.provider === 'facebook' ? a.interactions : null]].filter(function (x) { return dash(x[1]) || (igs.provider === 'instagram' && x[0] !== 'Interactions'); }).forEach(function (x) { %><div><dt><%= x[0] %></dt><dd><%= num(x[1]) %></dd></div><% }) %>
                         <div><dt>Followers gained</dt><dd><%= a.followersGained == null ? '-' : (a.followersGained > 0 ? '+' : '') + num(a.followersGained) %></dd></div>
                         <% if (a.likesGained != null) { %><div><dt>Likes gained</dt><dd><%= (a.likesGained > 0 ? '+' : '') + num(a.likesGained) %></dd></div><% } %>
                       </dl>
@@ -84,7 +84,7 @@
                       <% if (w.key === '1' && igs.provider !== 'tiktok') { %><p class="tiny muted"><%= net.label %> reports a day up to two days late, so this shows the latest full day it has.</p><% } %>
                     </section>
                     <section>
-                      <p class="ig-sub"><%= net.posts === 'videos' ? 'Videos' : 'Posts' %> published in this period <span class="tiny muted"><%= ps.count %> <%= net.posts.slice(0, -1) %><%= ps.count === 1 ? '' : 's' %></span></p>
+                      <p class="ig-sub"><%= net.posts === 'videos' ? 'Videos' : net.posts === 'Pins' ? 'Pins' : 'Posts' %> published in this period <span class="tiny muted"><%= ps.count %> <%= net.posts.slice(0, -1) %><%= ps.count === 1 ? '' : 's' %></span></p>
                       <dl class="ig-stats">
                         <% [[igs.provider === 'facebook' ? 'Reactions' : 'Likes', ps.likes], ['Comments', ps.comments], ['Saves', ps.saves], ['Shares', ps.shares], ['Views', ps.views], ['Reach', ps.reach]].filter(function (x) { return dash(x[1]) || igs.provider === 'instagram'; }).forEach(function (x) { %><div><dt><%= x[0] %></dt><dd><%= num(x[1]) %></dd></div><% }) %>
                       </dl>
@@ -93,7 +93,7 @@
                   </div>
                 </div>
               <% }) %>
-              <p class="tiny muted" style="margin-top:.5rem"><%= net.posts === 'videos' ? 'Video' : 'Post' %> numbers are each one's totals so far. Read every six hours, read-only.</p>
+              <p class="tiny muted" style="margin-top:.5rem"><%= igs.provider === 'pinterest' ? 'Pin numbers cover the last 90 days, for your top 50 Pins.' : (net.posts === 'videos' ? 'Video' : 'Post') + ' numbers are each one\'s totals so far.' %> Read every six hours, read-only.</p>
             </div>
             <% } %>
             <p class="ch-sources"><% if (!r.sources.length) { %><span class="tiny muted">No numbers yet. Connect an account below, or log some.</span><% } %><% r.sources.forEach(function (s) { %><span class="pv <%= SRC[s][1] %>"><%= SRC[s][0] %></span><% }) %></p>
@@ -284,7 +284,7 @@
     <section class="card">
       <h2 style="font-size:1.05rem">Where channel numbers come from</h2>
       <ul class="ticks small" style="margin-top:.4rem">
-        <li><strong>Instagram, Facebook, Threads, TikTok, LinkedIn and YouTube</strong>, connected read-only: views, likes, comments, shares and followers.</li>
+        <li><strong>Instagram, Facebook, Threads, TikTok, LinkedIn, YouTube and Pinterest</strong>, connected read-only: views, likes, comments, shares and followers.</li>
         <li><strong>Tracked links</strong> count clicks for you.</li>
         <li><strong>Your lead list</strong> counts leads and won customers by channel.</li>
         <li><strong>App data</strong> counts sign-ups from your own database.</li>
