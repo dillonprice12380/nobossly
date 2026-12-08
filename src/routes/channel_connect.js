@@ -1,5 +1,5 @@
-// Read-only social connections for Channels & leads: Instagram, Facebook
-// Pages, TikTok and LinkedIn Pages (src/connections/<network>.js). Mounted at
+// Read-only connections for Channels & leads: social networks, Google search
+// and analytics, and email platforms (src/connections/<network>.js). Mounted at
 // /app/channels behind requireAuth, so every address is
 //   /app/channels/connect/<network>/start | callback | <id>/sync | <id>/disconnect
 // Instagram alone comes back to /budget/connect/instagram/callback, the
@@ -19,8 +19,12 @@ const NETS = {
   threads: { mod: require('../connections/threads'), label: 'Threads', where: 'You can also remove NoBossly in Threads under Settings > Account > Website permissions.' },
   pinterest: { mod: require('../connections/pinterest'), label: 'Pinterest', where: 'You can also remove NoBossly in Pinterest under Settings > Security and logins > Apps.' },
   search_console: { mod: require('../connections/search_console'), label: 'Search Console', where: 'You can also remove NoBossly in your Google Account under Security > Your connections to third-party apps.' },
-  google_analytics: { mod: require('../connections/google_analytics'), label: 'Google Analytics', where: 'You can also remove NoBossly in your Google Account under Security > Your connections to third-party apps.' }
+  google_analytics: { mod: require('../connections/google_analytics'), label: 'Google Analytics', where: 'You can also remove NoBossly in your Google Account under Security > Your connections to third-party apps.' },
+  mailchimp: { mod: require('../connections/mailchimp'), label: 'Mailchimp', where: 'You can also remove NoBossly in Mailchimp under Account & billing > Extras > Connected sites, apps and integrations.' },
+  kit: { mod: require('../connections/kit'), label: 'Kit', where: 'You can also remove NoBossly in Kit under Settings > Apps.' },
+  beehiiv: { mod: require('../connections/beehiiv'), label: 'beehiiv', where: 'To shut the key off completely, delete it in beehiiv under Settings > API.' }
 };
+const EMAIL = ['mailchimp', 'kit', 'beehiiv'];
 const RE = Object.keys(NETS).join('|');
 const ID = /^[0-9a-f-]{36}$/i;
 const STATE = { cookie: 'nb_ch_state', path: '/' };
@@ -40,9 +44,40 @@ function accountsFrom(p, t) {
 router.get('/connect/:provider(' + RE + ')/start', (req, res) => {
   const p = req.params.provider, n = NETS[p], back = safeBack(req.query.back);
   if (!n.mod.configured()) return go(res, back, 'Connecting ' + n.label + ' is being switched on. Check back shortly.');
+  if (n.mod.usesKey) return go(res, back);
   res.cookie(BACK, JSON.stringify({ p, back, channel: ID.test(String(req.query.channel || '')) ? String(req.query.channel) : null }), cookieOpts);
   res.redirect(n.mod.authUrl(common.newState(res, p, STATE)));
 });
+
+// Saves the accounts a sign-in (or a pasted key) brought, attaches the first to
+// the channel (or sends the member to the picker), reads it once and reports back.
+async function finishConnect(p, t, req, res, sc, ctx, back) {
+  const n = NETS[p];
+  const saved = [];
+  for (const acct of accountsFrom(p, t)) {
+    const { data: id, error } = await sc.rpc('channel_connection_store', {
+      p_user: req.user.id, p_provider: p, p_account_id: String(acct.account_id), p_account_name: String(acct.name).slice(0, 100), p_secret: acct.token,
+      p_expires: acct.expires ? new Date(acct.expires).toISOString() : null, p_meta: acct.meta || {}
+    });
+    if (!error && id) saved.push({ id, name: acct.name });
+  }
+  if (!saved.length) return go(res, back, 'Could not save the ' + n.label + ' connection. Please try again.');
+  // Several Pages came through: let the member choose which one this channel reads.
+  if (saved.length > 1 && ID.test(String(ctx.channel || ''))) {
+    return res.redirect('/app/channels/connect/' + p + '/pick?channel=' + ctx.channel + '&back=' + encodeURIComponent(safeBack(ctx.back)) + '&new=' + saved.length);
+  }
+  if (ID.test(String(ctx.channel || ''))) await req.sb.from('channels').update({ connection_id: saved[0].id }).eq('id', ctx.channel).eq('user_id', req.user.id);
+  const { data: conn } = await sc.from('channel_connections').select('*').eq('id', saved[0].id).maybeSingle();
+  const r = conn ? await n.mod.sync(sc, conn) : { days: 0 };
+  const count = r.posts != null ? r.posts : r.media;
+  const others = saved.length > 1 ? ' ' + (saved.length - 1) + ' more ' + (saved.length === 2 ? 'Page is' : 'Pages are') + ' ready to pick on your other channels.' : '';
+  if (EMAIL.includes(p) && !r.error) return go(res, back, saved[0].name + ' connected, read-only. ' + (count ? count + ' ' + (p === 'kit' ? 'broadcasts' : p === 'beehiiv' ? 'posts' : 'campaigns') : 'No sent emails yet') + (r.followers != null ? ' and ' + r.followers + ' subscribers' : '') + ' brought in.' + (saved.length > 1 ? ' ' + (saved.length - 1) + ' more ' + (p === 'beehiiv' ? (saved.length === 2 ? 'publication is' : 'publications are') : (saved.length === 2 ? 'audience is' : 'audiences are')) + ' ready to pick on your other channels.' : ''));
+  if (p === 'search_console' && !r.error) return go(res, back, saved[0].name + ' connected, read-only. ' + (r.days ? r.days + ' days of Google search clicks and impressions brought in.' : 'Google has no search numbers for it yet.') + others);
+  if (p === 'google_analytics' && !r.error) return go(res, back, saved[0].name + ' connected, read-only. ' + (r.days ? r.days + ' days of website visits brought in.' : 'Google Analytics has no visits for it yet.') + (saved.length > 1 ? ' ' + (saved.length - 1) + ' more ' + (saved.length === 2 ? 'property is' : 'properties are') + ' ready to pick on your other channels.' : ''));
+  go(res, back, saved[0].name + ' connected, read-only. ' + (r.error ? r.error
+    : (count != null ? count + (p === 'tiktok' ? ' videos' : ' posts') : '') + (r.followers != null ? (count != null ? ' and ' : '') + r.followers + ' followers' : '') + ' brought in.'
+      + (r.days > 1 ? ' Plus ' + (r.days - 1) + ' days of activity' + (p === 'instagram' ? '; older days keep filling in, back to three months.' : '.') : '')) + others);
+}
 
 async function callback(p, req, res, next) {
   try {
@@ -58,32 +93,26 @@ async function callback(p, req, res, next) {
     if (!sc) return go(res, back, 'Connecting is not switched on right now. Try again later.');
     const t = await n.mod.exchange(String(req.query.code));
     if (t.error) return go(res, back, t.error);
-    const saved = [];
-    for (const acct of accountsFrom(p, t)) {
-      const { data: id, error } = await sc.rpc('channel_connection_store', {
-        p_user: req.user.id, p_provider: p, p_account_id: String(acct.account_id), p_account_name: String(acct.name).slice(0, 100), p_secret: acct.token,
-        p_expires: acct.expires ? new Date(acct.expires).toISOString() : null, p_meta: acct.meta || {}
-      });
-      if (!error && id) saved.push({ id, name: acct.name });
-    }
-    if (!saved.length) return go(res, back, 'Could not save the ' + n.label + ' connection. Please try again.');
-    // Several Pages came through: let the member choose which one this channel reads.
-    if (saved.length > 1 && ID.test(String(ctx.channel || ''))) {
-      return res.redirect('/app/channels/connect/' + p + '/pick?channel=' + ctx.channel + '&back=' + encodeURIComponent(safeBack(ctx.back)) + '&new=' + saved.length);
-    }
-    if (ID.test(String(ctx.channel || ''))) await req.sb.from('channels').update({ connection_id: saved[0].id }).eq('id', ctx.channel).eq('user_id', req.user.id);
-    const { data: conn } = await sc.from('channel_connections').select('*').eq('id', saved[0].id).maybeSingle();
-    const r = conn ? await n.mod.sync(sc, conn) : { days: 0 };
-    const count = r.posts != null ? r.posts : r.media;
-    const others = saved.length > 1 ? ' ' + (saved.length - 1) + ' more ' + (saved.length === 2 ? 'Page is' : 'Pages are') + ' ready to pick on your other channels.' : '';
-    if (p === 'search_console' && !r.error) return go(res, back, saved[0].name + ' connected, read-only. ' + (r.days ? r.days + ' days of Google search clicks and impressions brought in.' : 'Google has no search numbers for it yet.') + others);
-    if (p === 'google_analytics' && !r.error) return go(res, back, saved[0].name + ' connected, read-only. ' + (r.days ? r.days + ' days of website visits brought in.' : 'Google Analytics has no visits for it yet.') + (saved.length > 1 ? ' ' + (saved.length - 1) + ' more ' + (saved.length === 2 ? 'property is' : 'properties are') + ' ready to pick on your other channels.' : ''));
-    go(res, back, saved[0].name + ' connected, read-only. ' + (r.error ? r.error
-      : (count != null ? count + (p === 'tiktok' ? ' videos' : ' posts') : '') + (r.followers != null ? (count != null ? ' and ' : '') + r.followers + ' followers' : '') + ' brought in.'
-        + (r.days > 1 ? ' Plus ' + (r.days - 1) + ' days of activity' + (p === 'instagram' ? '; older days keep filling in, back to three months.' : '.') : '')) + others);
+    await finishConnect(p, t, req, res, sc, ctx, back);
   } catch (e) { next(e); }
 }
 router.get('/connect/:provider(' + RE + ')/callback', (req, res, next) => callback(req.params.provider, req, res, next));
+
+// Services with no sign-in for NoBossly (beehiiv): the member pastes an API key once.
+router.post('/connect/:provider(' + RE + ')/key', async (req, res, next) => {
+  try {
+    const p = req.params.provider, n = NETS[p];
+    const cid = ID.test(String(req.body.channel || '')) ? String(req.body.channel) : null;
+    const ctx = { back: safeBack(req.body.back), channel: cid };
+    const back = ctx.back + (cid ? '?c=' + cid + '#ch-' + cid : '');
+    if (!n.mod.usesKey) return go(res, back);
+    const sc = service();
+    if (!sc) return go(res, back, 'Connecting is not switched on right now. Try again later.');
+    const t = await n.mod.fromKey(req.body.key);
+    if (t.error) return go(res, back, t.error);
+    await finishConnect(p, t, req, res, sc, ctx, back);
+  } catch (e) { next(e); }
+});
 
 // Choose which connected account (Facebook Page, LinkedIn Page...) a channel reads.
 router.get('/connect/:provider(' + RE + ')/pick', async (req, res, next) => {
@@ -94,7 +123,7 @@ router.get('/connect/:provider(' + RE + ')/pick', async (req, res, next) => {
     if (!channel) return go(res, back);
     const { data: accounts } = await req.sb.from('channel_connections').select('id, account_name, meta, status, last_synced_at, created_at').eq('user_id', req.user.id).eq('provider', p).order('created_at');
     if (!accounts || !accounts.length) return go(res, back, 'No ' + NETS[p].label + ' accounts are connected yet.');
-    res.render('app/channel_pick', { title: p === 'google_analytics' ? 'Choose a property' : p === 'search_console' ? 'Choose a site' : 'Choose a ' + NETS[p].label + (p === 'facebook' || p === 'linkedin' ? ' Page' : ' account'), provider: p, label: NETS[p].label, channel, accounts, back: '/app/p/' + channel.project_id + '/channels', fresh: Number(req.query.new) || 0 });
+    res.render('app/channel_pick', { title: p === 'google_analytics' ? 'Choose a property' : p === 'search_console' ? 'Choose a site' : p === 'mailchimp' ? 'Choose a Mailchimp audience' : p === 'beehiiv' ? 'Choose a beehiiv publication' : 'Choose a ' + NETS[p].label + (p === 'facebook' || p === 'linkedin' ? ' Page' : ' account'), provider: p, label: NETS[p].label, channel, accounts, back: '/app/p/' + channel.project_id + '/channels', fresh: Number(req.query.new) || 0 });
   } catch (e) { next(e); }
 });
 
