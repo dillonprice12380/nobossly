@@ -19,6 +19,7 @@ const google_analytics = require('./google_analytics');
 const mailchimp = require('./mailchimp');
 const kit = require('./kit');
 const beehiiv = require('./beehiiv');
+const resend = require('./resend');
 
 const EVERY_HOURS = 6;
 const PROVIDERS = {
@@ -61,4 +62,4 @@ async function runAll(sc, { now = new Date(), limit = 50 } = {}) {
   return out;
 }
 
-module.exports = { EVERY_HOURS, PROVIDERS, AFFILIATES, ALL, affiliates, due, runAll, shopify, gumroad, square, plaid, instagram, facebook, tiktok, linkedin, youtube, threads, pinterest, search_console, google_analytics, mailchimp, kit, beehiiv };
+module.exports = { EVERY_HOURS, PROVIDERS, AFFILIATES, ALL, affiliates, due, runAll, shopify, gumroad, square, plaid, instagram, facebook, tiktok, linkedin, youtube, threads, pinterest, search_console, google_analytics, mailchimp, kit, beehiiv, resend };
