@@ -1,0 +1,98 @@
+<%- include('../partials/head') %>
+<% var num = function (n) { return n == null ? '-' : Number(n).toLocaleString('en-US'); }; var backLink = back + (channel ? '?c=' + channel + '#ch-' + channel : ''); %>
+<p class="small muted"><a href="<%= backLink %>">Channels &amp; leads</a> / Custom connection</p>
+<% if (step === 'setup') { %>
+<div class="page-head"><div>
+  <h1><%= cid ? 'Edit custom connection' : 'Connect any platform' %></h1>
+  <p class="muted">For a platform NoBossly doesn't list, if it has an API that answers in JSON. NoBossly tests the address, then you pick which numbers to follow. It only reads: it sends GET requests and nothing else.</p>
+</div></div>
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+<form method="post" action="/app/channels/custom/save" class="card cu-form">
+  <input type="hidden" name="back" value="<%= back %>"><input type="hidden" name="channel" value="<%= channel %>"><input type="hidden" name="cid" value="<%= cid %>">
+  <label>Platform name<span class="hint">How it shows on the channel, like ConvertBox or Substack.</span><input name="name" required maxlength="100" value="<%= f.name %>"></label>
+  <label>API address<span class="hint">From the platform's API docs. It has to start with https://. Put {from} and {to} where it asks for dates, and NoBossly fills in the last 90 days.</span>
+    <input name="url" required maxlength="500" inputmode="url" spellcheck="false" placeholder="https://api.example.com/v1/stats?start={from}&amp;end={to}" value="<%= f.url %>"></label>
+  <label>How it signs in
+    <select name="auth" data-cu-auth>
+      <% Object.keys(C.AUTHS).forEach(function (k) { %><option value="<%= k %>"<%= f.auth === k ? ' selected' : '' %>><%= C.AUTHS[k] %></option><% }) %>
+    </select></label>
+  <div data-cu-for="header query">
+    <label>Key name<span class="hint" data-cu-for="header">The header the docs name, like X-API-Key.</span><span class="hint" data-cu-for="query">The name in the address the docs give, like api_key.</span><input name="key_name" maxlength="60" spellcheck="false" value="<%= f.key_name %>"></label>
+  </div>
+  <div data-cu-for="bearer header query">
+    <label>Key or token<span class="hint"><%= hasSecret ? 'Leave blank to keep the saved one.' : 'Make one in the platform\'s settings. A read-only key is best if it offers one.' %></span><input type="password" name="token" autocomplete="off" spellcheck="false"></label>
+  </div>
+  <div data-cu-for="basic" class="form-grid-2">
+    <label>Username<input name="username" autocomplete="off" spellcheck="false"></label>
+    <label>Password or secret<span class="hint"><%= hasSecret ? 'Leave both blank to keep the saved ones.' : '' %></span><input type="password" name="password" autocomplete="off"></label>
+  </div>
+  <div class="row-start" style="margin-top:.6rem">
+    <button class="btn btn-primary">Test and continue</button>
+    <a class="btn" href="<%= backLink %>">Cancel</a>
+  </div>
+  <p class="tiny muted" style="margin-top:1rem">Keys are stored encrypted and never shown again. NoBossly only reads public https addresses, doesn't follow redirects, and reads every six hours.</p>
+</form>
+<script>
+(function () {
+  var sel = document.querySelector('[data-cu-auth]');
+  function show() { document.querySelectorAll('[data-cu-for]').forEach(function (el) { el.hidden = el.getAttribute('data-cu-for').split(' ').indexOf(sel.value) < 0; }); }
+  sel.addEventListener('change', show); show();
+})();
+</script>
+<% } else { var mp = map || {}; var fields = mp.fields || {}, totals = mp.totals || {}; var listKey = function (l) { return l.path === '' ? '.' : l.path; }; %>
+<div class="page-head"><div>
+  <h1>Which numbers should <%= conn.account_name %> bring in?</h1>
+  <p class="muted">These are the numbers NoBossly found at <%= String((conn.meta && conn.meta.link) || '').replace(/^https:\/\//, '') %>. Pick the ones that matter; leave the rest on "Not used".</p>
+</div></div>
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+<% if (!found.numbers.length && !found.lists.length) { %>
+  <div class="card"><p>No numbers came back<%= error ? '' : ' from that address' %>. Check the address in the platform's API docs, or <a href="/app/channels/custom/new?cid=<%= cid %>&amp;channel=<%= channel %>&amp;back=<%= encodeURIComponent(back) %>">edit the connection</a>.</p></div>
+<% } else { %>
+<form method="post" action="/app/channels/custom/<%= cid %>/map" class="card cu-form">
+  <input type="hidden" name="back" value="<%= back %>"><input type="hidden" name="channel" value="<%= channel %>">
+  <% var numOpts = function (name, chosen) { %><select name="<%= name %>"><option value="">Not used</option><% found.numbers.slice(0, 300).forEach(function (x) { %><option value="<%= x.path %>"<%= chosen === x.path ? ' selected' : '' %>><%= x.path %> (now <%= num(x.value) %>)</option><% }) %></select><% }; %>
+  <h3>Followers or subscribers</h3>
+  <label>The count to watch grow<span class="hint">NoBossly saves it each day and shows how much it gained.</span><% numOpts('followers', mp.followers) %></label>
+
+  <% if (found.lists.length) { var L = found.lists.find(function (l) { return listKey(l) === mp.list; }) || found.lists[0]; %>
+  <h3 style="margin-top:1.4rem">Numbers by day</h3>
+  <p class="small muted">The answer has a list with dates in it. Pick the list, its date, and which fields are reach, clicks and leads. NoBossly adds up each day.</p>
+  <div class="form-grid-2">
+    <label>List<select name="list" data-cu-list>
+      <option value="">Not used</option>
+      <% found.lists.forEach(function (l) { %><option value="<%= listKey(l) %>"<%= l === L ? ' selected' : '' %>><%= l.path || 'the whole answer' %> (<%= num(l.rows) %> <%= l.rows === 1 ? "row" : "rows" %>)</option><% }) %>
+    </select></label>
+    <% found.lists.forEach(function (l) { var on = l === L; %>
+    <div data-cu-list-for="<%= listKey(l) %>"<%= on ? '' : ' hidden' %>>
+      <label>Date field<select name="date"<%= on ? '' : ' disabled' %>><% l.dateFields.forEach(function (k) { %><option value="<%= k %>"<%= mp.date === k ? ' selected' : '' %>><%= k %> (<%= String(l.sample[k]).slice(0, 24) %>)</option><% }) %></select></label>
+    </div>
+    <% }) %>
+  </div>
+  <% found.lists.forEach(function (l) { var on = l === L; %>
+  <div class="form-grid-3" data-cu-list-for="<%= listKey(l) %>"<%= on ? '' : ' hidden' %>>
+    <% Object.keys(C.METRICS).forEach(function (k) { %><label><%= C.METRICS[k] %><select name="list_<%= k %>"<%= on ? '' : ' disabled' %>><option value="">Not used</option><% l.numberFields.forEach(function (f) { %><option value="<%= f %>"<%= fields[k] === f ? ' selected' : '' %>><%= f %> (e.g. <%= num(Number(l.sample[f])) %>)</option><% }) %></select></label><% }) %>
+  </div>
+  <% }) %>
+  <% } %>
+
+  <h3 style="margin-top:1.4rem">Running totals</h3>
+  <p class="small muted">If the answer only has all-time totals (like total clicks so far), pick them here. NoBossly counts how much each one grows per day, starting today. A number picked under "Numbers by day" is taken from there instead.</p>
+  <div class="form-grid-3">
+    <% Object.keys(C.METRICS).forEach(function (k) { %><label><%= C.METRICS[k] %><% numOpts('total_' + k, totals[k]) %></label><% }) %>
+  </div>
+  <div class="row-start" style="margin-top:1rem">
+    <button class="btn btn-primary">Save and connect</button>
+    <a class="btn" href="/app/channels/custom/new?cid=<%= cid %>&amp;channel=<%= channel %>&amp;back=<%= encodeURIComponent(back) %>">Edit address or key</a>
+  </div>
+</form>
+<script>
+(function () {
+  var sel = document.querySelector('[data-cu-list]');
+  if (!sel) return;
+  function show() { document.querySelectorAll('[data-cu-list-for]').forEach(function (el) { var on = el.getAttribute('data-cu-list-for') === sel.value; el.hidden = !on; el.querySelectorAll('select').forEach(function (s) { s.disabled = !on; }); }); }
+  sel.addEventListener('change', show); show();
+})();
+</script>
+<% } %>
+<% } %>
+<%- include('../partials/foot') %>

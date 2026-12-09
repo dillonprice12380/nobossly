@@ -23,7 +23,8 @@ const NETS = {
   mailchimp: { mod: require('../connections/mailchimp'), label: 'Mailchimp', where: 'You can also remove NoBossly in Mailchimp under Account & billing > Extras > Connected sites, apps and integrations.' },
   kit: { mod: require('../connections/kit'), label: 'Kit', where: 'You can also remove NoBossly in Kit under Settings > Apps.' },
   beehiiv: { mod: require('../connections/beehiiv'), label: 'beehiiv', where: 'To shut the key off completely, delete it in beehiiv under Settings > API.' },
-  resend: { mod: require('../connections/resend'), label: 'Resend', where: 'If you pasted an API key, delete it in Resend under API Keys to shut it off completely.' }
+  resend: { mod: require('../connections/resend'), label: 'Resend', where: 'If you pasted an API key, delete it in Resend under API Keys to shut it off completely.' },
+  custom: { mod: require('../connections/custom'), label: 'Custom connection', where: 'If you made an API key for it, delete it on that platform to shut it off completely.' }
 };
 const EMAIL = ['mailchimp', 'kit', 'beehiiv', 'resend'];
 const RE = Object.keys(NETS).join('|');
@@ -45,7 +46,7 @@ function accountsFrom(p, t) {
 router.get('/connect/:provider(' + RE + ')/start', (req, res) => {
   const p = req.params.provider, n = NETS[p], back = safeBack(req.query.back);
   if (!n.mod.configured()) return go(res, back, 'Connecting ' + n.label + ' is being switched on. Check back shortly.');
-  if (n.mod.usesKey && !n.mod.keyToo) return go(res, back);
+  if ((n.mod.usesKey && !n.mod.keyToo) || !n.mod.authUrl) return go(res, back);
   res.cookie(BACK, JSON.stringify({ p, back, channel: ID.test(String(req.query.channel || '')) ? String(req.query.channel) : null }), cookieOpts);
   res.redirect(n.mod.authUrl(common.newState(res, p, STATE), { req, res }));
 });
@@ -107,12 +108,94 @@ router.post('/connect/:provider(' + RE + ')/key', async (req, res, next) => {
     const cid = ID.test(String(req.body.channel || '')) ? String(req.body.channel) : null;
     const ctx = { back: safeBack(req.body.back), channel: cid };
     const back = ctx.back + (cid ? '?c=' + cid + '#ch-' + cid : '');
-    if (!n.mod.usesKey) return go(res, back);
+    if (!n.mod.usesKey || !n.mod.fromKey) return go(res, back);
     const sc = service();
     if (!sc) return go(res, back, 'Connecting is not switched on right now. Try again later.');
     const t = await n.mod.fromKey(req.body.key);
     if (t.error) return go(res, back, t.error);
     await finishConnect(p, t, req, res, sc, ctx, back);
+  } catch (e) { next(e); }
+});
+
+// ---------------------------------------------------------------- custom
+// Any platform with a JSON API: the member gives the address and sign-in,
+// NoBossly tests it, then the member picks which numbers mean what.
+const C = require('../connections/custom');
+const customBack = (b, cid) => safeBack(b) + (ID.test(String(cid || '')) ? '?c=' + cid + '#ch-' + cid : '');
+async function ownCustom(sc, req, id) {
+  if (!sc || !ID.test(String(id || ''))) return null;
+  const { data } = await sc.from('channel_connections').select('*').eq('id', id).eq('user_id', req.user.id).eq('provider', 'custom').maybeSingle();
+  return data || null;
+}
+
+router.get('/custom/new', async (req, res, next) => {
+  try {
+    const sc = service();
+    const conn = await ownCustom(sc, req, req.query.cid);
+    const m = (conn && conn.meta) || {};
+    res.render('app/channel_custom', { title: conn ? 'Edit custom connection' : 'Custom connection', step: 'setup', error: null, C, back: safeBack(req.query.back), channel: ID.test(String(req.query.channel || '')) ? String(req.query.channel) : '',
+      cid: conn ? conn.id : '', f: { name: conn ? conn.account_name : '', url: m.url || '', auth: m.auth || 'bearer', key_name: m.key_name || '' }, hasSecret: !!conn });
+  } catch (e) { next(e); }
+});
+
+router.post('/custom/save', async (req, res, next) => {
+  try {
+    const b = req.body || {}, sc = service();
+    const back = safeBack(b.back), channel = ID.test(String(b.channel || '')) ? String(b.channel) : '';
+    const conn = await ownCustom(sc, req, b.cid);
+    const f = { name: String(b.name || '').trim().slice(0, 100), url: String(b.url || '').trim(), auth: String(b.auth || 'none'), key_name: String(b.key_name || '').trim() };
+    const again = error => res.status(400).render('app/channel_custom', { title: 'Custom connection', step: 'setup', error, C, back, channel, cid: conn ? conn.id : '', f, hasSecret: !!conn });
+    if (!sc) return again('Connecting is not switched on right now. Try again later.');
+    if (!f.name) return again('Give the platform a name, like the one you\'d use on the channel.');
+    const u = C.checkUrl(f.url);
+    if (u.error) return again(u.error);
+    const a = C.checkAuth(f);
+    if (a.error) return again(a.error);
+    // Keep the saved secret when the fields are left blank on an edit.
+    let secret = { t: String(b.token || '').trim() || null, u: String(b.username || '').trim() || null, p: String(b.password || '') || null };
+    if (conn && !secret.t && !secret.u && !secret.p) { const { data } = await sc.rpc('channel_connection_secret', { p_id: conn.id }); secret = C.unpackSecret(data); }
+    if ((a.auth === 'bearer' || a.auth === 'header' || a.auth === 'query') && !secret.t) return again('Add the key or token.');
+    if (a.auth === 'basic' && !secret.u) return again('Add the username.');
+    const meta = { url: u.url, auth: a.auth, key_name: a.key_name, link: new URL(C.fillUrl(u.url)).origin };
+    const r = await C.fetchJson(meta, secret);
+    if (r.error) return again(r.error);
+    let id = conn && conn.id;
+    if (conn) {
+      if (String(b.token || b.username || b.password || '')) await sc.rpc('channel_connection_update_secret', { p_id: conn.id, p_secret: C.packSecret(secret), p_expires: null });
+      await sc.from('channel_connections').update({ account_name: f.name, meta: Object.assign({}, conn.meta || {}, meta), status: 'active', last_error: null }).eq('id', conn.id).eq('user_id', req.user.id);
+    } else {
+      const { data, error } = await sc.rpc('channel_connection_store', { p_user: req.user.id, p_provider: 'custom', p_account_id: C.accountId(req.user.id, u.url, f.name), p_account_name: f.name, p_secret: C.packSecret(secret), p_expires: null, p_meta: meta });
+      if (error || !data) return again('Could not save the connection. Please try again.');
+      id = data;
+    }
+    res.redirect('/app/channels/custom/' + id + '/map?back=' + encodeURIComponent(back) + (channel ? '&channel=' + channel : ''));
+  } catch (e) { next(e); }
+});
+
+router.get('/custom/:cid/map', async (req, res, next) => {
+  try {
+    const sc = service(), back = safeBack(req.query.back), channel = ID.test(String(req.query.channel || '')) ? String(req.query.channel) : '';
+    const conn = await ownCustom(sc, req, req.params.cid);
+    if (!conn) return go(res, back);
+    const { data: raw } = await sc.rpc('channel_connection_secret', { p_id: conn.id });
+    const r = await C.fetchJson(conn.meta || {}, C.unpackSecret(raw));
+    res.render('app/channel_custom', { title: 'Pick the numbers', step: 'map', error: r.error || (typeof req.query.msg === 'string' ? req.query.msg.slice(0, 200) : null), C, back, channel, cid: conn.id, conn, found: r.error ? { numbers: [], lists: [] } : C.discover(r.body), map: (conn.meta && conn.meta.map) || {} });
+  } catch (e) { next(e); }
+});
+
+router.post('/custom/:cid/map', async (req, res, next) => {
+  try {
+    const sc = service(), b = req.body || {}, back = safeBack(b.back), channel = ID.test(String(b.channel || '')) ? String(b.channel) : '';
+    const conn = await ownCustom(sc, req, req.params.cid);
+    if (!conn) return go(res, back);
+    const m = C.checkMap(b);
+    if (m.error) return res.redirect('/app/channels/custom/' + conn.id + '/map?back=' + encodeURIComponent(back) + (channel ? '&channel=' + channel : '') + '&msg=' + encodeURIComponent(m.error));
+    // A new mapping starts its running totals fresh.
+    const meta = Object.assign({}, conn.meta || {}, { map: m.map, last_totals: null, day_start: null });
+    await sc.from('channel_connections').update({ meta }).eq('id', conn.id).eq('user_id', req.user.id);
+    if (channel) await req.sb.from('channels').update({ connection_id: conn.id }).eq('id', channel).eq('user_id', req.user.id);
+    const r = await C.sync(sc, Object.assign({}, conn, { meta }));
+    go(res, customBack(back, channel), conn.account_name + ' connected, read-only. ' + (r.error ? r.error : (r.days ? r.days + (r.days === 1 ? ' day' : ' days') + ' of numbers brought in' : 'Numbers start adding up from today') + (r.followers != null ? ', with ' + r.followers + ' followers' : '') + '. NoBossly reads it again every six hours.'));
   } catch (e) { next(e); }
 });
 

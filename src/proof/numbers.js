@@ -252,13 +252,14 @@ function instagramSummary(conn, media = [], days = [], { now = new Date() } = {}
   const meta = (conn && conn.meta) || {};
   const sumOf = (list, k) => { const has = list.some(x => x[k] != null); return has ? list.reduce((s, x) => s + (Number(x[k]) || 0), 0) : null; };
   const sortedDays = days.filter(d => d.connection_id === conn.id).sort((a, b) => String(a.day).localeCompare(String(b.day)));
-  const firstDay = sortedDays.find(d => d.views != null || d.reach != null || d.likes != null);
+  const active = d => d.views != null || d.reach != null || d.likes != null || d.link_taps != null || d.conversions != null;
+  const firstDay = sortedDays.find(active);
   const windows = IG_WINDOWS.map(([key, label]) => {
     const cutoff = key === 'all' ? null : new Date(now.getTime() - Number(key) * 86400000);
     const posts = media.filter(m => m.connection_id === conn.id && (!cutoff || new Date(m.posted_at) >= cutoff));
     const dayCut = cutoff ? cutoff.toISOString().slice(0, 10) : null;
     // Days are whole days; "last 24 hours" uses yesterday, the latest full day.
-    const ds = sortedDays.filter(d => (!dayCut || d.day >= dayCut) && d.day < now.toISOString().slice(0, 10) && (d.views != null || d.reach != null || d.likes != null));
+    const ds = sortedDays.filter(d => (!dayCut || d.day >= dayCut) && d.day < now.toISOString().slice(0, 10) && active(d));
     const snaps = sortedDays.filter(d => d.followers_total != null && (!dayCut || d.day >= dayCut));
     const top = posts.slice().sort((a, b) => ((Number(b.interactions) || (Number(b.likes) || 0) + (Number(b.comments) || 0)) - (Number(a.interactions) || (Number(a.likes) || 0) + (Number(a.comments) || 0)))).slice(0, 4);
     return {
@@ -271,7 +272,7 @@ function instagramSummary(conn, media = [], days = [], { now = new Date() } = {}
     };
   });
   return { id: conn.id, provider: conn.provider || 'instagram', name: conn.account_name, posts: meta.posts ?? null, likesTotal: meta.likes_total ?? null, link: meta.link || null,
-    topQueries: Array.isArray(meta.top_queries) ? meta.top_queries : [], topChannels: Array.isArray(meta.top_channels) ? meta.top_channels : [], topSources: Array.isArray(meta.top_sources) ? meta.top_sources : [], topPages: Array.isArray(meta.top_pages) ? meta.top_pages : [], topSince: meta.top_since || null, followers: meta.followers ?? null, followersAtLeast: meta.followers_at_least ?? null, following: meta.following ?? null, picture: meta.picture || null,
+    topQueries: Array.isArray(meta.top_queries) ? meta.top_queries : [], topChannels: Array.isArray(meta.top_channels) ? meta.top_channels : [], topSources: Array.isArray(meta.top_sources) ? meta.top_sources : [], topPages: Array.isArray(meta.top_pages) ? meta.top_pages : [], topSince: meta.top_since || null, followers: meta.followers ?? null, followersAtLeast: meta.followers_at_least ?? null, map: meta.map || null, following: meta.following ?? null, picture: meta.picture || null,
     displayName: meta.name || null, since: firstDay ? firstDay.day : null, postsRead: media.filter(m => m.connection_id === conn.id).length, windows };
 }
 
