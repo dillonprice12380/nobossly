@@ -14,8 +14,9 @@ const mailchimp = require('./connections/mailchimp');
 const kit = require('./connections/kit');
 const beehiiv = require('./connections/beehiiv');
 const resend = require('./connections/resend');
+const custom = require('./connections/custom');
 
-const PROVIDERS = { instagram, facebook, tiktok, linkedin, youtube, threads, pinterest, search_console, google_analytics, mailchimp, kit, beehiiv, resend };
+const PROVIDERS = { instagram, facebook, tiktok, linkedin, youtube, threads, pinterest, search_console, google_analytics, mailchimp, kit, beehiiv, resend, custom };
 const EVERY_HOURS = 6;
 const due = (c, now) => !c.last_synced_at || now - new Date(c.last_synced_at) > EVERY_HOURS * 3600000;
 
