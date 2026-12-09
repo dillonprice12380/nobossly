@@ -1,5 +1,5 @@
 <%- include('../partials/head') %>
-<% var num = function (n) { return n == null ? '-' : Number(n).toLocaleString('en-US'); }; var badge = { instagram: 'ig', facebook: 'fb', tiktok: 'tt', linkedin: 'li', youtube: 'yt', threads: 'th', pinterest: 'pi', search_console: 'gs', google_analytics: 'ga', mailchimp: 'mc', kit: 'kt', beehiiv: 'bh' }[provider]; %>
+<% var num = function (n) { return n == null ? '-' : Number(n).toLocaleString('en-US'); }; var badge = { instagram: 'ig', facebook: 'fb', tiktok: 'tt', linkedin: 'li', youtube: 'yt', threads: 'th', pinterest: 'pi', search_console: 'gs', google_analytics: 'ga', mailchimp: 'mc', kit: 'kt', beehiiv: 'bh', resend: 'rs' }[provider]; %>
 <p class="small muted"><a href="<%= back %>?c=<%= channel.id %>#ch-<%= channel.id %>">Channels &amp; leads</a> / <%= channel.name %></p>
 <div class="page-head"><div>
   <% var thing = provider === 'mailchimp' ? 'Mailchimp audience' : provider === 'beehiiv' ? 'beehiiv publication' : provider === 'google_analytics' ? 'Analytics property' : provider === 'search_console' ? 'site' : (provider === 'facebook' || provider === 'linkedin') ? label + ' Page' : label + ' account'; var who = String(channel.name).toLowerCase() === label.toLowerCase() ? 'this channel' : 'your ' + channel.name + ' channel'; %>
@@ -14,7 +14,7 @@
       <input type="radio" name="connection_id" value="<%= a.id %>" <%= chosen ? 'checked' : '' %>>
       <% if (m.picture) { %><img src="<%= m.picture %>" alt="" width="40" height="40" loading="lazy" referrerpolicy="no-referrer"><% } else { %><span class="ch-acct-badge <%= badge %>" aria-hidden="true"></span><% } %>
       <span class="ch-pick-text"><strong><%= a.account_name || label %></strong>
-        <span class="tiny muted"><%= m.followers != null ? num(m.followers) + (['mailchimp', 'kit', 'beehiiv'].indexOf(provider) >= 0 ? ' subscribers' : ' followers') : '' %><%= m.posts != null ? (m.followers != null ? ', ' : '') + num(m.posts) + ' posts' : '' %><%= channel.connection_id === a.id ? ', on this channel now' : '' %></span></span>
+        <span class="tiny muted"><%= m.followers != null ? num(m.followers) + (['mailchimp', 'kit', 'beehiiv', 'resend'].indexOf(provider) >= 0 ? ' subscribers' : ' followers') : '' %><%= m.posts != null ? (m.followers != null ? ', ' : '') + num(m.posts) + ' posts' : '' %><%= channel.connection_id === a.id ? ', on this channel now' : '' %></span></span>
     </label>
   <% }) %>
   </fieldset>

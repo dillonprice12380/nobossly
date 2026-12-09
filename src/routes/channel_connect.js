@@ -22,9 +22,10 @@ const NETS = {
   google_analytics: { mod: require('../connections/google_analytics'), label: 'Google Analytics', where: 'You can also remove NoBossly in your Google Account under Security > Your connections to third-party apps.' },
   mailchimp: { mod: require('../connections/mailchimp'), label: 'Mailchimp', where: 'You can also remove NoBossly in Mailchimp under Account & billing > Extras > Connected sites, apps and integrations.' },
   kit: { mod: require('../connections/kit'), label: 'Kit', where: 'You can also remove NoBossly in Kit under Settings > Apps.' },
-  beehiiv: { mod: require('../connections/beehiiv'), label: 'beehiiv', where: 'To shut the key off completely, delete it in beehiiv under Settings > API.' }
+  beehiiv: { mod: require('../connections/beehiiv'), label: 'beehiiv', where: 'To shut the key off completely, delete it in beehiiv under Settings > API.' },
+  resend: { mod: require('../connections/resend'), label: 'Resend', where: 'If you pasted an API key, delete it in Resend under API Keys to shut it off completely.' }
 };
-const EMAIL = ['mailchimp', 'kit', 'beehiiv'];
+const EMAIL = ['mailchimp', 'kit', 'beehiiv', 'resend'];
 const RE = Object.keys(NETS).join('|');
 const ID = /^[0-9a-f-]{36}$/i;
 const STATE = { cookie: 'nb_ch_state', path: '/' };
@@ -44,9 +45,9 @@ function accountsFrom(p, t) {
 router.get('/connect/:provider(' + RE + ')/start', (req, res) => {
   const p = req.params.provider, n = NETS[p], back = safeBack(req.query.back);
   if (!n.mod.configured()) return go(res, back, 'Connecting ' + n.label + ' is being switched on. Check back shortly.');
-  if (n.mod.usesKey) return go(res, back);
+  if (n.mod.usesKey && !n.mod.keyToo) return go(res, back);
   res.cookie(BACK, JSON.stringify({ p, back, channel: ID.test(String(req.query.channel || '')) ? String(req.query.channel) : null }), cookieOpts);
-  res.redirect(n.mod.authUrl(common.newState(res, p, STATE)));
+  res.redirect(n.mod.authUrl(common.newState(res, p, STATE), { req, res }));
 });
 
 // Saves the accounts a sign-in (or a pasted key) brought, attaches the first to
@@ -71,6 +72,7 @@ async function finishConnect(p, t, req, res, sc, ctx, back) {
   const r = conn ? await n.mod.sync(sc, conn) : { days: 0 };
   const count = r.posts != null ? r.posts : r.media;
   const others = saved.length > 1 ? ' ' + (saved.length - 1) + ' more ' + (saved.length === 2 ? 'Page is' : 'Pages are') + ' ready to pick on your other channels.' : '';
+  if (p === 'resend' && !r.error) return go(res, back, 'Resend (' + saved[0].name + ') connected, read-only. ' + (r.emails ? r.emails + ' sent emails' : 'No sent emails yet') + (count ? ', ' + count + ' broadcasts' : '') + (r.followers != null ? ' and ' + r.followers + ' subscribed contacts' : '') + ' brought in.');
   if (EMAIL.includes(p) && !r.error) return go(res, back, saved[0].name + ' connected, read-only. ' + (count ? count + ' ' + (p === 'kit' ? 'broadcasts' : p === 'beehiiv' ? 'posts' : 'campaigns') : 'No sent emails yet') + (r.followers != null ? ' and ' + r.followers + ' subscribers' : '') + ' brought in.' + (saved.length > 1 ? ' ' + (saved.length - 1) + ' more ' + (p === 'beehiiv' ? (saved.length === 2 ? 'publication is' : 'publications are') : (saved.length === 2 ? 'audience is' : 'audiences are')) + ' ready to pick on your other channels.' : ''));
   if (p === 'search_console' && !r.error) return go(res, back, saved[0].name + ' connected, read-only. ' + (r.days ? r.days + ' days of Google search clicks and impressions brought in.' : 'Google has no search numbers for it yet.') + others);
   if (p === 'google_analytics' && !r.error) return go(res, back, saved[0].name + ' connected, read-only. ' + (r.days ? r.days + ' days of website visits brought in.' : 'Google Analytics has no visits for it yet.') + (saved.length > 1 ? ' ' + (saved.length - 1) + ' more ' + (saved.length === 2 ? 'property is' : 'properties are') + ' ready to pick on your other channels.' : ''));
@@ -91,7 +93,7 @@ async function callback(p, req, res, next) {
     if (req.query.error || !req.query.code) return go(res, back, n.label + ' was not connected' + (/denied|cancel/i.test(String(req.query.error || '') + String(req.query.error_reason || '')) ? ' (you said no).' : '.'));
     const sc = service();
     if (!sc) return go(res, back, 'Connecting is not switched on right now. Try again later.');
-    const t = await n.mod.exchange(String(req.query.code));
+    const t = await n.mod.exchange(String(req.query.code), { req, res });
     if (t.error) return go(res, back, t.error);
     await finishConnect(p, t, req, res, sc, ctx, back);
   } catch (e) { next(e); }

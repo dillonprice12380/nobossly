@@ -1,5 +1,5 @@
 // Background reads for the read-only connections that feed channels
-// (src/connections/instagram.js, facebook.js, tiktok.js, linkedin.js, youtube.js, threads.js, pinterest.js, search_console.js, google_analytics.js, mailchimp.js, kit.js, beehiiv.js). Each account is read at most
+// (src/connections/instagram.js, facebook.js, tiktok.js, linkedin.js, youtube.js, threads.js, pinterest.js, search_console.js, google_analytics.js, mailchimp.js, kit.js, beehiiv.js, resend.js). Each account is read at most
 // every six hours; sync_runner.js calls runAll on its schedule.
 const instagram = require('./connections/instagram');
 const facebook = require('./connections/facebook');
@@ -13,8 +13,9 @@ const google_analytics = require('./connections/google_analytics');
 const mailchimp = require('./connections/mailchimp');
 const kit = require('./connections/kit');
 const beehiiv = require('./connections/beehiiv');
+const resend = require('./connections/resend');
 
-const PROVIDERS = { instagram, facebook, tiktok, linkedin, youtube, threads, pinterest, search_console, google_analytics, mailchimp, kit, beehiiv };
+const PROVIDERS = { instagram, facebook, tiktok, linkedin, youtube, threads, pinterest, search_console, google_analytics, mailchimp, kit, beehiiv, resend };
 const EVERY_HOURS = 6;
 const due = (c, now) => !c.last_synced_at || now - new Date(c.last_synced_at) > EVERY_HOURS * 3600000;
 

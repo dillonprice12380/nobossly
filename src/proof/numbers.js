@@ -271,7 +271,7 @@ function instagramSummary(conn, media = [], days = [], { now = new Date() } = {}
     };
   });
   return { id: conn.id, provider: conn.provider || 'instagram', name: conn.account_name, posts: meta.posts ?? null, likesTotal: meta.likes_total ?? null, link: meta.link || null,
-    topQueries: Array.isArray(meta.top_queries) ? meta.top_queries : [], topChannels: Array.isArray(meta.top_channels) ? meta.top_channels : [], topSources: Array.isArray(meta.top_sources) ? meta.top_sources : [], topPages: Array.isArray(meta.top_pages) ? meta.top_pages : [], topSince: meta.top_since || null, followers: meta.followers ?? null, following: meta.following ?? null, picture: meta.picture || null,
+    topQueries: Array.isArray(meta.top_queries) ? meta.top_queries : [], topChannels: Array.isArray(meta.top_channels) ? meta.top_channels : [], topSources: Array.isArray(meta.top_sources) ? meta.top_sources : [], topPages: Array.isArray(meta.top_pages) ? meta.top_pages : [], topSince: meta.top_since || null, followers: meta.followers ?? null, followersAtLeast: meta.followers_at_least ?? null, following: meta.following ?? null, picture: meta.picture || null,
     displayName: meta.name || null, since: firstDay ? firstDay.day : null, postsRead: media.filter(m => m.connection_id === conn.id).length, windows };
 }
 
