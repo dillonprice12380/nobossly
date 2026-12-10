@@ -235,7 +235,7 @@ function channelImpact(channels, { entries = [], linkDays = [], links = [], lead
   const key = RANK_BY[rankBy] ? rankBy : 'customers';
   const val = r => (key === 'perCustomer' ? (r.perCustomer == null ? Infinity : r.perCustomer) : (r[key] == null ? -1 : r[key]));
   rows.sort((a, b) => (key === 'perCustomer' ? val(a) - val(b) : val(b) - val(a)) || b.customers - a.customers || b.revenue - a.revenue || a.name.localeCompare(b.name));
-  const totals = ['spend', 'hours', 'cost', 'clicks', 'leads', 'customers', 'revenue'].reduce((o, k) => { o[k] = round2(rows.reduce((s, r) => s + (Number(r[k]) || 0), 0)); return o; }, {});
+  const totals = ['spend', 'hours', 'cost', 'reach', 'clicks', 'leads', 'customers', 'revenue', 'followers'].reduce((o, k) => { o[k] = round2(rows.reduce((s, r) => s + (Number(r[k]) || 0), 0)); return o; }, {});
   rows.forEach(r => {
     r.share = totals.customers ? Math.round(100 * r.customers / totals.customers) : null;
     const v = val(r), top = rows.length ? val(rows[0]) : 0;

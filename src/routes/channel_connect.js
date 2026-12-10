@@ -35,7 +35,7 @@ const cookieOpts = { httpOnly: true, secure: process.env.NODE_ENV === 'productio
 
 const service = () => { try { return serviceClient(); } catch (_) { return null; } };
 const go = (res, path, m) => res.redirect(path + (m ? (path.includes('?') ? '&' : '?') + 'msg=' + encodeURIComponent(m) : ''));
-const safeBack = b => (/^\/app\/p\/[0-9a-f-]{36}\/channels$/.test(String(b || '')) || String(b || '') === '/connections' ? String(b) : '/app');
+const safeBack = b => (/^\/app\/p\/[0-9a-f-]{36}\/channels(\/[0-9a-f-]{36})?$/.test(String(b || '')) || String(b || '') === '/connections' ? String(b) : '/app');
 
 // Instagram's reader returns one account; the others may return several Pages.
 function accountsFrom(p, t) {
