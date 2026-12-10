@@ -476,8 +476,13 @@ router.get('/p/:id/channels', async (req, res, next) => {
     }
     const d = await channelData(req, p);
     const win = pick(req.query.w, WINDOWS, '90');
-    const rankBy = pick(req.query.rank, P.RANK_BY, 'customers');
-    const impact = P.channelImpact(d.channels, Object.assign({}, d, { since: sinceFor(win), hourValue: p.hour_value, rankBy }));
+    let rankBy = pick(req.query.rank, P.RANK_BY, 'customers');
+    let impact = P.channelImpact(d.channels, Object.assign({}, d, { since: sinceFor(win), hourValue: p.hour_value, rankBy }));
+    // No customers yet: rank by the first thing that has numbers, unless the member chose.
+    if (!P.RANK_BY[req.query.rank] && !impact.totals.customers) {
+      const next = ['leads', 'clicks', 'reach'].find(k => P.RANK_BY[k] && impact.totals[k]);
+      if (next) { rankBy = next; impact = P.channelImpact(d.channels, Object.assign({}, d, { since: sinceFor(win), hourValue: p.hour_value, rankBy })); }
+    }
     const site = (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, '');
     res.render('app/channels', {
       title: 'Channels & leads', tab: 'channels', impact, win, WINDOWS, rankBy, d, site, igReady: require('../connections/instagram').configured(), nets: netsReady(),
