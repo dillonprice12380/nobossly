@@ -35,7 +35,7 @@ const cookieOpts = { httpOnly: true, secure: process.env.NODE_ENV === 'productio
 
 const service = () => { try { return serviceClient(); } catch (_) { return null; } };
 const go = (res, path, m) => res.redirect(path + (m ? (path.includes('?') ? '&' : '?') + 'msg=' + encodeURIComponent(m) : ''));
-const safeBack = b => (/^\/app\/p\/[0-9a-f-]{36}\/channels$/.test(String(b || '')) ? String(b) : '/app');
+const safeBack = b => (/^\/app\/p\/[0-9a-f-]{36}\/channels$/.test(String(b || '')) || String(b || '') === '/connections' ? String(b) : '/app');
 
 // Instagram's reader returns one account; the others may return several Pages.
 function accountsFrom(p, t) {
@@ -195,7 +195,7 @@ router.post('/custom/:cid/map', async (req, res, next) => {
     await sc.from('channel_connections').update({ meta }).eq('id', conn.id).eq('user_id', req.user.id);
     if (channel) await req.sb.from('channels').update({ connection_id: conn.id }).eq('id', channel).eq('user_id', req.user.id);
     const r = await C.sync(sc, Object.assign({}, conn, { meta }));
-    go(res, customBack(back, channel), conn.account_name + ' connected, read-only. ' + (r.error ? r.error : (r.days ? r.days + (r.days === 1 ? ' day' : ' days') + ' of numbers brought in' : 'Numbers start adding up from today') + (r.followers != null ? ', with ' + r.followers + ' followers' : '') + '. NoBossly reads it again every six hours.'));
+    go(res, customBack(back, channel), conn.account_name + ' connected, read-only. ' + (r.error ? r.error : (r.days ? r.days + (r.days === 1 ? ' day' : ' days') + ' of numbers brought in' : 'Numbers start adding up from today') + (r.followers != null ? ', with ' + r.followers + ' followers' : '') + '. NoBossly reads it again every six hours.') + (channel ? '' : ' To use it on a channel, open the channel on Channels & leads and pick it under Connected account.'));
   } catch (e) { next(e); }
 });
 

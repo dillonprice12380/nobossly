@@ -331,11 +331,13 @@ router.get('/go/:target', (req, res) => res.redirect(301, '/'));
 router.get('/connections', async (req, res, next) => {
   if (!req.user) return res.redirect('/login?next=/connections');
   try {
-    const [pay, data] = await Promise.all([
+    const [pay, data, chans] = await Promise.all([
       req.sb.from('payment_connections').select('provider, status, last_synced_at, last_error, imported_count').eq('user_id', req.user.id).then(r => r.data || [], () => []),
-      req.sb.from('data_connections').select('id, provider, label, host_label, status, last_synced_at, last_error').eq('user_id', req.user.id).then(r => r.data || [], () => [])
+      req.sb.from('data_connections').select('id, provider, label, host_label, status, last_synced_at, last_error').eq('user_id', req.user.id).then(r => r.data || [], () => []),
+      req.sb.from('channel_connections').select('id, provider, account_name, status, last_synced_at, last_error').eq('user_id', req.user.id).order('created_at').then(r => r.data || [], () => [])
     ]);
-    render(res, 'site/connections', 'Connections', 'Your connected sources.', { pay, data, noindex: true });
+    const msg = typeof req.query.msg === 'string' ? req.query.msg.slice(0, 300) : null;
+    render(res, 'site/connections', 'Connections', 'Your connected sources.', { pay, data, chans, msg, noindex: true });
   } catch (e) { next(e); }
 });
 

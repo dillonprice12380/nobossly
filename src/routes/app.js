@@ -481,6 +481,7 @@ router.post('/p/:id/channels', async (req, res) => {
     project_id: p.id, user_id: req.user.id, name, kind: pick(req.body.kind, P.CHANNEL_KINDS, 'other'), url: urlOrNull(req.body.url)
   }).select('id').single();
   if (error) return fail(res, url, error, /unique|duplicate/i.test(error.message || '') ? 'You already have a channel with that name.' : null);
+  if (req.body.custom === '1') return res.redirect('/app/channels/custom/new?channel=' + data.id + '&back=' + encodeURIComponent(url));
   back(res, url + '?c=' + data.id + '#ch-' + data.id, 'Channel added. Log its numbers whenever you like.');
 });
 
