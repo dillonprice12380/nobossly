@@ -1,6 +1,7 @@
 <%- include('../partials/head') %>
 <% var when = function (t) { return t ? new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'not yet'; }; %>
 <div class="page-head"><div><h1>Connections</h1><p class="muted">Read-only links to where your money and users are. Numbers from these show as <span class="pv pv-verified">Verified</span> on your proof pages.</p></div></div>
+<% if (typeof msg !== 'undefined' && msg) { %><p class="notice"><%= msg %></p><% } %>
 <div class="grid-2">
   <section class="card">
     <h2 style="font-size:1.15rem">Payments and affiliate income</h2>
@@ -15,6 +16,15 @@
       <ul class="list"><% data.forEach(function (c) { %><li class="row"><span><strong><%= c.label || c.provider %></strong> <span class="small muted"><%= c.host_label || '' %></span><br><span class="small muted">Last counted <%= when(c.last_synced_at) %></span></span><span class="chip <%= c.status === 'error' ? 'chip-danger' : c.last_error ? '' : 'chip-success' %>"><%= c.status === 'error' ? 'Needs attention' : c.last_error ? 'Partly working' : c.status === 'setup' ? 'Setup needed' : 'Connected' %></span></li><% }) %></ul>
     <% } else { %><p class="muted small">Count signups and active users from your own app's database.</p><% } %>
     <div class="cta-row"><a class="btn btn-sm <%= data.length ? '' : 'btn-primary' %>" href="/app-data">Manage app connections</a></div>
+  </section>
+  <% var CH = { instagram: 'Instagram', facebook: 'Facebook Page', tiktok: 'TikTok', linkedin: 'LinkedIn Page', youtube: 'YouTube', threads: 'Threads', pinterest: 'Pinterest', search_console: 'Google Search Console', google_analytics: 'Google Analytics', mailchimp: 'Mailchimp', kit: 'Kit', beehiiv: 'beehiiv', resend: 'Resend', custom: 'Custom connection' }; var chs = typeof chans === 'undefined' ? [] : chans; %>
+  <section class="card">
+    <h2 style="font-size:1.15rem">Channels: social, search, email and more</h2>
+    <% if (chs.length) { %>
+      <ul class="list"><% chs.forEach(function (c) { %><li class="row"><span><strong><%= c.account_name || CH[c.provider] || c.provider %></strong> <span class="small muted"><%= CH[c.provider] || c.provider %></span><br><span class="small muted">Last read <%= when(c.last_synced_at) %></span><% if (c.provider === 'custom') { %> <a class="small" href="/app/channels/custom/new?cid=<%= c.id %>&amp;back=%2Fconnections">Edit</a><% } %></span><span class="chip <%= c.status === 'error' ? 'chip-danger' : 'chip-success' %>"><%= c.status === 'error' ? 'Needs attention' : 'Connected' %></span></li><% if (c.status === 'error' && c.last_error) { %><li class="small" style="color:var(--danger);border-top:0;padding-top:0"><%= c.last_error %></li><% } %><% }) %></ul>
+    <% } else { %><p class="muted small">Connect social accounts, Google Search Console and Analytics, and email platforms from a project's Channels &amp; leads page, on each channel.</p><% } %>
+    <p class="small muted">Using a platform NoBossly doesn't list? If it has an API that answers in JSON, connect it yourself: add its address and key, then pick which numbers count as followers, reach, clicks and leads.</p>
+    <div class="cta-row"><a class="btn btn-primary btn-sm" href="/app/channels/custom/new?back=%2Fconnections">Set up a custom connection</a><a class="btn btn-sm" href="/app">Go to your projects</a></div>
   </section>
 </div>
 <%- include('../partials/foot') %>

@@ -452,7 +452,7 @@ const pages = {
   'proof/page.ejs': { m: pm, bare: true, user: null },
   'proof/testimonial_form.ejs': { p: { name: 'Ana Bakes', owner: 'Ana', one_liner: 'x' }, err: 'Add your name.', values: {}, sent: false, user: null },
   'proof/confirmed.ejs': { ok: true, name: 'Ana Bakes', user: null },
-  'site/connections.ejs': { pay: [{ provider: 'stripe', status: 'error', last_error: 'Bad key', imported_count: 3 }], data: [{ label: 'Supabase', status: 'active', last_error: 'x' }] },
+  'site/connections.ejs': { pay: [{ provider: 'stripe', status: 'error', last_error: 'Bad key', imported_count: 3 }], data: [{ label: 'Supabase', status: 'active', last_error: 'x' }], chans: [{ id: 'k1', provider: 'custom', account_name: 'Substack', status: 'active' }, { id: 'k2', provider: 'mailchimp', account_name: 'Newsletter', status: 'error', last_error: 'Mailchimp says no' }], msg: null },
   'account.ejs': { p: { username: 'ana', display_name: 'Ana' }, msg: null, err: null }
 };
 ok('every page gets the number helpers, even when its route forgets to pass them', /app\.locals\.P = /.test(fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')) && /render\('app\/projects', \{[^}]*\bP\b/.test(fs.readFileSync(path.join(ROOT, 'src', 'routes', 'app.js'), 'utf8')));
@@ -504,6 +504,9 @@ ok('social connections live under Channels & leads, not the budget', (() => { co
   ok('a Mailchimp card shows subscribers, opens, open and click rates and the best campaigns', html.includes('Read from Mailchimp') && html.includes('1,200</b> subscribers') && html.includes('Open rate') && html.includes('45%') && html.includes('December openings'));
   ok('an email channel offers the email platforms first, and beehiiv takes a pasted key', /Network to connect for Weekly email[\s\S]{0,200}<option value="mailchimp" selected/.test(html) && /action="\/app\/channels\/connect\/beehiiv\/key"[\s\S]{0,400}type="password" name="key"/.test(html));
   const ph = render('app/channel_pick.ejs', { title: 'x', provider: 'mailchimp', label: 'Mailchimp', channel: { id: 'c1', name: 'Newsletter', project_id: 'p', connection_id: null }, back: '/app/p/p/channels', fresh: 2, accounts: [{ id: 'a', account_name: 'Newsletter', meta: { followers: 1200 } }, { id: 'b', account_name: 'Employers', meta: { followers: 80 } }] });
+  ok('Add a channel offers a custom connection straight after', /name="custom" value="1"/.test(html) && html.includes('Connect it with a custom connection next'));
+  const conHtml = render('site/connections.ejs', pages['site/connections.ejs']);
+  ok('Connections lists channel connections and offers a custom connection', conHtml.includes('Set up a custom connection') && conHtml.includes('href="/app/channels/custom/new?back=%2Fconnections"') && conHtml.includes('Substack') && conHtml.includes('cid=k1') && conHtml.includes('Mailchimp says no'));
   ok('every channel offers a custom connection for platforms NoBossly does not list', /data-net="custom"[\s\S]{0,300}href="\/app\/channels\/custom\/new\?back=/.test(html));
   ok('Resend without its sign-in switched on offers a pasted key, not a dead button', /data-net="resend"[\s\S]{0,300}action="\/app\/channels\/connect\/resend\/key"/.test(html));
   ok('the picker asks which Mailchimp audience, counting subscribers', ph.includes('Which Mailchimp audience') && ph.includes('1,200 subscribers'));

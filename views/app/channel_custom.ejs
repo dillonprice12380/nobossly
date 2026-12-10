@@ -1,6 +1,6 @@
 <%- include('../partials/head') %>
 <% var num = function (n) { return n == null ? '-' : Number(n).toLocaleString('en-US'); }; var backLink = back + (channel ? '?c=' + channel + '#ch-' + channel : ''); %>
-<p class="small muted"><a href="<%= backLink %>">Channels &amp; leads</a> / Custom connection</p>
+<p class="small muted"><a href="<%= backLink %>"><%= back === '/connections' ? 'Connections' : back === '/app' ? 'Projects' : 'Channels & leads' %></a> / Custom connection</p>
 <% if (step === 'setup') { %>
 <div class="page-head"><div>
   <h1><%= cid ? 'Edit custom connection' : 'Connect any platform' %></h1>

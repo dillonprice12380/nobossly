@@ -317,6 +317,7 @@
       <label>Name<input name="name" maxlength="60" required list="channel-ideas" placeholder="e.g. Instagram"></label>
       <label>Type<select name="kind"><% Object.keys(P.CHANNEL_KINDS).forEach(function (k) { %><option value="<%= k %>"><%= P.CHANNEL_KINDS[k] %></option><% }) %></select></label>
       <label>Profile or page link <span class="hint">Optional</span><input name="url" maxlength="500" placeholder="https://"></label>
+      <label class="check ch-add-custom"><input type="checkbox" name="custom" value="1"> Connect it with a custom connection next <span class="hint">For a platform NoBossly doesn't list that has an API: you add its address and key, then pick which numbers to follow.</span></label>
       <div><button class="btn btn-primary btn-sm">Add channel</button></div>
     </form>
     <datalist id="channel-ideas"><% ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'LinkedIn', 'Pinterest', 'Threads', 'Reddit', 'Google search', 'Google Ads', 'Meta ads', 'Email newsletter', 'Blog', 'Podcast', 'Word of mouth', 'Referrals', 'Events', 'Partnerships', 'Etsy', 'Amazon', 'Cold email', 'Flyers'].forEach(function (n) { %><option value="<%= n %>"><% }) %></datalist>
@@ -335,13 +336,15 @@
         <li><strong>Instagram, Facebook, Threads, TikTok, LinkedIn, YouTube and Pinterest</strong>, connected read-only: views, likes, comments, shares and followers.</li>
         <li><strong>Google Search Console</strong>, connected read-only: Google search clicks and impressions for your site.</li>
         <li><strong>Google Analytics</strong>, connected read-only: website visits, visitors and key events, which count as leads.</li>
+        <li><strong>Mailchimp, Kit, beehiiv and Resend</strong>, connected read-only: subscribers, emails sent, opens and clicks.</li>
+        <li><strong>A custom connection</strong> for any other platform with an API: you pick which numbers count. <a href="/app/channels/custom/new?back=<%= encodeURIComponent('/app/p/' + project.id + '/channels') %>">Set one up</a>.</li>
         <li><strong>Tracked links</strong> count clicks for you.</li>
         <li><strong>Your lead list</strong> counts leads and won customers by channel.</li>
         <li><strong>App data</strong> counts sign-ups from your own database.</li>
         <li><strong>CSV imports</strong> from Instagram, TikTok, YouTube Studio, Meta Ads, Google Ads, LinkedIn, Pinterest, Mailchimp, Kit, beehiiv or Google Analytics.</li>
         <li><strong>Typing them in</strong>, for anything else.</li>
       </ul>
-      <p class="tiny muted" style="margin-top:.6rem">Direct connections to Meta Ads, Google Ads, Google Analytics and email tools are coming next. Until then, a monthly CSV export does the same job.</p>
+      <p class="tiny muted" style="margin-top:.6rem">Direct connections to Meta Ads and Google Ads are coming next. Until then, a monthly CSV export or a custom connection does the same job.</p>
     </section>
   </aside>
 </div>
