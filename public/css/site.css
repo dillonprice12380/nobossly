@@ -884,9 +884,8 @@ details > summary { cursor: pointer; }
 .ch-acct-badge.mc { background: #ffe01b; box-shadow: inset 0 0 0 2px #241c15; }
 .ch-acct-badge.kt { background: #fb6970; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .35); }
 .ch-acct-badge.bh { background: linear-gradient(180deg, #ffd25f 0 50%, #ff8b4a 50%); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .35); }
-.ch-add-custom { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .2rem .5rem; align-items: baseline; font-weight: 400; }
-.ch-add-custom input { width: auto; margin: 0; }
-.ch-add-custom .hint { flex-basis: 100%; }
+.ch-add-custom { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--line, #e3e8ee); }
+.ch-add-custom p { margin: 0 0 .6rem; }
 .cu-form { max-width: 46rem; }
 .cu-form [hidden] { display: none !important; }
 .cu-form select, .cu-form input { width: 100%; max-width: 100%; }
