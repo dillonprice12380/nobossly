@@ -80,7 +80,8 @@
   <% } %>
 
   <h3 style="margin-top:1.4rem">Running totals</h3>
-  <p class="small muted">If the answer only has all-time totals (like total clicks so far), pick them here. NoBossly counts how much each one grows per day, starting today. A number picked under "Numbers by day" is taken from there instead.</p>
+  <p class="small muted">If the answer only has all-time totals (like total clicks so far), pick them here. NoBossly counts how much each one grows per day, starting today, so they show from tomorrow. A number picked under "Numbers by day" is taken from there instead.</p>
+  <% if (/\{from\}|\{to\}/.test(String((conn.meta && conn.meta.url) || ''))) { %><p class="warn small">Your address asks for the last 90 days ({from} to {to}), so its totals cover those 90 days, not all time, and their daily growth won't add up. Look in the platform's API docs for a way to split the answer by day (often called granularity, interval or group by), add it to the address, and pick the numbers under "Numbers by day" instead.<% if (/api\.resend\.com\/(emails|broadcasts)\/metrics/.test(String(conn.meta.url)) && !/dimensions=/.test(String(conn.meta.url))) { %> For Resend, add <code>&amp;dimensions=period&amp;granularity=daily</code> to the end of the address.<% } %></p><% } %>
   <div class="form-grid-3">
     <% Object.keys(C.METRICS).forEach(function (k) { %><label><%= C.METRICS[k] %><% numOpts('total_' + k, totals[k]) %></label><% }) %>
   </div>

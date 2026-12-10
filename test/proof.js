@@ -519,6 +519,8 @@ ok('social connections live under Channels & leads, not the budget', (() => { co
   const body = { total: 12, daily: [{ day: '2026-12-01', visits: 30 }] };
   const map = render('app/channel_custom.ejs', { title: 'x', step: 'map', error: null, C, back: '/app/p/p/channels', channel: 'c1', cid: 'k1', conn: { account_name: 'Substack', meta: { link: 'https://api.example.com' } }, found: C.discover(body), map: {} });
   if (process.env.DUMP_CU) { fs.writeFileSync(process.env.DUMP_CU + '_setup.html', setup); fs.writeFileSync(process.env.DUMP_CU + '_map.html', map); }
+  const rsMap = render('app/channel_custom.ejs', { title: 'x', step: 'map', error: null, C, back: '/app/p/p/channels', channel: 'c1', cid: 'k1', conn: { account_name: 'Resend', meta: { link: 'https://api.resend.com', url: 'https://api.resend.com/emails/metrics?start_date={from}&end_date={to}' } }, found: C.discover({ totals: { delivered: 6119, opened: 3732 } }), map: {} });
+  ok('a dated address warns that its totals are not all-time, and tells Resend users how to get days', rsMap.includes('not all time') && rsMap.includes('dimensions=period&amp;granularity=daily'));
   ok('the custom setup page asks for the address and sign-in, and the next page lists the numbers it found', setup.includes('action="/app/channels/custom/save"') && setup.includes('type="password" name="token"') && map.includes('Which numbers should Substack bring in?') && map.includes('total (now 12)') && map.includes('value="daily"') && map.includes('visits (e.g. 30)'));
 }
 const proofHtml = render('proof/page.ejs', pages['proof/page.ejs']);
