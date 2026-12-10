@@ -504,7 +504,7 @@ ok('social connections live under Channels & leads, not the budget', (() => { co
   ok('a Mailchimp card shows subscribers, opens, open and click rates and the best campaigns', html.includes('Read from Mailchimp') && html.includes('1,200</b> subscribers') && html.includes('Open rate') && html.includes('45%') && html.includes('December openings'));
   ok('an email channel offers the email platforms first, and beehiiv takes a pasted key', /Network to connect for Weekly email[\s\S]{0,200}<option value="mailchimp" selected/.test(html) && /action="\/app\/channels\/connect\/beehiiv\/key"[\s\S]{0,400}type="password" name="key"/.test(html));
   const ph = render('app/channel_pick.ejs', { title: 'x', provider: 'mailchimp', label: 'Mailchimp', channel: { id: 'c1', name: 'Newsletter', project_id: 'p', connection_id: null }, back: '/app/p/p/channels', fresh: 2, accounts: [{ id: 'a', account_name: 'Newsletter', meta: { followers: 1200 } }, { id: 'b', account_name: 'Employers', meta: { followers: 80 } }] });
-  ok('Add a channel offers a custom connection straight after', /name="custom" value="1"/.test(html) && html.includes('Connect it with a custom connection next'));
+  ok('Add a channel offers its own custom-connection path, no channel name needed first', /href="\/app\/channels\/custom\/new\?project=[0-9a-f-]{36}&amp;back=/.test(html) && html.includes('Add a custom connection') && !html.includes('name="custom"'));
   const conHtml = render('site/connections.ejs', pages['site/connections.ejs']);
   ok('Connections lists channel connections and offers a custom connection', conHtml.includes('Set up a custom connection') && conHtml.includes('href="/app/channels/custom/new?back=%2Fconnections"') && conHtml.includes('Substack') && conHtml.includes('cid=k1') && conHtml.includes('Mailchimp says no'));
   ok('every channel offers a custom connection for platforms NoBossly does not list', /data-net="custom"[\s\S]{0,300}href="\/app\/channels\/custom\/new\?back=/.test(html));
@@ -514,6 +514,8 @@ ok('social connections live under Channels & leads, not the budget', (() => { co
 {
   const C = require('../src/connections/custom');
   const setup = render('app/channel_custom.ejs', { title: 'x', step: 'setup', error: null, C, back: '/app/p/p/channels', channel: 'c1', cid: '', f: { name: '', url: '', auth: 'bearer', key_name: '' }, hasSecret: false });
+  const fresh = render('app/channel_custom.ejs', { title: 'x', step: 'setup', error: null, C, KINDS: P.CHANNEL_KINDS, project: '11111111-1111-1111-1111-111111111111', back: '/app/p/p/channels', channel: '', cid: '', f: { name: '', url: '', auth: 'bearer', key_name: '', kind: 'other' }, hasSecret: false });
+  ok('a custom connection started from Add a channel names the channel and asks its type', fresh.includes('name="project" value="11111111-1111-1111-1111-111111111111"') && fresh.includes('This becomes the channel') && fresh.includes('name="kind"') && !setup.includes('name="kind"'));
   const body = { total: 12, daily: [{ day: '2026-12-01', visits: 30 }] };
   const map = render('app/channel_custom.ejs', { title: 'x', step: 'map', error: null, C, back: '/app/p/p/channels', channel: 'c1', cid: 'k1', conn: { account_name: 'Substack', meta: { link: 'https://api.example.com' } }, found: C.discover(body), map: {} });
   if (process.env.DUMP_CU) { fs.writeFileSync(process.env.DUMP_CU + '_setup.html', setup); fs.writeFileSync(process.env.DUMP_CU + '_map.html', map); }

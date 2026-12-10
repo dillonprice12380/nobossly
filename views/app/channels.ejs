@@ -314,12 +314,15 @@
   <section class="card" aria-labelledby="add-h">
     <h2 id="add-h" style="font-size:1.05rem">Add a channel</h2>
     <form method="post" action="/app/p/<%= project.id %>/channels" class="form-grid-3" style="align-items:end">
-      <label>Name<input name="name" maxlength="60" required list="channel-ideas" placeholder="e.g. Instagram"></label>
+      <label>Name<input name="name" maxlength="60" required list="channel-ideas" autocomplete="off" placeholder="e.g. Instagram"></label>
       <label>Type<select name="kind"><% Object.keys(P.CHANNEL_KINDS).forEach(function (k) { %><option value="<%= k %>"><%= P.CHANNEL_KINDS[k] %></option><% }) %></select></label>
       <label>Profile or page link <span class="hint">Optional</span><input name="url" maxlength="500" placeholder="https://"></label>
-      <label class="check ch-add-custom"><input type="checkbox" name="custom" value="1"> Connect it with a custom connection next <span class="hint">For a platform NoBossly doesn't list that has an API: you add its address and key, then pick which numbers to follow.</span></label>
       <div><button class="btn btn-primary btn-sm">Add channel</button></div>
     </form>
+    <div class="ch-add-custom">
+      <p class="small"><strong>Using a platform NoBossly doesn't list?</strong> If it has an API, add it with a custom connection: you name it, add its address and key, then pick which numbers to follow.</p>
+      <a class="btn btn-sm" href="/app/channels/custom/new?project=<%= project.id %>&amp;back=<%= encodeURIComponent('/app/p/' + project.id + '/channels') %>"><span class="ch-acct-badge cu" aria-hidden="true"></span>Add a custom connection</a>
+    </div>
     <datalist id="channel-ideas"><% ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'LinkedIn', 'Pinterest', 'Threads', 'Reddit', 'Google search', 'Google Ads', 'Meta ads', 'Email newsletter', 'Blog', 'Podcast', 'Word of mouth', 'Referrals', 'Events', 'Partnerships', 'Etsy', 'Amazon', 'Cold email', 'Flyers'].forEach(function (n) { %><option value="<%= n %>"><% }) %></datalist>
   </section>
   <aside>

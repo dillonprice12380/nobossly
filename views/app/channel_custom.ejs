@@ -8,8 +8,12 @@
 </div></div>
 <% if (error) { %><p class="error"><%= error %></p><% } %>
 <form method="post" action="/app/channels/custom/save" class="card cu-form">
-  <input type="hidden" name="back" value="<%= back %>"><input type="hidden" name="channel" value="<%= channel %>"><input type="hidden" name="cid" value="<%= cid %>">
-  <label>Platform name<span class="hint">How it shows on the channel, like ConvertBox or Substack.</span><input name="name" required maxlength="100" value="<%= f.name %>"></label>
+  <input type="hidden" name="back" value="<%= back %>"><input type="hidden" name="channel" value="<%= channel %>"><input type="hidden" name="cid" value="<%= cid %>"><% if (typeof project !== 'undefined' && project) { %><input type="hidden" name="project" value="<%= project %>"><% } %>
+  <% var newChannel = typeof project !== 'undefined' && project; %>
+  <div class="<%= newChannel ? 'form-grid-2' : '' %>">
+    <label>Platform name<span class="hint"><%= newChannel ? 'This becomes the channel\'s name too.' : 'How it shows on the channel, like ConvertBox or Substack.' %></span><input name="name" required maxlength="<%= newChannel ? 60 : 100 %>" autocomplete="off" value="<%= f.name %>"></label>
+    <% if (newChannel) { %><label>Channel type<span class="hint">Where this platform fits.</span><select name="kind"><% Object.keys(KINDS).forEach(function (k) { %><option value="<%= k %>"<%= f.kind === k ? ' selected' : '' %>><%= KINDS[k] %></option><% }) %></select></label><% } %>
+  </div>
   <label>API address<span class="hint">From the platform's API docs. It has to start with https://. Put {from} and {to} where it asks for dates, and NoBossly fills in the last 90 days.</span>
     <input name="url" required maxlength="500" inputmode="url" spellcheck="false" placeholder="https://api.example.com/v1/stats?start={from}&amp;end={to}" value="<%= f.url %>"></label>
   <label>How it signs in

@@ -121,6 +121,12 @@ router.post('/connect/:provider(' + RE + ')/key', async (req, res, next) => {
 // Any platform with a JSON API: the member gives the address and sign-in,
 // NoBossly tests it, then the member picks which numbers mean what.
 const C = require('../connections/custom');
+const { CHANNEL_KINDS } = require('../proof/numbers');
+async function ownProject(req, id) {
+  if (!ID.test(String(id || ''))) return null;
+  const { data } = await req.sb.from('projects').select('id').eq('id', id).eq('user_id', req.user.id).maybeSingle();
+  return data ? data.id : null;
+}
 const customBack = (b, cid) => safeBack(b) + (ID.test(String(cid || '')) ? '?c=' + cid + '#ch-' + cid : '');
 async function ownCustom(sc, req, id) {
   if (!sc || !ID.test(String(id || ''))) return null;
@@ -133,8 +139,10 @@ router.get('/custom/new', async (req, res, next) => {
     const sc = service();
     const conn = await ownCustom(sc, req, req.query.cid);
     const m = (conn && conn.meta) || {};
-    res.render('app/channel_custom', { title: conn ? 'Edit custom connection' : 'Custom connection', step: 'setup', error: null, C, back: safeBack(req.query.back), channel: ID.test(String(req.query.channel || '')) ? String(req.query.channel) : '',
-      cid: conn ? conn.id : '', f: { name: conn ? conn.account_name : '', url: m.url || '', auth: m.auth || 'bearer', key_name: m.key_name || '' }, hasSecret: !!conn });
+    const channel = ID.test(String(req.query.channel || '')) ? String(req.query.channel) : '';
+    const project = !conn && !channel ? await ownProject(req, req.query.project) : null;
+    res.render('app/channel_custom', { title: conn ? 'Edit custom connection' : 'Custom connection', step: 'setup', error: null, C, KINDS: CHANNEL_KINDS, project, back: safeBack(req.query.back), channel,
+      cid: conn ? conn.id : '', f: { name: conn ? conn.account_name : '', url: m.url || '', auth: m.auth || 'bearer', key_name: m.key_name || '', kind: 'other' }, hasSecret: !!conn });
   } catch (e) { next(e); }
 });
 
@@ -143,8 +151,9 @@ router.post('/custom/save', async (req, res, next) => {
     const b = req.body || {}, sc = service();
     const back = safeBack(b.back), channel = ID.test(String(b.channel || '')) ? String(b.channel) : '';
     const conn = await ownCustom(sc, req, b.cid);
-    const f = { name: String(b.name || '').trim().slice(0, 100), url: String(b.url || '').trim(), auth: String(b.auth || 'none'), key_name: String(b.key_name || '').trim() };
-    const again = error => res.status(400).render('app/channel_custom', { title: 'Custom connection', step: 'setup', error, C, back, channel, cid: conn ? conn.id : '', f, hasSecret: !!conn });
+    const f = { name: String(b.name || '').trim().slice(0, 100), url: String(b.url || '').trim(), auth: String(b.auth || 'none'), key_name: String(b.key_name || '').trim(), kind: CHANNEL_KINDS[b.kind] ? String(b.kind) : 'other' };
+    const project = !conn && !channel ? await ownProject(req, b.project) : null;
+    const again = error => res.status(400).render('app/channel_custom', { title: 'Custom connection', step: 'setup', error, C, KINDS: CHANNEL_KINDS, project, back, channel, cid: conn ? conn.id : '', f, hasSecret: !!conn });
     if (!sc) return again('Connecting is not switched on right now. Try again later.');
     if (!f.name) return again('Give the platform a name, like the one you\'d use on the channel.');
     const u = C.checkUrl(f.url);
@@ -168,7 +177,19 @@ router.post('/custom/save', async (req, res, next) => {
       if (error || !data) return again('Could not save the connection. Please try again.');
       id = data;
     }
-    res.redirect('/app/channels/custom/' + id + '/map?back=' + encodeURIComponent(back) + (channel ? '&channel=' + channel : ''));
+    // Added from "Add a custom connection": the channel is made here, named after the platform.
+    let ch = channel;
+    if (project) {
+      const name = f.name.slice(0, 60);
+      const ins = await req.sb.from('channels').insert({ project_id: project, user_id: req.user.id, name, kind: f.kind }).select('id').single();
+      if (ins.data) ch = ins.data.id;
+      else {
+        // Same name already there: use it, unless it already reads from something else.
+        const { data: same } = await req.sb.from('channels').select('id, connection_id').eq('project_id', project).eq('name', name).maybeSingle();
+        if (same && !same.connection_id) ch = same.id;
+      }
+    }
+    res.redirect('/app/channels/custom/' + id + '/map?back=' + encodeURIComponent(back) + (ch ? '&channel=' + ch : ''));
   } catch (e) { next(e); }
 });
 
