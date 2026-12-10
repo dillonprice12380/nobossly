@@ -16,301 +16,69 @@
      return num(r.customers) + ' customer' + (r.customers === 1 ? '' : 's');
    };
    var thisMonth = new Date().toISOString().slice(0, 7); %>
+<% var T = impact.totals; var perCust = T.customers ? T.cost / T.customers : null; var detail = function (id) { return '/app/p/' + project.id + '/channels/' + id + (win !== '90' ? '?w=' + win : ''); }; var maxVal = impact.rows.length ? impact.rows[0].bar : 0; %>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
-<div class="page-head">
-  <div><h1>Channels &amp; leads</h1><p class="muted">Every place you find customers, as many as you like. Log their numbers, connect what you can, and see which ones bring in the most.</p></div>
-</div>
-
-<section class="card ch-board" aria-labelledby="board-h">
-  <div class="row" style="align-items:flex-end">
-    <div><h2 id="board-h" style="margin:0;font-size:1.15rem">Which channels matter most</h2>
-      <p class="small muted" style="margin-top:.2rem"><%= WINDOWS[win] %>, ranked by <%= P.RANK_BY[rankBy].toLowerCase() %>.</p></div>
+<div class="page-head chx-head">
+  <div><h1>Channels &amp; leads</h1><p class="muted">Every place you find customers, and which ones bring in the most.</p></div>
     <form method="get" class="row-start ch-controls">
       <label class="small">Period<select name="w" onchange="this.form.submit()"><% Object.keys(WINDOWS).forEach(function (k) { %><option value="<%= k %>" <%= k === win ? 'selected' : '' %>><%= WINDOWS[k] %></option><% }) %></select></label>
       <label class="small">Rank by<select name="rank" onchange="this.form.submit()"><% Object.keys(P.RANK_BY).forEach(function (k) { %><option value="<%= k %>" <%= k === rankBy ? 'selected' : '' %>><%= P.RANK_BY[k] %></option><% }) %></select></label>
       <noscript><button class="btn btn-sm">Show</button></noscript>
     </form>
+</div>
+
+<section class="card chx-overview" aria-labelledby="ov-h">
+  <h2 id="ov-h" class="chx-h"><%= WINDOWS[win] %> across <%= impact.rows.length %> channel<%= impact.rows.length === 1 ? '' : 's' %></h2>
+  <dl class="chx-stats">
+    <div><dt>Reach</dt><dd><%= num(T.reach) %></dd></div>
+    <div><dt>Clicks</dt><dd><%= num(T.clicks) %></dd></div>
+    <div><dt>Leads</dt><dd><%= num(T.leads) %></dd></div>
+    <div><dt>Customers</dt><dd><%= num(T.customers) %></dd></div>
+    <div><dt>Revenue</dt><dd><%= P.money(T.revenue) %></dd></div>
+    <div><dt>Spent<%= impact.rate ? ', with your time' : '' %></dt><dd><%= P.money(T.cost) %></dd></div>
+    <div><dt>Per customer</dt><dd><%= perCust == null ? '-' : P.money(perCust) %></dd></div>
+  </dl>
+  <div class="chx-leads">
+    <span><strong><%= stats.open %></strong> open lead<%= stats.open === 1 ? '' : 's' %></span>
+    <span>Win rate <strong><%= stats.closeRate == null ? '-' : stats.closeRate + '%' %></strong></span>
+    <span>Typical reply <strong><%= P.hoursText(stats.medianReplyHours) %></strong></span>
+    <span>Won value <strong><%= P.money(stats.wonValue) %></strong></span>
+    <a class="btn btn-sm" href="/app/p/<%= project.id %>/channels/leads">All leads (<%= leads.length %>)</a>
   </div>
+</section>
 
-  <% if (impact.rows.length) { %>
-  <div class="stat-row" style="margin-top:1rem">
-    <div><span class="small muted">Customers</span><span class="stat-num"><%= num(impact.totals.customers) %></span></div>
-    <div><span class="small muted">Revenue</span><span class="stat-num"><%= P.money(impact.totals.revenue) %></span></div>
-    <div><span class="small muted">Spent<%= impact.rate ? ', with your time' : '' %></span><span class="stat-num"><%= P.money(impact.totals.cost) %></span><% if (impact.rate && impact.totals.hours) { %><span class="tiny muted"><%= num(impact.totals.hours) %> hours at <%= P.money(impact.rate) %></span><% } %></div>
-    <div><span class="small muted">Leads</span><span class="stat-num"><%= num(impact.totals.leads) %></span></div>
-  </div>
-
-  <ol class="ch-rank">
-    <% impact.rows.forEach(function (r, i) { var isOpen = open === r.id; var ch = d.channels.find(function (c) { return c.id === r.id; }); var es = d.entries.filter(function (e) { return e.channel_id === r.id; }); var ls = d.links.filter(function (l) { return l.channel_id === r.id; }); %>
-      <li class="ch-item<%= i === 0 && impact.top ? ' is-top' : '' %>" id="ch-<%= r.id %>" style="--bar:<%= r.bar %>%">
-        <div class="ch-line">
-          <span class="ch-pos"><%= i + 1 %></span>
-          <div class="ch-main">
-            <div class="row-start"><strong class="ch-name"><%= r.name %></strong><span class="chip"><%= P.CHANNEL_KINDS[r.kind] %></span><% if (i === 0 && impact.top) { %><span class="chip ch-lead">Most impact</span><% } %></div>
-            <div class="chb-bar" aria-hidden="true"><span></span></div>
-            <p class="ch-val"><%= rankVal(r) %><% if (r.share != null && rankBy === 'customers' && r.customers) { %> <span class="muted small">(<%= r.share %>% of all customers)</span><% } %></p>
-            <dl class="ch-metrics">
-              <div><dt>Reach</dt><dd><%= num(r.reach) %></dd></div>
-              <div><dt>Clicks</dt><dd><%= num(r.clicks) %></dd></div>
-              <div><dt>Leads</dt><dd><%= num(r.leads) %></dd></div>
-              <div><dt>Customers</dt><dd><%= num(r.customers) %></dd></div>
-              <div><dt>Revenue</dt><dd><%= P.money(r.revenue) %></dd></div>
-              <div><dt>Spent</dt><dd><%= P.money(r.cost) %></dd></div>
-              <div><dt>Per customer</dt><dd><%= r.perCustomer == null ? '-' : P.money(r.perCustomer) %></dd></div>
-              <% if (r.followers != null) { %><div><dt>New followers</dt><dd><%= num(r.followers) %></dd></div><% } %>
-            </dl>
-            <% var igs = ch && ch.connection_id ? d.igSummaries[ch.connection_id] : null; if (igs) { var net = nets.find(function (n) { return n.key === igs.provider; }) || nets[0]; var isEmail = net.group === 'email'; var isCustom = igs.provider === 'custom'; var pct = function (a, b) { return a != null && b ? (Math.round(a / b * 1000) / 10) + '%' : '-'; }; var dash = function (v) { return v != null; }; %>
-            <div class="ig-card" data-ig-card>
-              <div class="ig-head">
-                <% if (igs.picture) { %><img src="<%= igs.picture %>" alt="" width="40" height="40" referrerpolicy="no-referrer" loading="lazy"><% } else { %><span class="ch-acct-badge <%= net.badge %>" aria-hidden="true"></span><% } %>
-                <div><strong><%= igs.name %></strong><% if (igs.displayName) { %> <span class="small muted"><%= igs.displayName %></span><% } %>
-                  <p class="ig-counts"><% if (igs.provider === 'search_console') { %><span>Google search, read-only</span><% } else if (igs.provider === 'google_analytics') { %><span>Website visits, read-only</span><% } else if (isCustom) { %><% if (igs.followers != null) { %><span><b><%= num(igs.followers) %></b> followers</span><% } %><span>Custom connection, read-only</span><% } else if (isEmail) { %><span><b><%= igs.followers == null && igs.followersAtLeast != null ? num(igs.followersAtLeast) + '+' : num(igs.followers) %></b> <%= igs.provider === 'resend' ? 'subscribed contacts' : 'subscribers' %></span><% if (igs.posts != null) { %><span><b><%= num(igs.posts) %></b> <%= net.posts %> read</span><% } %><% } else { %><% if (igs.posts != null) { %><span><b><%= num(igs.posts) %></b> <%= net.posts %></span><% } %><span><b><%= num(igs.followers) %></b> followers</span><% if (igs.following != null) { %><span><b><%= num(igs.following) %></b> following</span><% } %><% if (igs.likesTotal != null) { %><span><b><%= num(igs.likesTotal) %></b> likes in all</span><% } %><% } %></p></div>
-                <span style="margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:.3rem"><span class="pv pv-verified">Read from <%= isCustom ? igs.name : net.label %></span>
-                  <% if (isCustom) { %><a class="tiny" href="/app/channels/custom/new?cid=<%= igs.id %>&amp;channel=<%= r.id %>&amp;back=<%= encodeURIComponent('/app/p/' + project.id + '/channels') %>">Edit connection</a><% } else { %><a class="tiny" href="/app/channels/connect/<%= igs.provider %>/pick?channel=<%= r.id %>&amp;back=<%= encodeURIComponent('/app/p/' + project.id + '/channels') %>">Change account</a><% } %></span>
-              </div>
-              <div class="ig-tabs" role="tablist" aria-label="Period"><% igs.windows.forEach(function (w) { %><button type="button" role="tab" data-ig-tab="<%= w.key %>" aria-selected="<%= w.key === '30' ? 'true' : 'false' %>"><%= w.label %></button><% }) %></div>
-              <% igs.windows.forEach(function (w) { var a = w.account, ps = w.posts; %>
-                <div class="ig-panel" role="tabpanel" data-ig-panel="<%= w.key %>" <%= w.key === '30' ? '' : 'hidden' %>>
-                  <div class="ig-grid">
-                    <section>
-                      <p class="ig-sub"><%= igs.provider === 'search_console' ? 'Search activity' : igs.provider === 'google_analytics' ? 'Website activity' : isEmail ? 'Email activity' : isCustom ? 'Activity' : 'Account activity' %> <% if (a.days) { %><span class="tiny muted"><%= a.days %> day<%= a.days === 1 ? '' : 's' %> counted</span><% } %></p>
-                      <dl class="ig-stats">
-                        <% if (igs.provider === 'google_analytics') { %><div><dt>Visits</dt><dd><%= num(a.views) %></dd></div><div><dt>Visitors</dt><dd><%= num(a.reach) %></dd></div><div><dt>Engaged visits</dt><dd><%= num(a.interactions) %></dd></div><div><dt>Key events</dt><dd><%= num(a.conversions) %></dd></div><% } else if (isCustom) { %><div><dt>Reach</dt><dd><%= num(a.views) %></dd></div><div><dt>Clicks</dt><dd><%= num(a.linkTaps) %></dd></div><div><dt>Leads</dt><dd><%= num(a.conversions) %></dd></div><div><dt>Followers gained</dt><dd><%= a.followersGained == null ? '-' : (a.followersGained > 0 ? '+' : '') + num(a.followersGained) %></dd></div><% } else if (isEmail) { %><div><dt><%= igs.provider === 'resend' ? 'Emails sent' : 'Emails delivered' %></dt><dd><%= num(a.reach) %></dd></div><div><dt>Opens</dt><dd><%= num(a.views) %></dd></div><div><dt>Clicks</dt><dd><%= num(a.linkTaps) %></dd></div><div><dt>Open rate</dt><dd><%= pct(a.views, a.reach) %></dd></div><div><dt>Click rate</dt><dd><%= pct(a.linkTaps, a.reach) %></dd></div><div><dt>Subscribers gained</dt><dd><%= a.followersGained == null ? '-' : (a.followersGained > 0 ? '+' : '') + num(a.followersGained) %></dd></div><% } else if (igs.provider === 'search_console') { %><div><dt>Clicks</dt><dd><%= num(a.linkTaps) %></dd></div><div><dt>Impressions</dt><dd><%= num(a.views) %></dd></div><div><dt>Click rate</dt><dd><%= a.views ? (Math.round(a.linkTaps / a.views * 1000) / 10) + '%' : '-' %></dd></div><% } else { %>
-                        <% [[igs.provider === 'threads' ? 'Profile views' : 'Views', a.views], ['Likes', a.likes], ['Comments', a.comments], ['Saves', a.saves], ['Shares', a.shares], [igs.provider === 'linkedin' ? 'Clicks' : igs.provider === 'pinterest' ? 'Outbound clicks' : 'Link taps', a.linkTaps], ['Interactions', igs.provider === 'facebook' ? a.interactions : null]].filter(function (x) { return dash(x[1]) || (igs.provider === 'instagram' && x[0] !== 'Interactions'); }).forEach(function (x) { %><div><dt><%= x[0] %></dt><dd><%= num(x[1]) %></dd></div><% }) %>
-                        <div><dt>Followers gained</dt><dd><%= a.followersGained == null ? '-' : (a.followersGained > 0 ? '+' : '') + num(a.followersGained) %></dd></div><% } %>
-                        <% if (a.likesGained != null) { %><div><dt>Likes gained</dt><dd><%= (a.likesGained > 0 ? '+' : '') + num(a.likesGained) %></dd></div><% } %>
-                      </dl>
-                      <% if (igs.provider === 'tiktok') { %><p class="tiny muted">TikTok doesn't share daily account numbers with other apps, so gains are counted from what NoBossly reads each day, starting the day you connected.</p><% } %>
-                      <% if (a.partial && igs.since && igs.provider === 'instagram') { %><p class="tiny muted">Daily numbers go back to <%= fmtDay(igs.since) %> so far. Older days fill in with each read, back to three months, and from then on they keep adding up.</p><% } %>
-                      <% if (w.key === '1' && igs.provider !== 'tiktok' && igs.provider !== 'google_analytics' && !isEmail && !isCustom) { %><p class="tiny muted"><%= net.short || net.label %> reports a day up to two days late, so this shows the latest full day it has.</p><% } %>
-                    </section>
-                    <% if (igs.provider === 'google_analytics') { %>
-                    <section>
-                      <p class="ig-sub">Where visits came from <span class="tiny muted">last 28 days</span></p>
-                      <% if (igs.topChannels.length) { %><ol class="gs-top"><% igs.topChannels.slice(0, 7).forEach(function (q) { %><li><span><%= q.k %></span><span class="tiny muted"><%= num(q.sessions) %> visits<%= q.conversions ? ', ' + num(q.conversions) + ' key events' : '' %></span></li><% }) %></ol><% } else { %><p class="tiny muted">No visits yet in the last 28 days.</p><% } %>
-                      <% if (igs.topSources.length) { %><p class="ig-sub" style="margin-top:.8rem">Top sources</p><ol class="gs-top"><% igs.topSources.slice(0, 6).forEach(function (q) { %><li><span><%= q.k %></span><span class="tiny muted"><%= num(q.sessions) %> visits</span></li><% }) %></ol><% } %>
-                    </section>
-                    <% } else if (isCustom) { %>
-                    <section>
-                      <p class="ig-sub">What NoBossly reads</p>
-                      <% var mp = igs.map || {}; var CL = { reach: 'Reach', clicks: 'Clicks', leads: 'Leads' }; %>
-                      <ol class="gs-top">
-                        <% if (igs.link) { %><li><span>From</span><span class="tiny muted"><%= String(igs.link).replace(/^https:\/\//, '') %></span></li><% } %>
-                        <% if (mp.followers) { %><li><span>Followers</span><span class="tiny muted"><%= mp.followers %></span></li><% } %>
-                        <% Object.keys(CL).forEach(function (k) { if (mp.fields && mp.fields[k]) { %><li><span><%= CL[k] %></span><span class="tiny muted"><%= mp.fields[k] %> by <%= mp.date %></span></li><% } else if (mp.totals && mp.totals[k]) { %><li><span><%= CL[k] %></span><span class="tiny muted">daily growth of <%= mp.totals[k] %></span></li><% } }) %>
-                      </ol>
-                    </section>
-                    <% } else if (isEmail) { %>
-                    <section>
-                      <p class="ig-sub"><%= net.posts.charAt(0).toUpperCase() + net.posts.slice(1) %> sent in this period <span class="tiny muted"><%= ps.count %></span></p>
-                      <% if (ps.top.length) { %><ol class="gs-top"><% ps.top.forEach(function (m) { %><li><% if (m.permalink) { %><a href="<%= m.permalink %>" target="_blank" rel="noopener"><%= m.caption || 'Untitled email' %></a><% } else { %><span><%= m.caption || 'Untitled email' %></span><% } %><span class="tiny muted"><%= pct(m.views, m.reach) %> opened, <%= num(m.interactions) %> clicks</span></li><% }) %></ol><p class="tiny muted" style="margin-top:.4rem">The <%= ps.top.length === 1 ? 'one' : ps.top.length %> with the most clicks.</p><% } else { %><p class="tiny muted">No <%= net.posts %> sent in this period.</p><% } %>
-                    </section>
-                    <% } else if (igs.provider === 'search_console') { %>
-                    <section>
-                      <p class="ig-sub">Top searches <span class="tiny muted">last 28 days</span></p>
-                      <% if (igs.topQueries.length) { %><ol class="gs-top"><% igs.topQueries.slice(0, 8).forEach(function (q) { %><li><span><%= q.k %></span><span class="tiny muted"><%= num(q.clicks) %> clicks, <%= num(q.impressions) %> shown<%= q.position != null ? ', spot ' + q.position : '' %></span></li><% }) %></ol><% } else { %><p class="tiny muted">No searches yet. Google shows them once your site starts appearing in results.</p><% } %>
-                      <% if (igs.topPages.length) { %><p class="ig-sub" style="margin-top:.8rem">Top pages</p><ol class="gs-top"><% igs.topPages.slice(0, 5).forEach(function (q) { %><li><a href="<%= q.k %>" target="_blank" rel="noopener"><%= String(q.k).replace(/^https?:\/\/[^/]+/, '') || '/' %></a><span class="tiny muted"><%= num(q.clicks) %> clicks</span></li><% }) %></ol><% } %>
-                    </section>
-                    <% } else { %>
-                    <section>
-                      <p class="ig-sub"><%= net.posts === 'videos' ? 'Videos' : net.posts === 'Pins' ? 'Pins' : 'Posts' %> published in this period <span class="tiny muted"><%= ps.count %> <%= net.posts.slice(0, -1) %><%= ps.count === 1 ? '' : 's' %></span></p>
-                      <dl class="ig-stats">
-                        <% [[igs.provider === 'facebook' ? 'Reactions' : 'Likes', ps.likes], ['Comments', ps.comments], ['Saves', ps.saves], ['Shares', ps.shares], ['Views', ps.views], ['Reach', ps.reach]].filter(function (x) { return dash(x[1]) || igs.provider === 'instagram'; }).forEach(function (x) { %><div><dt><%= x[0] %></dt><dd><%= num(x[1]) %></dd></div><% }) %>
-                      </dl>
-                      <% if (ps.top.length) { %><div class="ig-top"><% ps.top.forEach(function (m) { %><a href="<%= m.permalink || '#' %>" target="_blank" rel="noopener" title="<%= m.caption || '' %>"><% if (m.thumb_url) { %><img src="<%= m.thumb_url %>" alt="" loading="lazy" referrerpolicy="no-referrer"><% } else { %><span class="ig-noimg"></span><% } %><span class="ig-top-n"><%= m.views != null && igs.provider === 'tiktok' ? num(m.views) + ' views, ' : '' %><%= num(m.likes) %> likes, <%= num(m.comments) %> comments</span></a><% }) %></div><% } else { %><p class="tiny muted">No <%= net.posts %> in this period.</p><% } %>
-                    </section>
-                    <% } %>
-                  </div>
-                </div>
-              <% }) %>
-              <p class="tiny muted" style="margin-top:.5rem"><%= isCustom ? 'Running totals count from your first read, so their daily growth starts the day you connected.' : igs.provider === 'resend' ? 'Opens and clicks come from each email\'s latest status in Resend, and only count emails with open and click tracking on. Resend keeps sent emails for a few days on most plans, so NoBossly keeps each day once it has read it, starting the day you connected.' : isEmail ? 'Opens are unique opens; Apple Mail can count an open when it loads an email in the background, so open rates may read high.' : igs.provider === 'google_analytics' ? 'Key events are the actions you marked as important in Google Analytics, like sign-ups, and count as leads here. Yesterday\'s numbers can still change for a day or two.' : igs.provider === 'search_console' ? 'Google reports search numbers two to three days late, and keeps 16 months.' : igs.provider === 'pinterest' ? 'Pin numbers cover the last 90 days, for your top 50 Pins.' : (net.posts === 'videos' ? 'Video' : 'Post') + ' numbers are each one\'s totals so far.' %> Read every six hours, read-only.</p>
-            </div>
-            <% } %>
-            <p class="ch-sources"><% if (!r.sources.length) { %><span class="tiny muted">No numbers yet. Connect an account below, or log some.</span><% } %><% r.sources.forEach(function (s) { %><span class="pv <%= SRC[s][1] %>"><%= SRC[s][0] %></span><% }) %></p>
-          </div>
-        </div>
-        <% var cardNm = String(r.name || '').toLowerCase(); var named = function (nm, n) { return [n.label].concat(n.also || []).some(function (w) { var i = nm.indexOf(w.toLowerCase()); return i === 0 || (i > 0 && !/[a-z0-9]/.test(nm.charAt(i - 1))); }); }; var cardMatch = nets.find(function (n) { return named(cardNm, n); }) || (r.kind === 'search' ? nets.find(function (n) { return n.key === 'search_console'; }) : r.kind === 'content' ? nets.find(function (n) { return n.key === 'google_analytics'; }) : r.kind === 'email' ? nets.find(function (n) { return n.key === 'mailchimp'; }) : null);
-           // Networks with no way to connect: say so, and point to what works instead.
-           var noConnect = /\breddit\b/.test(cardNm) ? { label: 'Reddit', why: 'Reddit closed its data API to new apps and is shutting it down in 2027, so NoBossly can\'t read a Reddit account.' } : null; %>
-        <% if (noConnect && !(ch && ch.connection_id)) { %>
-          <div class="ch-card-connect ch-card-note">
-            <span class="small"><strong>No direct connection for <%= noConnect.label %></strong> <span class="muted"><%= noConnect.why %> Put a tracked link in your posts and profile to count clicks, set your leads' channel to <%= noConnect.label %>, and log anything else under Log numbers.</span></span>
-            <a class="btn btn-sm" href="?c=<%= r.id %>#ch-<%= r.id %>">Make a tracked link</a>
-          </div>
-        <% } else if (!(ch && ch.connection_id) && (cardMatch || ['referral', 'events', 'outreach'].indexOf(r.kind) < 0)) { var cardGroup = cardMatch && cardMatch.group; var cardOrder = nets.slice().sort(function (x, y) { return ((y === cardMatch) - (x === cardMatch)) || ((!!cardGroup && y.group === cardGroup) - (!!cardGroup && x.group === cardGroup)); }); var cardBack = '/app/p/' + project.id + '/channels'; %>
-          <div class="ch-card-connect" data-net-picker>
-            <span class="small"><strong>Connect an account</strong> <span class="muted">to bring in its numbers, read-only</span></span>
-            <select data-net-select aria-label="Network to connect for <%= r.name %>">
-              <% cardOrder.forEach(function (n, i) { %><option value="<%= n.key %>"<%= i === 0 ? ' selected' : '' %>><%= n.label %></option><% }) %>
-            </select>
-            <% cardOrder.forEach(function (n, i) { %>
-              <span class="ch-net-panel" data-net="<%= n.key %>"<%= i === 0 ? '' : ' hidden' %>>
-                <% if (n.custom) { %><a class="btn btn-primary btn-sm ch-ig-btn" href="/app/channels/custom/new?back=<%= encodeURIComponent(cardBack) %>&amp;channel=<%= r.id %>"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span>Set up a custom connection</a>
-                <% } else if (n.byKey && n.keyToo && n.ready) { %><a class="btn btn-primary btn-sm ch-ig-btn" href="/app/channels/connect/<%= n.key %>/start?back=<%= encodeURIComponent(cardBack) %>&amp;channel=<%= r.id %>"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span>Connect <%= n.label %></a>
-                <% } else if (n.byKey) { %><form method="post" action="/app/channels/connect/<%= n.key %>/key" class="ch-key-form"><input type="hidden" name="back" value="<%= cardBack %>"><input type="hidden" name="channel" value="<%= r.id %>"><input type="password" name="key" required autocomplete="off" spellcheck="false" placeholder="<%= n.label %> API key" aria-label="<%= n.label %> API key"><button class="btn btn-primary btn-sm ch-ig-btn"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span>Connect <%= n.label %></button></form>
-                <% } else if (n.ready) { %><a class="btn btn-primary btn-sm ch-ig-btn" href="/app/channels/connect/<%= n.key %>/start?back=<%= encodeURIComponent(cardBack) %>&amp;channel=<%= r.id %>"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span>Connect <%= n.label %></a>
-                <% } else { %><span class="btn btn-sm" aria-disabled="true" style="opacity:.6;cursor:default"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span><%= n.label %> is being switched on</span><% } %>
-              </span>
-            <% }) %>
-          </div>
-        <% } %>
-        <details class="ch-more" <%= isOpen ? 'open' : '' %>>
-          <summary class="btn btn-sm">Log numbers, links and data</summary>
-          <div class="ch-panels">
-            <section>
-              <h3>Log numbers</h3>
-              <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>/entries">
-                <div class="form-grid-3">
-                  <label>Month<input type="month" name="month" value="<%= thisMonth %>"></label>
-                  <label>Spent ($)<input name="spend" inputmode="decimal"></label>
-                  <label>Hours<input name="hours" inputmode="decimal"></label>
-                  <label>Reach <span class="hint">Views, impressions, opens</span><input name="reach" inputmode="numeric"></label>
-                  <label>Clicks <span class="hint">Or visits</span><input name="clicks" inputmode="numeric"></label>
-                  <label>New followers<input name="followers" inputmode="numeric"></label>
-                  <label>Leads <span class="hint">Not already in your lead list</span><input name="leads" inputmode="numeric"></label>
-                  <label>Customers<input name="customers" inputmode="numeric"></label>
-                  <label>Revenue ($)<input name="revenue" inputmode="decimal"></label>
-                </div>
-                <label>Note<input name="note" maxlength="500" placeholder="Optional, like a sale or a viral post"></label>
-                <button class="btn btn-primary btn-sm">Save numbers</button>
-                <span class="tiny muted">Leave anything you don't track blank.</span>
-              </form>
-              <% if (es.length) { %>
-                <div class="table-wrap" style="margin-top:1rem"><table class="ch-entries">
-                  <thead><tr><th>Period</th><th>Spent</th><th>Reach</th><th>Clicks</th><th>Leads</th><th>Customers</th><th>Revenue</th><th></th></tr></thead>
-                  <tbody><% es.slice(0, 24).forEach(function (e) { %><tr>
-                    <td class="small"><%= e.period_end && e.period_start.slice(8) === '01' && e.period_end.slice(0, 7) === e.period_start.slice(0, 7) ? fmtMonth(e.period_start) : fmtDay(e.period_start) + (e.period_end ? ' to ' + fmtDay(e.period_end) : '') %><br><span class="pv <%= e.source === 'csv' ? 'pv-imported' : e.source === 'connector' ? 'pv-verified' : 'pv-self' %>"><%= e.source === 'csv' ? 'Imported' : e.source === 'connector' ? 'Connected' : 'Entered' %></span></td>
-                    <td class="small"><%= P.money(e.spend) %><%= Number(e.hours) ? ', ' + num(e.hours) + ' h' : '' %></td>
-                    <td class="small"><%= num(e.reach) %></td><td class="small"><%= num(e.clicks) %></td><td class="small"><%= num(e.leads) %></td><td class="small"><%= num(e.customers) %></td><td class="small"><%= e.revenue == null ? '-' : P.money(e.revenue) %></td>
-                    <td><form method="post" action="/app/p/<%= project.id %>/channel-entries/<%= e.id %>" data-confirm="Delete these numbers?"><button class="btn-link tiny" style="color:var(--danger)">Delete</button></form></td>
-                  </tr><% }) %></tbody>
-                </table></div>
-              <% } %>
-            </section>
-
-            <section>
-              <h3>Connected account <span class="pv pv-verified">Read-only</span></h3>
-              <% var acct = ch && ch.connection_id ? d.accounts.find(function (a) { return a.id === ch.connection_id; }) : null; var backTo = '/app/p/' + project.id + '/channels'; %>
-              <% if (acct) { var an = nets.find(function (n) { return n.key === acct.provider; }) || nets[0]; %>
-                <div class="ch-acct">
-                  <span class="ch-acct-badge <%= an.badge %>" aria-hidden="true"></span>
-                  <div style="flex:1;min-width:14rem">
-                    <strong><%= acct.account_name || an.label %></strong>
-                    <p class="tiny muted"><% if (acct.status === 'error') { %><span style="color:var(--danger)"><%= acct.last_error %></span><% } else if (acct.last_synced_at) { %>Last read <%= fmtWhen(acct.last_synced_at) %>. <%= r.connected ? (r.connected.days ? r.connected.days + (r.connected.days === 1 ? ' day' : ' days') + ' of activity in this period.' : '') : '' %><% } else { %>Waiting for the first read.<% } %></p>
-                  </div>
-                  <% if (acct.provider === 'custom') { %><a class="btn btn-sm" href="/app/channels/custom/new?cid=<%= acct.id %>&amp;channel=<%= r.id %>&amp;back=<%= encodeURIComponent(backTo) %>">Edit connection</a><% } else { %><a class="btn btn-sm" href="/app/channels/connect/<%= acct.provider %>/pick?channel=<%= r.id %>&amp;back=<%= encodeURIComponent(backTo) %>">Change account</a><% } %>
-                  <form method="post" action="/app/channels/connect/<%= acct.provider %>/<%= acct.id %>/sync" class="inline"><input type="hidden" name="back" value="<%= backTo %>"><button class="btn btn-sm">Read now</button></form>
-                  <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>" class="inline"><input type="hidden" name="action" value="connection"><input type="hidden" name="connection_id" value=""><button class="btn btn-sm btn-ghost">Unlink</button></form>
-                  <form method="post" action="/app/channels/connect/<%= acct.provider %>/<%= acct.id %>/disconnect" class="inline" data-confirm="Disconnect <%= acct.account_name || an.label %>? NoBossly deletes its access and the numbers it read."><input type="hidden" name="back" value="<%= backTo %>"><button class="btn-link tiny" style="color:var(--danger)">Disconnect</button></form>
-                </div>
-                <p class="tiny muted" style="margin-top:.4rem"><% if (acct.provider === 'custom') { %>Reach, clicks and leads add to this channel's numbers, and followers gained comes from the follower count each day. Read every six hours.<% } else if (an.group === 'email') { %>Opens count as reach, email clicks as clicks, and subscribers gained comes from your subscriber count each day. Read every few hours.<% } else { %>Views count as reach, <%= acct.provider === 'linkedin' ? 'clicks on your posts' : 'taps on the links in your profile' %> as clicks, and followers gained comes from your follower count each day. Read every few hours.<% } %></p>
-              <% } else { %>
-                <p class="small muted">Let NoBossly read this channel's numbers for you. It can only read: it can't post, reply or change anything.</p>
-                <% var nm = String(r.name || '').toLowerCase(); var nmd = function (n) { return [n.label].concat(n.also || []).some(function (w) { var i = nm.indexOf(w.toLowerCase()); return i === 0 || (i > 0 && !/[a-z0-9]/.test(nm.charAt(i - 1))); }); }; var firstNm = nets.find(nmd); var grp = firstNm ? firstNm.group : r.kind === 'email' ? 'email' : null; var order = nets.slice().sort(function (x, y) { return (nmd(y) - nmd(x)) || ((!!grp && y.group === grp) - (!!grp && x.group === grp)); }); var mine = d.accounts.filter(function (a) { return nets.some(function (n) { return n.key === a.provider; }); }); %>
-                <div class="ch-connectors" data-net-picker>
-                  <label class="ch-net-pick"><span class="small">Network to connect</span>
-                    <select data-net-select aria-label="Network to connect">
-                      <% order.forEach(function (n, i) { %><option value="<%= n.key %>"<%= i === 0 ? ' selected' : '' %>><%= n.label %></option><% }) %>
-                    </select>
-                  </label>
-                  <% order.forEach(function (n, i) { var list = mine.filter(function (a) { return a.provider === n.key; }); %>
-                    <div class="ch-net-panel" data-net="<%= n.key %>"<%= i === 0 ? '' : ' hidden' %>>
-                      <% if (n.custom) { %>
-                        <a class="btn btn-primary btn-sm ch-ig-btn" href="/app/channels/custom/new?back=<%= encodeURIComponent(backTo) %>&amp;channel=<%= r.id %>"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span><%= list.length ? 'Set up another custom connection' : 'Set up a custom connection' %></a>
-                      <% } else if (n.byKey && (!n.keyToo || !n.ready)) { %>
-                        <form method="post" action="/app/channels/connect/<%= n.key %>/key" class="ch-key-form"><input type="hidden" name="back" value="<%= backTo %>"><input type="hidden" name="channel" value="<%= r.id %>"><input type="password" name="key" required autocomplete="off" spellcheck="false" placeholder="<%= n.label %> API key" aria-label="<%= n.label %> API key"><button class="btn btn-primary btn-sm ch-ig-btn"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span><%= list.length ? 'Connect another ' + n.label + ' key' : 'Connect ' + n.label %></button></form>
-                      <% } else if (n.ready) { %>
-                        <a class="btn btn-primary btn-sm ch-ig-btn" href="/app/channels/connect/<%= n.key %>/start?back=<%= encodeURIComponent(backTo) %>&amp;channel=<%= r.id %>"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span><%= list.length ? 'Connect another ' + n.label + ' account' : 'Connect ' + n.label %></a>
-                      <% } else { %>
-                        <span class="btn btn-sm" aria-disabled="true" style="opacity:.6;cursor:default"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span>Connecting <%= n.label %> is being switched on</span>
-                      <% } %>
-                      <% if (n.byKey && n.keyToo && n.ready) { %>
-                        <form method="post" action="/app/channels/connect/<%= n.key %>/key" class="ch-key-form" style="margin-top:.5rem"><span class="small muted">or paste an API key:</span><input type="hidden" name="back" value="<%= backTo %>"><input type="hidden" name="channel" value="<%= r.id %>"><input type="password" name="key" required autocomplete="off" spellcheck="false" placeholder="<%= n.label %> API key" aria-label="<%= n.label %> API key"><button class="btn btn-sm">Connect with key</button></form>
-                      <% } %>
-                      <% if (list.length) { %>
-                        <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>" class="row-start ch-net-use"><input type="hidden" name="action" value="connection">
-                          <span class="small muted">or use one you've connected:</span>
-                          <select name="connection_id" aria-label="<%= n.label %> account"><% list.forEach(function (a) { %><option value="<%= a.id %>"><%= a.account_name || n.label %></option><% }) %></select>
-                          <button class="btn btn-sm">Use this account</button></form>
-                      <% } %>
-                      <p class="tiny muted" style="margin-top:.5rem"><%= n.note %></p>
-                    </div>
-                  <% }) %>
-                  <p class="tiny muted">Coming next: Meta Ads and Google Ads.</p>
-                </div>
-              <% } %>
-            </section>
-
-            <section>
-              <h3>Tracked links <span class="pv pv-verified">Counted by NoBossly</span></h3>
-              <p class="small muted">Make a short link that opens your site, and post it on <%= r.name %>. Every click is counted here on its own.</p>
-              <% ls.forEach(function (l) { var short = site + '/c/' + l.code; %>
-                <div class="ch-link">
-                  <input id="lnk-<%= l.id %>" value="<%= short %>" readonly>
-                  <button type="button" class="btn btn-sm" data-copy="#lnk-<%= l.id %>">Copy</button>
-                  <span class="small"><strong><%= num(l.clicks) %></strong> click<%= Number(l.clicks) === 1 ? '' : 's' %></span>
-                  <span class="tiny muted ch-target">Opens <%= l.target_url.replace(/^https?:\/\//, '').slice(0, 50) %><%= l.label ? ', ' + l.label : '' %></span>
-                  <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>/links" class="inline" data-confirm="Delete this link? It will stop working."><input type="hidden" name="action" value="delete"><input type="hidden" name="link_id" value="<%= l.id %>"><button class="btn-link tiny" style="color:var(--danger)">Delete</button></form>
-                </div>
-              <% }) %>
-              <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>/links" class="form-grid-3" style="align-items:end">
-                <label style="grid-column:span 2">Where it should go<input name="target_url" type="url" required placeholder="https://yoursite.com/offer"></label>
-                <label>Label <span class="hint">Optional</span><input name="label" maxlength="60" placeholder="Bio link"></label>
-                <div><button class="btn btn-sm">Make a tracked link</button></div>
-              </form>
-            </section>
-
-            <section>
-              <h3>Import from the platform <span class="pv pv-imported">Imported</span></h3>
-              <p class="small muted">Export a CSV from <%= r.name %> (most ad managers, social insights pages and email tools have one) and bring it in. You'll check the columns before anything is saved.</p>
-              <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>/import" enctype="multipart/form-data" class="row-start">
-                <input type="file" name="file" accept=".csv,text/csv" required>
-                <button class="btn btn-sm">Upload and check</button>
-              </form>
-            </section>
-
-            <section>
-              <h3>App data <span class="pv pv-verified">Verified</span></h3>
-              <% if (d.trackers.length) { %>
-                <p class="small muted">Count sign-ups from your app's database toward this channel. Works best with a counter filtered to this channel, like sign-ups where the source is "<%= r.name.toLowerCase() %>".</p>
-                <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>" class="form-grid-3" style="align-items:end">
-                  <input type="hidden" name="action" value="tracker">
-                  <label style="grid-column:span 2">Counter<select name="tracker_ref"><option value="">Not connected</option><% d.trackers.forEach(function (t) { %><option value="<%= t.ref %>" <%= ch && ch.tracker_ref === t.ref ? 'selected' : '' %>><%= t.label %></option><% }) %></select></label>
-                  <label>Counts as<select name="tracker_as"><option value="leads" <%= ch && ch.tracker_as === 'leads' ? 'selected' : '' %>>Leads</option><option value="customers" <%= ch && ch.tracker_as === 'customers' ? 'selected' : '' %>>Customers</option></select></label>
-                  <div><button class="btn btn-sm">Save</button></div>
-                </form>
-              <% } else { %>
-                <p class="small muted">Connect your app's database to count sign-ups per channel automatically. <a href="/app-data">Connect app data</a></p>
-              <% } %>
-            </section>
-
-            <section>
-              <h3>Channel details</h3>
-              <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>" class="form-grid-3" style="align-items:end">
-                <label>Name<input name="name" maxlength="60" value="<%= r.name %>" required></label>
-                <label>Type<select name="kind"><% Object.keys(P.CHANNEL_KINDS).forEach(function (k) { %><option value="<%= k %>" <%= r.kind === k ? 'selected' : '' %>><%= P.CHANNEL_KINDS[k] %></option><% }) %></select></label>
-                <label>Profile or page link<input name="url" maxlength="500" value="<%= r.url || '' %>" placeholder="https://"></label>
-                <div class="row-start" style="grid-column:1/-1"><button class="btn btn-sm">Save details</button>
-                  <button class="btn btn-sm btn-ghost" name="action" value="archive">Archive</button>
-                  <button class="btn btn-sm btn-ghost btn-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete <%= r.name.replace(/'/g, '') %> with all its numbers and links?')">Delete</button></div>
-              </form>
-            </section>
-          </div>
-        </details>
-      </li>
+<section aria-labelledby="ch-h">
+  <div class="row" style="align-items:baseline;margin:1.6rem 0 .7rem"><h2 id="ch-h" class="chx-h" style="margin:0">Your channels</h2><span class="small muted">Ranked by <%= P.RANK_BY[rankBy].toLowerCase() %>. Open one to see its numbers and leads.</span></div>
+  <% if (!impact.rows.length) { %>
+    <div class="empty">No channels yet. Add the places you find customers below: social accounts, ads, your newsletter, events, referrals, anything.</div>
+  <% } else { %>
+  <ol class="chx-grid">
+    <% impact.rows.forEach(function (r, i) { var ch = d.channels.find(function (c) { return c.id === r.id; }); var acct = ch && ch.connection_id ? d.accounts.find(function (a) { return a.id === ch.connection_id; }) : null; var an = acct ? nets.find(function (n) { return n.key === acct.provider; }) : null; var chLeads = leads.filter(function (l) { return String(l.channel || '').toLowerCase() === String(r.name).toLowerCase() && l.stage !== 'won' && l.stage !== 'lost'; }).length; %>
+    <li id="ch-<%= r.id %>">
+      <a class="chx-card<%= i === 0 && impact.top ? ' is-top' : '' %>" href="<%= detail(r.id) %>" style="--bar:<%= r.bar %>%">
+        <span class="chx-top">
+          <span class="chx-pos"><%= i + 1 %></span>
+          <span class="chx-name"><%= r.name %></span>
+          <% if (i === 0 && impact.top) { %><span class="chip ch-lead">Most impact</span><% } %>
+        </span>
+        <span class="chx-meta"><span class="chip"><%= P.CHANNEL_KINDS[r.kind] %></span><% if (an) { %><span class="chx-conn<%= acct.status === 'error' ? ' is-err' : '' %>"><span class="ch-acct-badge <%= an.badge %>" aria-hidden="true"></span><%= acct.status === 'error' ? 'Needs attention' : (an.short || an.label) %></span><% } else { %><span class="chx-conn is-off">Not connected</span><% } %></span>
+        <span class="chx-val"><%= rankVal(r) %></span>
+        <span class="chb-bar" aria-hidden="true"><span></span></span>
+        <span class="chx-mini">
+          <span><b><%= num(r.reach) %></b> reach</span>
+          <span><b><%= num(r.clicks) %></b> clicks</span>
+          <span><b><%= num(r.leads) %></b> leads</span>
+          <span><b><%= num(r.customers) %></b> customers</span>
+        </span>
+        <% if (chLeads) { %><span class="chx-open"><%= chLeads %> open lead<%= chLeads === 1 ? '' : 's' %></span><% } %>
+      </a>
+    </li>
     <% }) %>
   </ol>
-  <% } else { %>
-    <div class="empty" style="margin-top:1rem">No channels yet. Add the places you find customers below: social accounts, ads, your newsletter, events, referrals, anything.</div>
-  <% } %>
-  <% if (archived.length) { %>
-    <details style="margin-top:1rem"><summary class="small muted">Archived channels (<%= archived.length %>)</summary>
-      <ul class="list" style="margin-top:.5rem"><% archived.forEach(function (c) { %><li class="row"><span><%= c.name %></span><form method="post" action="/app/p/<%= project.id %>/channels/<%= c.id %>"><input type="hidden" name="action" value="restore"><button class="btn btn-sm">Restore</button></form></li><% }) %></ul>
-    </details>
   <% } %>
 </section>
 
-<div class="app-grid">
+<div class="app-grid" style="margin-top:1.6rem">
   <section class="card" aria-labelledby="add-h">
     <h2 id="add-h" style="font-size:1.05rem">Add a channel</h2>
     <form method="post" action="/app/p/<%= project.id %>/channels" class="form-grid-3" style="align-items:end">
@@ -326,15 +94,8 @@
     <datalist id="channel-ideas"><% ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'LinkedIn', 'Pinterest', 'Threads', 'Reddit', 'Google search', 'Google Ads', 'Meta ads', 'Email newsletter', 'Blog', 'Podcast', 'Word of mouth', 'Referrals', 'Events', 'Partnerships', 'Etsy', 'Amazon', 'Cold email', 'Flyers'].forEach(function (n) { %><option value="<%= n %>"><% }) %></datalist>
   </section>
   <aside>
-    <section class="card">
-      <h2 style="font-size:1.05rem">Your time</h2>
-      <form method="post" action="/app/p/<%= project.id %>/hour-value" class="row-start" style="align-items:end">
-        <label style="flex:1;margin:0">Count an hour of your time as <span class="hint">Optional. 0 counts cash only</span><input name="hour_value" inputmode="decimal" value="<%= Number(project.hour_value) || '' %>" placeholder="$0"></label>
-        <button class="btn btn-sm">Save</button>
-      </form>
-    </section>
-    <section class="card">
-      <h2 style="font-size:1.05rem">Where channel numbers come from</h2>
+    <details class="card chx-fold">
+      <summary><h2 style="font-size:1.05rem;display:inline">Where channel numbers come from</h2></summary>
       <ul class="ticks small" style="margin-top:.4rem">
         <li><strong>Instagram, Facebook, Threads, TikTok, LinkedIn, YouTube and Pinterest</strong>, connected read-only: views, likes, comments, shares and followers.</li>
         <li><strong>Google Search Console</strong>, connected read-only: Google search clicks and impressions for your site.</li>
@@ -348,47 +109,22 @@
         <li><strong>Typing them in</strong>, for anything else.</li>
       </ul>
       <p class="tiny muted" style="margin-top:.6rem">Direct connections to Meta Ads and Google Ads are coming next. Until then, a monthly CSV export or a custom connection does the same job.</p>
-    </section>
+    
+    </details>
+    <details class="card chx-fold">
+      <summary><h2 style="font-size:1.05rem;display:inline">Your time</h2> <span class="small muted"><%= Number(project.hour_value) ? P.money(project.hour_value) + ' an hour' : 'not counted' %></span></summary>
+      <form method="post" action="/app/p/<%= project.id %>/hour-value" class="row-start" style="align-items:end">
+        <label style="flex:1;margin:0">Count an hour of your time as <span class="hint">Optional. 0 counts cash only</span><input name="hour_value" inputmode="decimal" value="<%= Number(project.hour_value) || '' %>" placeholder="$0"></label>
+        <button class="btn btn-sm">Save</button>
+      </form>
+    
+    </details>
   </aside>
 </div>
-
-<section class="card" id="leads" aria-labelledby="l-h">
-  <div class="row"><h2 id="l-h" style="margin:0;font-size:1.15rem">Leads</h2>
-    <nav class="row-start small" aria-label="Filter leads"><a href="?#leads"<%- !stage ? ' style="font-weight:700"' : '' %>>All</a><% Object.keys(STAGES).forEach(function (k) { %><a href="?stage=<%= k %>#leads"<%- stage === k ? ' style="font-weight:700"' : '' %>><%= STAGES[k] %></a><% }) %></nav></div>
-  <div class="stat-row" style="margin-top:1rem">
-    <div><span class="small muted">Open</span><span class="stat-num"><%= stats.open %></span></div>
-    <div><span class="small muted">Win rate</span><span class="stat-num"><%= stats.closeRate == null ? '-' : stats.closeRate + '%' %></span><span class="tiny muted">Won of won and lost</span></div>
-    <div><span class="small muted">Typical response time</span><span class="stat-num"><%= P.hoursText(stats.medianReplyHours) %></span><span class="tiny muted"><%= stats.within1h == null ? '' : stats.within1h + '% within an hour' %></span></div>
-    <div><span class="small muted">Won value</span><span class="stat-num"><%= P.money(stats.wonValue) %></span></div>
-  </div>
-  <% if (stats.byChannel.length > 1) { %><p class="small muted">By channel: <% stats.byChannel.forEach(function (c, i) { %><%= i ? '; ' : '' %><%= c.channel %> <%= c.leads %> lead<%= c.leads === 1 ? '' : 's' %>, <%= c.won %> won<% }) %>.</p><% } %>
-  <form method="post" action="/app/p/<%= project.id %>/leads" class="form-grid-3" style="align-items:end;margin-top:.6rem">
-    <label>Name<input name="name" maxlength="100" required></label>
-    <label>Channel<input name="channel" maxlength="60" list="channel-list" placeholder="Pick or type"></label>
-    <label>Came in<input type="datetime-local" name="came_in_at"></label>
-    <label>Possible value<input name="value" inputmode="decimal"></label>
-    <label style="grid-column:span 2">Note<input name="note" maxlength="1000"></label>
-    <div><button class="btn btn-primary btn-sm">Add lead</button></div>
-  </form>
-  <datalist id="channel-list"><% d.channels.filter(function (c) { return !c.archived_at; }).forEach(function (c) { %><option value="<%= c.name %>"><% }) %></datalist>
-  <p class="tiny muted" style="margin-top:.4rem">Leads with a channel count toward it above. Won leads count as customers, and their value as revenue.</p>
-  <% if (!shownLeads.length) { %><div class="empty" style="margin-top:1rem">No leads<%= stage ? ' at this stage' : ' yet' %>.</div><% } else { %>
-  <div class="table-wrap" style="margin-top:1rem"><table>
-    <thead><tr><th>Lead</th><th>Came in</th><th>Replied</th><th>Follow-ups</th><th>Stage</th><th></th></tr></thead>
-    <tbody>
-      <% shownLeads.forEach(function (l) { var wait = l.first_reply_at ? (new Date(l.first_reply_at) - new Date(l.came_in_at)) / 3600000 : null; %>
-        <tr>
-          <td><strong><%= l.name %></strong><br><span class="tiny muted"><%= l.channel || '' %><%= l.value ? (l.channel ? ', ' : '') + P.money(l.value) : '' %></span><% if (l.note) { %><br><span class="tiny"><%= l.note %></span><% } %></td>
-          <td class="small"><%= fmtWhen(l.came_in_at) %></td>
-          <td class="small"><% if (l.first_reply_at) { %><%= P.hoursText(wait) %><% } else { %><form method="post" action="/app/p/<%= project.id %>/leads/<%= l.id %>"><input type="hidden" name="action" value="replied"><button class="btn btn-sm">I replied</button></form><% } %></td>
-          <td class="small"><%= l.touches %> <form method="post" action="/app/p/<%= project.id %>/leads/<%= l.id %>" class="inline"><input type="hidden" name="action" value="touch"><button class="btn-link tiny" aria-label="Add a touch">+1</button></form></td>
-          <td><form method="post" action="/app/p/<%= project.id %>/leads/<%= l.id %>"><input type="hidden" name="action" value="stage"><select name="stage" onchange="this.form.submit()" aria-label="Stage" style="margin:0;padding:.3rem .5rem"><% Object.keys(STAGES).forEach(function (k) { %><option value="<%= k %>" <%= l.stage === k ? 'selected' : '' %>><%= STAGES[k] %></option><% }) %></select><noscript><button class="btn btn-sm">Save</button></noscript></form></td>
-          <td><form method="post" action="/app/p/<%= project.id %>/leads/<%= l.id %>" data-confirm="Delete this lead?"><input type="hidden" name="action" value="delete"><button class="btn-link tiny" style="color:var(--muted)">Delete</button></form></td>
-        </tr>
-      <% }) %>
-    </tbody>
-  </table></div>
+<% if (archived.length) { %>
+    <details style="margin-top:1rem"><summary class="small muted">Archived channels (<%= archived.length %>)</summary>
+      <ul class="list" style="margin-top:.5rem"><% archived.forEach(function (c) { %><li class="row"><span><%= c.name %></span><form method="post" action="/app/p/<%= project.id %>/channels/<%= c.id %>"><input type="hidden" name="action" value="restore"><button class="btn btn-sm">Restore</button></form></li><% }) %></ul>
+    </details>
   <% } %>
-</section>
 <script src="/js/channels.js?v=3" defer></script>
 <%- include('../partials/foot') %>

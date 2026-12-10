@@ -460,14 +460,20 @@ for (const [f, d] of Object.entries(pages)) {
   const html = render(f, d);
   ok(f, !html.startsWith('ERR') && html.includes('</html>'), html.startsWith('ERR') ? html.slice(0, 300) : undefined);
 }
+// The channels page, plus each channel's own page, as one string to search.
+const channelPage = (cp, dd, chan) => render('app/channel.ejs', Object.assign({}, cp, { d: dd, chan, row: P.channelImpact([chan], dd).rows[0], leads: dd.leads.filter(l => String(l.channel || '').toLowerCase() === chan.name.toLowerCase()), stats: P.leadStats(dd.leads), stage: '' }));
+const allChannelPages = (cp, dd) => [render('app/channels.ejs', Object.assign({}, cp, { d: dd, impact: P.channelImpact(dd.channels, dd), leads: dd.leads, stats: P.leadStats(dd.leads), stage: '' }))].concat(dd.channels.filter(c => !c.archived_at).map(c => channelPage(cp, dd, c))).join('\n');
 // The channel card speaks the connected network's language.
 {
   const cp = pages['app/channels.ejs'], dd = Object.assign({}, cp.d);
   dd.accounts = [{ id: 'tt1', provider: 'tiktok', account_name: '@northside', status: 'active', last_synced_at: '2026-12-04T10:00:00Z' }, { id: 'fb1', provider: 'facebook', account_name: 'Northside Bakes', status: 'active' }];
   dd.channels = dd.channels.map((c, i) => (i === 0 ? Object.assign({}, c, { name: 'TikTok', connection_id: 'tt1' }) : i === 1 ? Object.assign({}, c, { name: 'Facebook', kind: 'social', connection_id: null }) : c));
   dd.igSummaries = { tt1: P.instagramSummary(Object.assign({ meta: { posts: 61, followers: 4100, likes_total: 52000 } }, dd.accounts[0]), [{ connection_id: 'tt1', media_id: 'v1', posted_at: new Date(Date.now() - 2 * 86400000).toISOString(), likes: 300, comments: 12, shares: 8, views: 9000 }], [{ connection_id: 'tt1', day: '2026-12-01', followers_total: 4000, likes_total: 50000 }]) };
-  const html = render('app/channels.ejs', Object.assign({}, cp, { d: dd, impact: P.channelImpact(dd.channels, dd), open: null }));
-  if (process.env.DUMP_CHANNELS) fs.writeFileSync(process.env.DUMP_CHANNELS, html);
+  const html = allChannelPages(cp, dd);
+  if (process.env.DUMP_CHANNELS) { fs.writeFileSync(process.env.DUMP_CHANNELS, html.split('\n<!DOCTYPE')[0]); fs.writeFileSync(process.env.DUMP_CHANNELS.replace('.html', '_one.html'), channelPage(cp, dd, dd.channels[0])); }
+  ok('the channels page opens with an overview and a card per channel linking to its own page', html.includes('across 2 channels') && /class="chx-card[^"]*" href="\/app\/p\/[0-9a-f-]{36}\/channels\/c1"/.test(html) && html.includes('All leads ('));
+  const one = channelPage(cp, dd, dd.channels[0]);
+  ok('a channel page shows its numbers, its leads with a lead form that returns there, and its settings', one.includes('Leads from TikTok') && /name="back" value="\/app\/p\/[0-9a-f-]{36}\/channels\/c1"/.test(one) && one.includes('id="manage-log"') && one.includes('Read from TikTok'));
   ok('a TikTok channel says videos and reads from TikTok', html.includes('/app/channels/connect/tiktok/pick?channel=') && html.includes('Read from TikTok') && html.includes('61</b> videos') && html.includes('52,000</b> likes in all'));
   ok('an unconnected channel offers every network, and a network not set up yet says so', html.includes('/app/channels/connect/facebook/start') && html.includes('/app/channels/connect/tiktok/start') && !html.includes('/budget/connect') && html.includes('Connecting LinkedIn is being switched on') && html.includes('data-net-select') && /ch-card-connect[\s\S]*?<option value="facebook" selected/.test(html) && html.includes('aria-label="Facebook account"') && html.includes('class="ch-card-connect"'));
 }
@@ -480,7 +486,7 @@ ok('social connections live under Channels & leads, not the budget', (() => { co
 {
   const cp = pages['app/channels.ejs'], dd = Object.assign({}, cp.d);
   dd.channels = dd.channels.map((c, i) => (i === 1 ? Object.assign({}, c, { name: 'Reddit', kind: 'social', connection_id: null }) : c));
-  const html = render('app/channels.ejs', Object.assign({}, cp, { d: dd, impact: P.channelImpact(dd.channels, dd), open: null }));
+  const html = allChannelPages(cp, dd);
   ok('a Reddit channel says there is no direct connection and offers a tracked link instead', html.includes('No direct connection for Reddit') && html.includes('Make a tracked link') && !/ch-card-connect" data-net-picker[\s\S]{0,400}Network to connect for Reddit/.test(html));
 }
 {
@@ -488,7 +494,7 @@ ok('social connections live under Channels & leads, not the budget', (() => { co
   dd.accounts = [{ id: 'gs1', provider: 'search_console', account_name: 'nobossly.com', status: 'active' }];
   dd.channels = dd.channels.map((c, i) => (i === 0 ? Object.assign({}, c, { name: 'Google search', kind: 'search', connection_id: 'gs1' }) : i === 1 ? Object.assign({}, c, { name: 'SEO', kind: 'search', connection_id: null }) : c));
   dd.igSummaries = { gs1: P.instagramSummary(Object.assign({ meta: { top_queries: [{ k: 'side business tracker', clicks: 12, impressions: 400, position: 6.1 }] } }, dd.accounts[0]), [], [{ connection_id: 'gs1', day: new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10), views: 400, link_taps: 12 }]) };
-  const html = render('app/channels.ejs', Object.assign({}, cp, { d: dd, impact: P.channelImpact(dd.channels, dd), open: null }));
+  const html = allChannelPages(cp, dd);
   if (process.env.DUMP_GS) fs.writeFileSync(process.env.DUMP_GS, html);
   ok('a Search Console card shows clicks, impressions, click rate and top searches, and an SEO channel offers Search Console first', html.includes('Read from Google Search Console') && html.includes('Click rate') && html.includes('side business tracker') && /Network to connect for SEO[\s\S]{0,200}<option value="search_console" selected/.test(html));
 }
@@ -500,7 +506,7 @@ ok('social connections live under Channels & leads, not the budget', (() => { co
   dd.igSummaries = { mc1: P.instagramSummary(Object.assign({ meta: { followers: 1200, posts: 1 } }, dd.accounts[0]),
     [{ connection_id: 'mc1', media_id: 'c1', posted_at: dayAgo(3).toISOString(), caption: 'December openings', reach: 1000, views: 450, interactions: 60 }],
     [{ connection_id: 'mc1', day: dayAgo(3).toISOString().slice(0, 10), reach: 1000, views: 450, link_taps: 60 }]) };
-  const html = render('app/channels.ejs', Object.assign({}, cp, { d: dd, impact: P.channelImpact(dd.channels, dd), open: null }));
+  const html = allChannelPages(cp, dd);
   ok('a Mailchimp card shows subscribers, opens, open and click rates and the best campaigns', html.includes('Read from Mailchimp') && html.includes('1,200</b> subscribers') && html.includes('Open rate') && html.includes('45%') && html.includes('December openings'));
   ok('an email channel offers the email platforms first, and beehiiv takes a pasted key', /Network to connect for Weekly email[\s\S]{0,200}<option value="mailchimp" selected/.test(html) && /action="\/app\/channels\/connect\/beehiiv\/key"[\s\S]{0,400}type="password" name="key"/.test(html));
   const ph = render('app/channel_pick.ejs', { title: 'x', provider: 'mailchimp', label: 'Mailchimp', channel: { id: 'c1', name: 'Newsletter', project_id: 'p', connection_id: null }, back: '/app/p/p/channels', fresh: 2, accounts: [{ id: 'a', account_name: 'Newsletter', meta: { followers: 1200 } }, { id: 'b', account_name: 'Employers', meta: { followers: 80 } }] });

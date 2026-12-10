@@ -456,20 +456,61 @@ async function channelData(req, p) {
   return { channels, entries, links, leads, linkDays, trackerDays, trackers, accounts, connDays, igSummaries };
 }
 
+// Lead forms post back to the page they were on: the channels page, one
+// channel, or the all-leads list.
+const leadBack = (req, p) => {
+  const b = String(req.body.back || '');
+  return new RegExp('^/app/p/' + p.id + '/channels(/(leads|[0-9a-f-]{36}))?$').test(b) ? b : base(p) + '/channels';
+};
+const netsReady = () => SOCIAL_NETS.map(n => Object.assign({ ready: require('../connections/' + n.key).configured() }, n));
+
 router.get('/p/:id/channels', async (req, res, next) => {
   try {
     const p = req.project;
+    // Older links (and connect flows) open a channel with ?c=: that's its own page now.
+    if (S.isId(req.query.c)) {
+      const qs = new URLSearchParams();
+      if (typeof req.query.msg === 'string') qs.set('msg', req.query.msg);
+      if (WINDOWS[req.query.w]) qs.set('w', req.query.w);
+      return res.redirect(base(p) + '/channels/' + req.query.c + (qs.toString() ? '?' + qs : ''));
+    }
     const d = await channelData(req, p);
     const win = pick(req.query.w, WINDOWS, '90');
     const rankBy = pick(req.query.rank, P.RANK_BY, 'customers');
     const impact = P.channelImpact(d.channels, Object.assign({}, d, { since: sinceFor(win), hourValue: p.hour_value, rankBy }));
     const site = (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, '');
     res.render('app/channels', {
-      title: 'Channels & leads', tab: 'channels', impact, win, WINDOWS, rankBy, d, site, igReady: require('../connections/instagram').configured(), nets: SOCIAL_NETS.map(n => Object.assign({ ready: require('../connections/' + n.key).configured() }, n)),
+      title: 'Channels & leads', tab: 'channels', impact, win, WINDOWS, rankBy, d, site, igReady: require('../connections/instagram').configured(), nets: netsReady(),
       archived: d.channels.filter(c => c.archived_at),
       leads: d.leads, stats: P.leadStats(d.leads), stage: ['new', 'contacted', 'meeting', 'proposal', 'won', 'lost'].includes(req.query.stage) ? req.query.stage : '',
       open: S.isId(req.query.c) ? req.query.c : null
     });
+  } catch (e) { next(e); }
+});
+
+const STAGE_KEYS = ['new', 'contacted', 'meeting', 'proposal', 'won', 'lost'];
+router.get('/p/:id/channels/leads', async (req, res, next) => {
+  try {
+    const p = req.project;
+    const d = await channelData(req, p);
+    const win = pick(req.query.w, WINDOWS, '90');
+    res.render('app/channel', { title: 'All leads', tab: 'channels', chan: null, row: null, d, win, WINDOWS, rankBy: 'customers', site: (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, ''), nets: netsReady(),
+      leads: d.leads, stats: P.leadStats(d.leads), stage: STAGE_KEYS.includes(req.query.stage) ? req.query.stage : '' });
+  } catch (e) { next(e); }
+});
+
+router.get('/p/:id/channels/:cid', async (req, res, next) => {
+  try {
+    const p = req.project;
+    if (!S.isId(req.params.cid)) return back(res, base(p) + '/channels');
+    const d = await channelData(req, p);
+    const chan = d.channels.find(c => c.id === req.params.cid);
+    if (!chan) return back(res, base(p) + '/channels', 'That channel was not found.');
+    const win = pick(req.query.w, WINDOWS, '90');
+    const row = P.channelImpact([chan], Object.assign({}, d, { since: sinceFor(win), hourValue: p.hour_value, rankBy: 'customers' })).rows[0];
+    const leads = d.leads.filter(l => String(l.channel || '').toLowerCase() === String(chan.name).toLowerCase());
+    res.render('app/channel', { title: chan.name + ' | Channels & leads', tab: 'channels', chan, row, d, win, WINDOWS, rankBy: 'customers', site: (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, ''), nets: netsReady(),
+      leads, stats: P.leadStats(leads), stage: STAGE_KEYS.includes(req.query.stage) ? req.query.stage : '' });
   } catch (e) { next(e); }
 });
 
@@ -628,7 +669,7 @@ router.post('/p/:id/channels/:cid/import', csvUpload.single('file'), async (req,
 });
 
 router.post('/p/:id/leads', async (req, res) => {
-  const p = req.project, url = base(p) + '/channels#leads';
+  const p = req.project, url = leadBack(req, p) + '#leads';
   const name = str(req.body.name, 100);
   if (!name) return back(res, url, 'Add the lead\'s name.');
   const came = req.body.came_in_at && !isNaN(Date.parse(req.body.came_in_at)) ? new Date(req.body.came_in_at).toISOString() : new Date().toISOString();
@@ -637,11 +678,11 @@ router.post('/p/:id/leads', async (req, res) => {
     value: numOrNull(req.body.value), came_in_at: came, note: text(req.body.note, 1000) || null
   });
   if (error) return fail(res, url, error);
-  back(res, base(p) + '/channels', 'Lead added.');
+  back(res, leadBack(req, p), 'Lead added.');
 });
 
 router.post('/p/:id/leads/:lid', async (req, res) => {
-  const p = req.project, url = base(p) + '/channels';
+  const p = req.project, url = leadBack(req, p);
   if (!S.isId(req.params.lid)) return back(res, url);
   const { data: l } = await req.sb.from('leads').select('*').eq('id', req.params.lid).eq('project_id', p.id).maybeSingle();
   if (!l) return back(res, url, 'That lead was not found.');
