@@ -5,7 +5,7 @@
 
 const P = require('./numbers');
 
-const PROJECT_COLS = 'id, user_id, name, kind, one_liner, slug, goal_monthly, goal_label, goal_by, income_sources, proof_published, proof_settings, collect_token, hour_value, archived_at, opened_at, created_at, updated_at';
+const PROJECT_COLS = 'id, user_id, name, kind, one_liner, slug, goal_monthly, goal_label, goal_by, income_sources, proof_published, proof_settings, collect_token, hour_value, hidden_tabs, archived_at, opened_at, created_at, updated_at';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isId = s => UUID.test(String(s || ''));
 

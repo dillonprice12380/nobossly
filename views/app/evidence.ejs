@@ -4,7 +4,7 @@
    var shown = filter ? evidence.filter(function (e) { return e.kind === filter; }) : evidence; %>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 <div class="page-head">
-  <div><h1>Evidence</h1><p class="muted">What customers said and did, in one place<%= F.on('claims') ? ', tied to the claim it supports or undercuts' : '' %>.</p></div>
+  <div><h1><%= K.tabLabel(project, 'evidence') %></h1><p class="muted">What customers said and did, in one place<%= F.on('claims') ? ', tied to the claim it supports or undercuts' : '' %>.</p></div>
 </div>
 
 <div class="app-grid">

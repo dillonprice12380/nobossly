@@ -4,10 +4,21 @@
 <form method="post" action="/app/p/<%= project.id %>/settings" class="card form-card" style="margin-top:1.2rem">
   <label>Name<input name="name" maxlength="80" value="<%= project.name %>" required></label>
   <label>One line about it<input name="one_liner" maxlength="160" value="<%= project.one_liner || '' %>"></label>
-  <label>Type<select name="kind"><% K.LIST.forEach(function (k) { %><option value="<%= k.key %>" <%= project.kind === k.key ? 'selected' : '' %>><%= k.label %></option><% }) %></select></label>
+  <label>Type <span class="hint">Your type decides which tabs you start with and what they're called. Changing it resets the tabs below to that type's defaults.</span><select name="kind"><% K.LIST.forEach(function (k) { %><option value="<%= k.key %>" <%= project.kind === k.key ? 'selected' : '' %>><%= k.label %></option><% }) %></select></label>
   <label>Proof page address <span class="hint">nobossly.com/proof/<strong><%= project.slug %></strong>. Changing it breaks links you have already shared.</span><input name="slug" value="<%= project.slug %>" pattern="[a-z0-9][a-z0-9-]{2,59}" required></label>
   <button class="btn btn-primary">Save</button>
 </form>
+<section class="card form-card" id="tabs">
+  <h2 style="font-size:1.1rem">Tabs</h2>
+  <p class="small muted">Show the tabs you use for this project. Overview and Settings are always there. Hiding a tab keeps everything in it, and a hidden tab still opens from its link.</p>
+  <form method="post" action="/app/p/<%= project.id %>/settings" style="margin-top:.6rem">
+    <input type="hidden" name="action" value="tabs">
+    <% var _h = K.hiddenTabs(project), _def = K.PATHS[K.isKind(project.kind) ? project.kind : 'other'].hidden; K.tabsFor(project).forEach(function (t) { %>
+      <label class="check"><input type="checkbox" name="show" value="<%= t.key %>"<%= t.hidden ? '' : ' checked' %>> <%= t.label %><% if (_def.indexOf(t.key) >= 0) { %> <span class="small muted">(hidden by default for <%= kind.label.toLowerCase() %>)</span><% } %></label>
+    <% }) %>
+    <div class="row-start" style="margin-top:.4rem"><button class="btn btn-primary btn-sm">Save tabs</button><% if (Array.isArray(project.hidden_tabs)) { %><button class="btn btn-sm" name="reset" value="1">Use the defaults for <%= kind.label.toLowerCase() %></button><% } %></div>
+  </form>
+</section>
 <section class="card form-card">
   <h2 style="font-size:1.1rem">Export</h2>
   <p class="small muted">Download everything in this project as a JSON file. Your income log downloads separately from the <a href="/budget">Income page</a>.</p>

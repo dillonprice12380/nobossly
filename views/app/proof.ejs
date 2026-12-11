@@ -2,7 +2,7 @@
 <% var on = function (k, dflt) { return s[k] === undefined ? dflt : !!s[k]; }; %>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 <div class="page-head">
-  <div><h1>Proof page</h1><p class="muted">One public page with your goal, your numbers and what customers said, each labeled by where it came from.</p></div>
+  <div><h1><%= K.tabLabel(project, 'proof') %></h1><p class="muted">One public page for <%= K.PATHS[K.isKind(project.kind) ? project.kind : 'other'].proofFor %>: your goal, your numbers and what people said, each labeled by where it came from.</p></div>
   <a class="btn" href="/proof/<%= project.slug %>" target="_blank" rel="noopener"><%= project.proof_published ? 'Open your page' : 'Preview your page' %></a>
 </div>
 <div class="proof-status <%= project.proof_published ? 'is-live' : 'is-off' %>">
@@ -45,6 +45,14 @@
       <p class="tiny muted" style="margin-top:.5rem"><%= project.proof_published ? 'Live: this link works for anyone.' : 'Not published: this link only works for you while you\'re logged in.' %></p>
       <p class="tiny muted" style="margin-top:.5rem">Change the address in <a href="/app/p/<%= project.id %>/settings">Settings</a>.</p>
     </section>
+    <% if (!K.tabShown(project, 'evidence')) { %>
+    <section class="card">
+      <h2 style="font-size:1.05rem">Collect quotes</h2>
+      <p class="small">Send this link to <%= project.kind === 'creator' || project.kind === 'publisher' ? 'brands and partners you have worked with' : 'customers' %>. What they write is labeled <span class="pv pv-attested">Attested</span> once they confirm their email, and you choose which ones show here.</p>
+      <div class="row-start" style="margin-top:.4rem"><input id="collect-url-p" value="<%= collectUrl %>" readonly style="flex:1;margin:0"><button type="button" class="btn btn-sm" data-copy="#collect-url-p">Copy</button></div>
+      <p class="tiny muted" style="margin-top:.5rem"><%= tcounts.collected %> collected so far. Pick which show in <a href="/app/p/<%= project.id %>/evidence"><%= K.tabLabel(project, 'evidence') %></a>.</p>
+    </section>
+    <% } %>
     <section class="card">
       <h2 style="font-size:1.05rem">Badge for your site</h2>
       <img src="/proof/<%= project.slug %>/badge.svg" alt="NoBossly proof badge" width="220" height="40" style="display:block;margin:.4rem 0">

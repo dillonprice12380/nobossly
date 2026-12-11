@@ -12,7 +12,8 @@
     "Updated 2026-11-02 after applying group_checkins and dropping the AI-era tables.",
     "Updated 2026-12-04 after applying channels (channels, channel_entries, channel_links, channel_link_days, projects.hour_value).",
     "Updated 2026-12-04 after applying channel_connections (channel_connections, channel_connection_days, channels.connection_id).",
-    "Updated 2026-12-04 after applying channel_media (channel_media; daily likes, comments, saves, shares, interactions)."
+    "Updated 2026-12-04 after applying channel_media (channel_media; daily likes, comments, saves, shares, interactions).",
+    "Updated 2026-12-11 after applying weekly_goal (checkins.goal*) and path_tabs (projects.hidden_tabs)."
   ],
   "columns": {
     "accountability_pairs": [
@@ -1436,6 +1437,42 @@
       "rank",
       "username",
       "xp_total"
+    ],
+    "projects": [
+      "id",
+      "user_id",
+      "name",
+      "kind",
+      "one_liner",
+      "slug",
+      "goal_monthly",
+      "goal_label",
+      "goal_by",
+      "income_sources",
+      "proof_published",
+      "proof_settings",
+      "collect_token",
+      "archived_at",
+      "opened_at",
+      "created_at",
+      "updated_at",
+      "hour_value",
+      "hidden_tabs"
+    ],
+    "checkins": [
+      "id",
+      "project_id",
+      "user_id",
+      "week_start",
+      "learned",
+      "next_step",
+      "created_at",
+      "updated_at",
+      "goal",
+      "goal_measure",
+      "goal_target",
+      "goal_progress",
+      "goal_done"
     ]
   },
   "enums": {

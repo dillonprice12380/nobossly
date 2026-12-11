@@ -437,9 +437,9 @@ function firstSteps(p, { claims = 0, evidence = 0, connections = 0, incomeRows =
   return [
     { key: 'goal', text: 'Set your monthly income goal', done: Number(p.goal_monthly) > 0, href: '/app/p/' + p.id + '/numbers#goal' },
     ...(require('../features').on('claims') ? [{ key: 'claim', text: 'Write down what you need to prove', done: claims > 0, href: '/app/p/' + p.id + '/tests' }] : []),
-    { key: 'evidence', text: 'Log a conversation, quote or note', done: evidence > 0, href: '/app/p/' + p.id + '/evidence' },
+    ...(require('./kinds').tabShown(p, 'evidence') ? [{ key: 'evidence', text: 'Log a conversation, quote or note', done: evidence > 0, href: '/app/p/' + p.id + '/evidence' }] : []),
     { key: 'connect', text: 'Connect where your money or users are', done: connections > 0 || incomeRows > 0, href: '/connections' },
-    { key: 'publish', text: 'Publish your proof page', done: !!p.proof_published, href: '/app/p/' + p.id + '/proof' }
+    ...(require('./kinds').tabShown(p, 'proof') ? [{ key: 'publish', text: 'Publish your ' + require('./kinds').tabLabel(p, 'proof').toLowerCase(), done: !!p.proof_published, href: '/app/p/' + p.id + '/proof' }] : [])
   ];
 }
 

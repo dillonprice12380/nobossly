@@ -85,6 +85,42 @@ const KINDS = {
     proofFor: 'anyone who needs to see it working'
   }
 };
+// ---------------------------------------------------------------- tabs by path
+// Each path decides what its project tabs are called, their order, which start
+// hidden, what a lead is called and the weekly goal it suggests. The data
+// under a tab is the same for every path; only the framing changes. A member
+// can show or hide tabs in Settings (projects.hidden_tabs).
+const TAB_KEYS = ['evidence', 'numbers', 'channels', 'proof'];
+const TAB_PATH = { evidence: '/evidence', numbers: '/numbers', channels: '/channels', proof: '/proof' };
+const TAB_DEFAULTS = { evidence: 'Feedback', numbers: 'Numbers', channels: 'Channels & leads', proof: 'Proof page' };
+const PATHS = {
+  startup:   { order: ['numbers', 'channels', 'evidence', 'proof'], labels: { proof: 'Traction page' }, hidden: [], lead: ['lead', 'leads'], goal: 'leads',
+               proofFor: 'investors and accelerators' },
+  creator:   { order: ['channels', 'numbers', 'proof', 'evidence'], labels: { channels: 'Audience & deals', proof: 'Media kit' }, hidden: ['evidence'], lead: ['brand deal', 'brand deals'], goal: 'leads',
+               proofFor: 'sponsors and brands' },
+  freelance: { order: ['channels', 'evidence', 'numbers', 'proof'], labels: { channels: 'Clients & channels', evidence: 'Testimonials', proof: 'Track record' }, hidden: [], lead: ['client lead', 'client leads'], goal: 'customers',
+               proofFor: 'new clients' },
+  local:     { order: ['numbers', 'evidence', 'channels', 'proof'], labels: { evidence: 'Reviews', channels: 'Channels & inquiries', proof: 'Business snapshot' }, hidden: [], lead: ['inquiry', 'inquiries'], goal: 'income',
+               proofFor: 'lenders, landlords and partners' },
+  ecommerce: { order: ['numbers', 'channels', 'proof', 'evidence'], labels: { proof: 'Store snapshot' }, hidden: ['evidence'], lead: ['wholesale lead', 'wholesale leads'], goal: 'income',
+               proofFor: 'wholesale buyers and investors' },
+  publisher: { order: ['channels', 'numbers', 'proof', 'evidence'], labels: { channels: 'Traffic & advertisers', proof: 'Media kit' }, hidden: ['evidence'], lead: ['advertiser', 'advertisers'], goal: 'income',
+               proofFor: 'advertisers and affiliate partners' },
+  other:     { order: ['numbers', 'channels', 'evidence', 'proof'], labels: {}, hidden: [], lead: ['lead', 'leads'], goal: 'leads', proofFor: 'anyone who needs to see it working' }
+};
+const pathOf = p => PATHS[isKind(p && p.kind) ? p.kind : 'other'];
+const hiddenTabs = p => (p && Array.isArray(p.hidden_tabs) ? p.hidden_tabs : pathOf(p).hidden).filter(k => TAB_KEYS.includes(k));
+const tabLabel = (p, key) => pathOf(p).labels[key] || TAB_DEFAULTS[key];
+// The project's tabs in order, each with its label, address and whether it shows.
+function tabsFor(p) {
+  const hidden = hiddenTabs(p), path = pathOf(p);
+  return path.order.map(key => ({ key, label: tabLabel(p, key), href: '/app/p/' + (p && p.id) + TAB_PATH[key], hidden: hidden.includes(key) }));
+}
+const tabShown = (p, key) => !hiddenTabs(p).includes(key);
+// What a lead is called on this path: lead(p) "lead", lead(p, true) "leads", cap for a capital first letter.
+const leadWord = (p, many, cap) => { const w = pathOf(p).lead[many ? 1 : 0]; return cap ? w.charAt(0).toUpperCase() + w.slice(1) : w; };
+const goalDefault = p => pathOf(p).goal;
+
 const LIST = Object.values(KINDS);
 const isKind = k => Object.prototype.hasOwnProperty.call(KINDS, k);
 const get = k => KINDS[isKind(k) ? k : 'other'];
@@ -110,4 +146,4 @@ const RELATIONSHIPS = {
 };
 const EVIDENCE_KINDS = { interview: 'Interview', note: 'Note', quote: 'Quote', link: 'Link', observation: 'Observation' };
 
-module.exports = { KINDS, LIST, isKind, get, CONNECT, CLAIM_KINDS, RELATIONSHIPS, EVIDENCE_KINDS };
+module.exports = { KINDS, LIST, isKind, get, CONNECT, CLAIM_KINDS, RELATIONSHIPS, EVIDENCE_KINDS, TAB_KEYS, TAB_DEFAULTS, PATHS, tabsFor, tabLabel, tabShown, hiddenTabs, leadWord, goalDefault };
