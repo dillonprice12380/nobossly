@@ -20,7 +20,7 @@
 <div class="owner-bar snap-bar<%= snap.matches ? '' : ' is-bad' %>" role="note">
   <div class="wrap owner-bar-in">
     <% if (snap.matches) { %>
-      <span><strong>Snapshot taken <%= fmtDay(snap.taken) %>.</strong> This copy is frozen and nothing on it can change. Its fingerprint, <code><%= snap.short %></code>, matches the PDF.</span>
+      <span><strong>Snapshot taken <%= fmtDay(snap.taken) %>.</strong> This copy is frozen and nothing on it can change. Its fingerprint is <code><%= snap.short %></code>. If a PDF you were sent says something different from this page, trust this page.</span>
     <% } else { %>
       <span><strong>This snapshot does not match its fingerprint.</strong> Don't rely on it. Ask the owner for a new one.</span>
     <% } %>

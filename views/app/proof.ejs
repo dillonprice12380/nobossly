@@ -47,7 +47,7 @@
     </section>
     <section class="card" id="snapshots">
       <h2 style="font-size:1.05rem">Snapshots for readers</h2>
-      <p class="small">A snapshot freezes this page as it is today, as a link and a PDF. The reader can open the link to check the PDF hasn't been changed. Send one to a landlord, lender, sponsor or client.</p>
+      <p class="small">A snapshot freezes this page as it is today, as a link and a PDF. The reader can compare the PDF with the link to check it hasn't been changed. Send one to a landlord, lender, sponsor or client.</p>
       <form method="post" action="/app/p/<%= project.id %>/proof/snapshot" style="margin-top:.4rem"><button class="btn btn-sm btn-primary">Take a snapshot</button></form>
       <p class="tiny muted" style="margin-top:.5rem">Anyone with a snapshot link can open it, even if your page isn't published. Delete it to turn the link off.</p>
       <% var snaps = typeof snapshots !== 'undefined' ? snapshots : []; if (snaps.length) { %>
