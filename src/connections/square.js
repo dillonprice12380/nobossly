@@ -63,7 +63,7 @@ function rowOf(userId, p) {
   return incomeRow(userId, {
     id: 'square:' + p.id, amount: zeroDecimal ? minor : minor / 100, currency: p.amount_money.currency,
     date: p.created_at, source: 'Square' + (p.source_type === 'CARD' && p.card_details && p.card_details.entry_method === 'KEYED' ? ' · keyed card' : ''),
-    description: p.note || null
+    description: p.note || null, payer: p.buyer_email_address || null
   });
 }
 

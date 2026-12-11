@@ -87,7 +87,7 @@ const SOURCES = {
   gumroad: ['Gumroad', 'verified', 'Sales from Gumroad come in on their own and show as Verified.'],
   lemon: ['Other payments', 'verified', 'Payment platforms you connect are read directly and show as Verified.'],
   affiliate: ['Affiliate networks', 'verified', 'Commissions from connected networks come in labeled by network and show as Verified.'],
-  app_data: ['Your app database', 'verified', 'Counts from your own database, like signups this week, are read directly and show as Verified.'],
+  app_data: ['Your app database', 'connected', 'Counts from your own database, like signups this week, are read directly and show as Connected, because you run the source.'],
   csv: ['CSV export', 'imported', 'A CSV export from any other tool shows as Imported, so readers know it came from a file.'],
   hand: ['Typed in by you', 'self', "Anything you type in yourself shows as Self-reported. It still counts, and readers can see where it came from."],
   quotes: ['Customer quotes', 'attested', 'Testimonials from people who confirm their email show as Attested.']
@@ -111,11 +111,11 @@ const LABEL_QUIZ = [
   { q: 'A CSV of last year\'s Etsy orders that you downloaded and uploaded.', a: 'imported', why: 'The file came from Etsy, but it passed through your hands on the way in.' },
   { q: 'A client wrote a review through your link and confirmed their email.', a: 'attested', why: 'The customer wrote it themselves and proved the email is theirs. The address is never shown.' },
   { q: 'You typed in how many people came to your pop-up on Saturday.', a: 'self', why: 'You entered it by hand, so the page says it\'s yours.' },
-  { q: 'Daily signups counted from your app\'s database with a read-only login.', a: 'verified', why: 'NoBossly read the count itself. It keeps the daily number, never your users\' details.' },
+  { q: 'Daily signups counted from your app\'s database with a read-only login.', a: 'connected', why: 'NoBossly read the count itself, but you run the database, so it is Connected rather than Verified.' },
   { q: 'A nice comment from Instagram that you pasted in.', a: 'self', why: 'You copied it in, so it\'s yours to vouch for. Send that person your testimonial link if you want it attested.' },
   { q: 'An earnings report you exported from Amazon Associates.', a: 'imported', why: 'A platform made the file, and you uploaded it.' }
 ];
-router.get('/proof-labels', (req, res) => render(res, 'site/labels', 'Proof labels', 'Every number and quote on NoBossly is labeled verified, imported, attested or self-reported, so readers know what they are looking at.', { bare: true, quiz: LABEL_QUIZ,
+router.get('/proof-labels', (req, res) => render(res, 'site/labels', 'Proof labels', 'Every number and quote on NoBossly is labeled verified, imported, attested, connected or self-reported, so readers know what they are looking at.', { bare: true, quiz: LABEL_QUIZ,
   sources: ['stripe', 'shopify', 'affiliate', 'app_data', 'csv', 'hand', 'quotes'].map(c => ({ key: c, name: SOURCES[c][0], label: SOURCES[c][1], text: SOURCES[c][2] })) }));
 router.get('/pricing', (req, res) => render(res, 'site/pricing', 'Pricing', 'NoBossly is free. A paid plan for extras will come later, and anything free today stays free.', { bare: true }));
 router.get('/about', (req, res) => render(res, 'site/about', 'About', 'Why NoBossly exists and who builds it.', { bare: true }));

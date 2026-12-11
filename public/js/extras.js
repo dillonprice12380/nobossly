@@ -13,7 +13,7 @@
     var io = new IntersectionObserver(function (e) { if (e[0].isIntersecting) { io.disconnect(); fn(); } }, { threshold: th || 0.35 });
     io.observe(el);
   };
-  var LB = { verified: ['pv-verified', 'Verified'], imported: ['pv-imported', 'Imported'], attested: ['pv-attested', 'Attested'], self: ['pv-self', 'Self-reported'] };
+  var LB = { verified: ['pv-verified', 'Verified'], imported: ['pv-imported', 'Imported'], attested: ['pv-attested', 'Attested'], connected: ['pv-connected', 'Connected'], self: ['pv-self', 'Self-reported'] };
   var pill = function (l, big) { return '<span class="pv ' + LB[l][0] + (big ? ' pv-lg' : '') + '">' + LB[l][1] + '</span>'; };
   var restamp = function (el) { if (still || !el) return; el.classList.remove('stamp-in'); void el.offsetWidth; el.classList.add('stamp-in'); };
 
@@ -48,14 +48,14 @@
       answered = false;
       if (i >= qs.length) {
         count.textContent = 'Done';
-        q.innerHTML = 'You got <strong>' + score + ' of ' + qs.length + '</strong>. ' + (score === qs.length ? 'You could explain the labels to anyone.' : 'The rule of thumb: read from the source is Verified, a file is Imported, a confirmed customer is Attested, and anything typed in is Self-reported.');
+        q.innerHTML = 'You got <strong>' + score + ' of ' + qs.length + '</strong>. ' + (score === qs.length ? 'You could explain the labels to anyone.' : 'The rule of thumb: read from the source is Verified, a file is Imported, a confirmed customer is Attested, the owner's own system is Connected, and anything typed in is Self-reported.');
         opts.innerHTML = ''; why.textContent = '';
         next.hidden = false; next.textContent = 'Try again';
         return;
       }
       count.textContent = 'Question ' + (i + 1) + ' of ' + qs.length;
       q.textContent = qs[i].q;
-      opts.innerHTML = ['verified', 'imported', 'attested', 'self'].map(function (l) { return '<button type="button" class="pv pv-lg ' + LB[l][0] + '" data-l="' + l + '">' + LB[l][1] + '</button>'; }).join('');
+      opts.innerHTML = ['verified', 'imported', 'attested', 'connected', 'self'].map(function (l) { return '<button type="button" class="pv pv-lg ' + LB[l][0] + '" data-l="' + l + '">' + LB[l][1] + '</button>'; }).join('');
       why.textContent = ''; next.hidden = true;
       if (!still) { card.classList.remove('slide-in'); void card.offsetWidth; card.classList.add('slide-in'); }
     }

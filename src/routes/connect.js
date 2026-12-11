@@ -46,9 +46,10 @@ async function waitingCount(req) {
 }
 // The full row the sync needs, read with the service role (meta is not the member's to read).
 async function fullConnection(sc, userId, provider) {
-  const { data } = await sc.from('payment_connections').select('id, user_id, provider, status, last_synced_at, synced_through, imported_count, account_label, meta')
-    .eq('user_id', userId).eq('provider', provider).maybeSingle();
-  return data || null;
+  const cols = 'id, user_id, provider, status, last_synced_at, synced_through, imported_count, account_label, meta';
+  let r = await sc.from('payment_connections').select(cols + ', owner_recheck').eq('user_id', userId).eq('provider', provider).maybeSingle();
+  if (r.error) r = await sc.from('payment_connections').select(cols).eq('user_id', userId).eq('provider', provider).maybeSingle();   // before the owner_recheck migration
+  return r.data || null;
 }
 
 const pendingText = C.affiliates.pendingText;

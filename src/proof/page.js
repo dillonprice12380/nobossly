@@ -15,8 +15,7 @@ function build(data, { now = new Date() } = {}) {
   const amount = n => (s.income_exact ? P.money(n) : P.band(n));
   let incomeView = null;
   if (income) {
-    const label = income.allTime.total > 0 && income.verifiedShare === 100 ? 'verified'
-      : income.allTime.verified > 0 ? 'verified' : income.allTime.imported > 0 ? 'imported' : 'self';
+    const label = P.incomeLabel(income);
     incomeView = {
       exact: !!s.income_exact,
       pace: amount(income.pace), paceRaw: income.pace,
@@ -37,7 +36,7 @@ function build(data, { now = new Date() } = {}) {
   const metrics = (data.metrics || []).map(m => {
     const auto = m.source === 'app_tracker';
     const sum = P.metricSummary(m, auto ? (data.tracked && data.tracked[m.id]) || [] : data.values);
-    return { label: m.label, value: P.fmtUnit(sum.latest, m.unit), day: sum.latestDay, since: sum.since, baseline: sum.baseline != null ? P.fmtUnit(sum.baseline, m.unit) : null, provenance: auto ? 'verified' : 'self', spark: sum.spark, has: sum.latest != null };
+    return { label: m.label, value: P.fmtUnit(sum.latest, m.unit), day: sum.latestDay, since: sum.since, baseline: sum.baseline != null ? P.fmtUnit(sum.baseline, m.unit) : null, provenance: auto ? 'connected' : 'self', spark: sum.spark, has: sum.latest != null };
   }).filter(m => m.has);
 
   let tests = null;

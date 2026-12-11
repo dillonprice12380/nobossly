@@ -39,9 +39,11 @@ const due = (row, now) => !row.last_synced_at || now - new Date(row.last_synced_
 async function runAll(sc, { now = new Date(), limit = 50 } = {}) {
   const out = { payments: 0, imported: 0, banks: 0, bankAdded: 0, errors: 0 };
   const cutoff = new Date(now.getTime() - EVERY_HOURS * 3600000).toISOString();
-  const { data: conns, error } = await sc.from('payment_connections')
-    .select('id, user_id, provider, status, last_synced_at, synced_through, imported_count, account_label, meta')
+  const dueWith = cols => sc.from('payment_connections').select(cols)
     .in('provider', Object.keys(ALL)).or('last_synced_at.is.null,last_synced_at.lt.' + cutoff).limit(limit);
+  const cols = 'id, user_id, provider, status, last_synced_at, synced_through, imported_count, account_label, meta';
+  let { data: conns, error } = await dueWith(cols + ', owner_recheck');
+  if (error) ({ data: conns, error } = await dueWith(cols));   // before the owner_recheck migration
   if (!error) {
     for (const c of conns || []) {
       const p = ALL[c.provider];
