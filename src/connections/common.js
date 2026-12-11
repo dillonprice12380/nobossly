@@ -63,7 +63,7 @@ async function saveIncome(sc, conn, rows, { now = new Date(), through = now, err
   if (up.error) return fail(sc, conn, 'Could not save the payments from ' + provider + '. We will try again later.', now);
   const imported = up.imported;
   await flagOwner(sc, conn.user_id, marked.ownIds);
-  if (conn.owner_recheck) await tagPayers(sc, conn.user_id, rows);
+  if (conn.owner_recheck || !conn.synced_through) await tagPayers(sc, conn.user_id, rows);
   const prev = conn.synced_through ? new Date(conn.synced_through) : null;
   const mark = error ? prev : (through && (!prev || through > prev) ? through : prev);
   await sc.from('payment_connections').update({
@@ -127,7 +127,8 @@ async function upsertIncome(sc, rows) {
   return { imported, error: null };
 }
 
-// During a recheck, payments saved before payer_key existed get theirs.
+// On a recheck or a first sync (a reconnection), payments saved before
+// payer_key existed get theirs.
 async function tagPayers(sc, userId, rows) {
   const by = new Map();
   for (const r of rows) if (r.payer_key) by.set(r.payer_key, (by.get(r.payer_key) || []).concat(r.external_id));

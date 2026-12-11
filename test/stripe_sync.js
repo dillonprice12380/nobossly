@@ -149,6 +149,7 @@ function fakeSc(store) {
     ok('a payment from the owner\'s own email is marked, a customer\'s is not', by('ch_own').from_owner === true && by('ch_cust').from_owner === false && !('_payer' in by('ch_cust')));
     ok('...including one saved by an earlier sync', by('ch_old').from_owner === true);
     ok('a payment with a payer email keeps a hash of it, not the email', /^[0-9a-f]{24}$/.test(by('ch_cust').payer_key) && by('ch_cust').payer_key !== by('ch_own').payer_key && !JSON.stringify(store.revenue_entries).includes('buyer@'));
+    ok('a first sync gives payments saved earlier their payer hash too', /^[0-9a-f]{24}$/.test(by('ch_old').payer_key));
     ok('...the same per member, different across members', by('ch_cust').payer_key === require('../src/connections/common').payerKey('me', 'BUYER@example.com ') && require('../src/connections/common').payerKey('you', 'buyer@example.com') !== by('ch_cust').payer_key);
     const plain = { _keys: { c1: KEY }, payment_connections: [{ id: 'c1', user_id: 'me', provider: 'stripe', status: 'active', imported_count: 0 }], revenue_entries: [] };
     await stripe.syncConnection(fakeSc(plain), plain.payment_connections[0], { fetchImpl: fakeStripe([charge('ch_n', '2026-11-03', 100)]), now: NOW });

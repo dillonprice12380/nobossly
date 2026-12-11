@@ -157,7 +157,7 @@ async function syncConnection(sc, conn, { fetchImpl = fetch, now = new Date() } 
   if (up.error) return fail('Could not save the payments from Stripe. We will try again later.');
   const imported = up.imported;
   await flagOwner(sc, conn.user_id, marked.ownIds);
-  if (conn.owner_recheck) await tagPayers(sc, conn.user_id, marked.rows);
+  if (conn.owner_recheck || !conn.synced_through) await tagPayers(sc, conn.user_id, marked.rows);
 
   // How far we are sure we have read. Stripe lists newest first, so a run that
   // stopped partway missed the OLDER charges: keep the old mark and re-read.
