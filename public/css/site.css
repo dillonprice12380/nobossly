@@ -56,6 +56,7 @@
   --pv-verified: var(--pine);  --pv-verified-bg: #dcf0e7;
   --pv-imported: #2f5da8;      --pv-imported-bg: #e3ebf8;
   --pv-attested: #6b3fa0;      --pv-attested-bg: #efe8f8;
+  --pv-connected: #8a5200;     --pv-connected-bg: #fbeedb;
   --pv-self: #5f6b76;          --pv-self-bg: #eef1f4;   --pv-self-stripe: #aab3bd;
 
   --font-display: Arial, 'Helvetica Neue', Helvetica, sans-serif;
@@ -210,6 +211,7 @@ details > summary { cursor: pointer; }
 .pv-verified { color: var(--pv-verified); background: var(--pv-verified-bg); }
 .pv-imported { color: var(--pv-imported); background: var(--pv-imported-bg); }
 .pv-attested { color: var(--pv-attested); background: var(--pv-attested-bg); }
+.pv-connected { color: var(--pv-connected); background: var(--pv-connected-bg); }
 .pv-self { color: var(--pv-self); background: var(--pv-self-bg); border-style: dashed; }
 .pv-self::before { background: transparent; border: 1.5px solid currentColor; }
 .pv-lg { font-size: .86rem; padding: .45rem .75rem .45rem .65rem; }

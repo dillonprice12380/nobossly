@@ -6,14 +6,23 @@ publish a proof page where every number and quote is labeled by where it came
 from. It is a tool only: it does not teach, coach, run programs or host a
 community. It links to no coaching partner; old `/go/` links redirect home.
 
-## The four labels
+## The five labels
 
 | Label | Means | Where it comes from in code |
 |---|---|---|
-| Verified | Read from the source by a read-only connection | `revenue_entries.external_id` set (connectors), `metrics.source = 'app_tracker'` |
+| Verified | Read from a third-party source by a read-only connection | `revenue_entries.external_id` set (connectors) and `from_owner` not true |
 | Imported | From a file a platform exported | `revenue_entries.origin = 'csv'` |
-| Attested | A customer wrote it and confirmed their email | `testimonials.source = 'form'` and `email_confirmed_at` set |
-| Self-reported | Typed by the owner | everything else |
+| Attested | A customer wrote it and confirmed their email | `testimonials.source = 'form'`, `email_confirmed_at` set, and not from the owner's email |
+| Connected | Read automatically from a system the owner runs | `metrics.source = 'app_tracker'`, channels fed by a `custom` connection |
+| Self-reported | Typed by the owner, or paid from the owner's own email | everything else, including `revenue_entries.from_owner = true` |
+
+Payments are marked `from_owner` when the payer email the source reports
+(Stripe, Gumroad, Square) matches the owner's login email
+(`markOwner` in `src/connections/common.js`). Shopify, affiliate networks and
+banks don't report a payer email, so they are not checked. The testimonial form
+refuses the owner's own email and signed-in owner, and a public page treats any
+older one from that email as self-reported. The income badge only uses the
+verified style when at least `VERIFIED_BADGE_MIN` (80%) of income is verified.
 
 Rules every proof page keeps (`src/proof/page.js`): testimonial counts always
 state collected and shown; each testimonial states the relationship; sections

@@ -1,5 +1,5 @@
 <%- include('../partials/head') %>
-<% var LB = { verified: ['pv-verified', 'Verified'], imported: ['pv-imported', 'Imported'], attested: ['pv-attested', 'Attested'], self: ['pv-self', 'Self-reported'] }; %>
+<% var LB = { verified: ['pv-verified', 'Verified'], imported: ['pv-imported', 'Imported'], attested: ['pv-attested', 'Attested'], connected: ['pv-connected', 'Connected'], self: ['pv-self', 'Self-reported'] }; %>
 <section class="hero">
   <div class="wrap hero-grid">
     <div>
@@ -93,11 +93,12 @@
 
 <section class="band band-white">
   <div class="wrap">
-    <div class="section-head"><h2>Four labels, on every number and quote</h2><p>Readers see at a glance how much to trust what they are looking at. You cannot edit a verified number, and hidden testimonials still count toward the total shown.</p></div>
+    <div class="section-head"><h2>Five labels, on every number and quote</h2><p>Readers see at a glance how much to trust what they are looking at. You cannot edit a verified number, and hidden testimonials still count toward the total shown.</p></div>
     <div class="legend">
       <div><span class="pv pv-lg pv-verified">Verified</span><p>Read from the source by a read-only connection, such as Stripe or Shopify.</p></div>
       <div><span class="pv pv-lg pv-imported">Imported</span><p>From a file a platform exported, such as an Amazon Associates report.</p></div>
       <div><span class="pv pv-lg pv-attested">Attested</span><p>Written by a customer who confirmed their email, with their relationship to you stated.</p></div>
+      <div><span class="pv pv-lg pv-connected">Connected</span><p>Read automatically from a system you run, such as your app's database.</p></div>
       <div><span class="pv pv-lg pv-self">Self-reported</span><p>Entered by you. Still useful, and clearly marked as yours.</p></div>
     </div>
     <div class="section-head" style="margin-top:2.6rem"><h3>Where each label comes from</h3><p>Tap a source to see the label it gets.</p></div>

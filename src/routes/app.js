@@ -288,6 +288,8 @@ router.get('/p/:id/evidence', async (req, res, next) => {
       S.rows(req.sb.from('testimonials').select('*').eq('project_id', p.id).order('created_at', { ascending: false })),
       S.rows(req.sb.from('surveys').select('id, title, status, response_count, share_code, project_id').eq('creator_id', req.user.id).neq('status', 'archived').order('created_at', { ascending: false }).limit(50))
     ]);
+    const own = String(req.user.email || '').toLowerCase();
+    testimonials.forEach(t => { t.from_owner = !!(own && String(t.author_email || '').toLowerCase() === own); });
     const site = (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, '');
     res.render('app/evidence', {
       title: 'Evidence', tab: 'evidence', evidence, claims, testimonials, tcounts: P.testimonialCounts(testimonials),

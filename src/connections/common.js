@@ -39,6 +39,8 @@ async function fail(sc, conn, error, now = new Date()) {
  * `through` is how far the read is complete (a Date), or null to keep the old mark.
  */
 async function saveIncome(sc, conn, rows, { now = new Date(), through = now, error = null, provider = 'the service' } = {}) {
+  const marked = await markOwner(sc, conn.user_id, rows);
+  rows = marked.rows;
   let skipped = 0, fresh = rows;
   if (rows.length) {
     const first = rows.reduce((m, r) => (r.entry_date < m ? r.entry_date : m), rows[0].entry_date);
@@ -63,6 +65,7 @@ async function saveIncome(sc, conn, rows, { now = new Date(), through = now, err
     if (e) return fail(sc, conn, 'Could not save the payments from ' + provider + '. We will try again later.', now);
     imported += (data || []).length;
   }
+  await flagOwner(sc, conn.user_id, marked.ownIds);
   const prev = conn.synced_through ? new Date(conn.synced_through) : null;
   const mark = error ? prev : (through && (!prev || through > prev) ? through : prev);
   await sc.from('payment_connections').update({
@@ -74,7 +77,7 @@ async function saveIncome(sc, conn, rows, { now = new Date(), through = now, err
 }
 
 // A payment row for the income log.
-function incomeRow(userId, { id, amount, currency, date, source, description, recurring }) {
+function incomeRow(userId, { id, amount, currency, date, source, description, recurring, payer }) {
   const n = Math.round(Number(amount) * 100) / 100;
   if (!(n > 0) || n > 1e8 || !/^\d{4}-\d{2}-\d{2}/.test(String(date || ''))) return null;
   return {
@@ -82,8 +85,32 @@ function incomeRow(userId, { id, amount, currency, date, source, description, re
     currency: String(currency || 'USD').toUpperCase().slice(0, 3), entry_date: String(date).slice(0, 10),
     source: String(source || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null,
     description: description ? String(description).replace(/\s+/g, ' ').trim().slice(0, 200) || null : null,
-    is_recurring: !!recurring
+    is_recurring: !!recurring,
+    _payer: payer ? String(payer).trim().toLowerCase() : null
   };
+}
+
+/**
+ * Payments made from the owner's own email are read from the source but are
+ * not arm's length, so they are marked from_owner (and labeled self-reported).
+ * Strips the `_payer` helper field. `from_owner` is only sent when a batch has
+ * one, so syncs keep working before the column exists. Returns the rows and
+ * the external ids that came from the owner.
+ */
+async function markOwner(sc, userId, rows, emailOf = require('../mailer').emailOf) {
+  const payers = rows.some(r => r._payer);
+  const owner = payers ? String((await emailOf(sc, userId)) || '').toLowerCase() : '';
+  const ownIds = owner ? rows.filter(r => r._payer === owner).map(r => r.external_id) : [];
+  const out = rows.map(({ _payer, ...r }) => (ownIds.length ? Object.assign(r, { from_owner: _payer === owner }) : r));
+  return { rows: out, ownIds };
+}
+
+// Rows read again (already saved) can turn out to be the owner's.
+async function flagOwner(sc, userId, ownIds) {
+  for (let i = 0; i < ownIds.length; i += 200) {
+    const { error } = await sc.from('revenue_entries').update({ from_owner: true }).eq('user_id', userId).in('external_id', ownIds.slice(i, i + 200));
+    if (error) console.error('[income] from_owner:', error.message);
+  }
 }
 
 // The first read goes back a year; later ones re-read a couple of days for
@@ -119,4 +146,4 @@ const redirectUri = provider => SITE + '/budget/connect/' + provider + '/callbac
 // Connections that feed Channels & leads come back to the channels area.
 const channelRedirectUri = provider => SITE + '/app/channels/connect/' + provider + '/callback';
 
-module.exports = { call, form, secretOf, store, fail, saveIncome, incomeRow, sinceOf, newState, checkState, redirectUri, channelRedirectUri, SITE, FIRST_DAYS };
+module.exports = { call, form, secretOf, store, fail, saveIncome, incomeRow, sinceOf, newState, checkState, redirectUri, channelRedirectUri, SITE, FIRST_DAYS, markOwner, flagOwner };

@@ -34,7 +34,7 @@
 <div class="wrap" style="padding-top:2rem;padding-bottom:1rem">
   <% if (m.income && m.income.hasAny) { %>
     <section class="card" aria-labelledby="inc-h" style="padding:1.6rem">
-      <div class="row"><h2 id="inc-h" style="margin:0">Income</h2><span class="pv pv-lg pv-<%= m.income.label %>"><%= m.income.label === 'verified' ? m.income.verifiedShare + '% verified' : P.LABELS[m.income.label].text %></span></div>
+      <div class="row"><h2 id="inc-h" style="margin:0">Income</h2><% if (m.income.label === 'verified' || m.income.label === 'mixed') { %><span class="pv pv-lg pv-<%= m.income.label === 'verified' ? 'verified' : 'self' %>"><%= m.income.verifiedShare %>% verified</span><% } else { %><span class="pv pv-lg pv-<%= m.income.label %>"><%= P.LABELS[m.income.label].text %></span><% } %></div>
       <p style="margin-top:1rem"><span class="goal-num"><%= m.income.pace %></span> <span class="goal-of">a month, averaged over the last three full months<%= m.income.exact ? '' : ' (shown as a range)' %></span></p>
       <% if (m.income.goal) { %>
         <div class="progress" style="max-width:520px" aria-label="Progress to goal"><span style="width:<%= m.income.progress %>%"></span></div>
@@ -101,7 +101,7 @@
   <% } %>
 
   <section class="callout" style="margin:2rem 0">
-    <p class="small"><strong>How to read this page.</strong> <span class="pv pv-verified">Verified</span> numbers were read from the source by a read-only connection and cannot be edited by the owner. <span class="pv pv-imported">Imported</span> came from a file a platform exported. <span class="pv pv-attested">Attested</span> testimonials were written by customers who confirmed their email. <span class="pv pv-self">Self-reported</span> was entered by the owner. <a href="/proof-labels">More about labels</a>.</p>
+    <p class="small"><strong>How to read this page.</strong> <span class="pv pv-verified">Verified</span> numbers were read from the source by a read-only connection and cannot be edited by the owner. <span class="pv pv-imported">Imported</span> came from a file a platform exported. <span class="pv pv-attested">Attested</span> testimonials were written by customers who confirmed their email. <span class="pv pv-connected">Connected</span> numbers were read automatically from a system the owner runs, such as their own app's database. <span class="pv pv-self">Self-reported</span> was entered by the owner, or paid from the owner's own email. <a href="/proof-labels">More about labels</a>.</p>
   </section>
   <p class="small muted center">Made with NoBossly. <a href="/signup?ref=proof">Make your own proof page</a>, free.</p>
 </div>

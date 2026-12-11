@@ -81,7 +81,8 @@ function rowOf(userId, ch) {
     source: ('Stripe' + (who ? ' · ' + who : '')).slice(0, 80),
     description: what ? what.slice(0, 200) : null,
     is_recurring: recurring,
-    _created: ch.created
+    _created: ch.created,
+    _payer: String((ch.billing_details && ch.billing_details.email) || ch.receipt_email || '').trim().toLowerCase() || null
   };
 }
 
@@ -128,7 +129,9 @@ async function syncConnection(sc, conn, { fetchImpl = fetch, now = new Date() } 
   const got = await chargesSince(fetchImpl, key, since);
   if (got.error && !got.charges.length) return fail(got.error);
 
-  const rows = got.charges.map(ch => rowOf(conn.user_id, ch)).filter(Boolean);
+  const { markOwner, flagOwner } = require('./connections/common');
+  const marked = await markOwner(sc, conn.user_id, got.charges.map(ch => rowOf(conn.user_id, ch)).filter(Boolean));
+  const rows = marked.rows;
   // Already logged by hand or from a CSV (no external_id, same day and amount)?
   // Then it is the same payment: skip it rather than count it twice.
   let skipped = 0, fresh = rows;
@@ -157,6 +160,7 @@ async function syncConnection(sc, conn, { fetchImpl = fetch, now = new Date() } 
     if (error) return fail('Could not save the payments from Stripe. We will try again later.');
     imported += (data || []).length;
   }
+  await flagOwner(sc, conn.user_id, marked.ownIds);
 
   // How far we are sure we have read. Stripe lists newest first, so a run that
   // stopped partway missed the OLDER charges: keep the old mark and re-read.

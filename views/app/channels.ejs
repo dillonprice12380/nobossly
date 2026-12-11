@@ -5,7 +5,7 @@
    var fmtMonth = function (d) { return new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); };
    var shownLeads = stage ? leads.filter(function (l) { return l.stage === stage; }) : leads;
    var num = function (n) { return n == null ? '-' : Number(n).toLocaleString('en-US'); };
-   var SRC = { entered: ['Entered', 'pv-self'], imported: ['Imported', 'pv-imported'], connector: ['Connected account', 'pv-verified'], links: ['Link clicks', 'pv-verified'], leads: ['Lead list', 'pv-self'], tracker: ['App data', 'pv-verified'] };
+   var SRC = { entered: ['Entered', 'pv-self'], imported: ['Imported', 'pv-imported'], connector: ['Connected account', 'pv-verified'], links: ['Link clicks', 'pv-verified'], leads: ['Lead list', 'pv-self'], tracker: ['App data', 'pv-connected'], custom: ['Custom connection', 'pv-connected'] };
    var rankVal = function (r) {
      if (rankBy === 'revenue') return P.money(r.revenue);
      if (rankBy === 'leads') return num(r.leads) + ' lead' + (r.leads === 1 ? '' : 's');

@@ -125,6 +125,10 @@ router.post('/t/:token', async (req, res, next) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.author_email)) return again('Add an email address so you can confirm it was you.');
     if (v.quote.length < 10) return again('Write a sentence or two.');
     if (limited(req.ip)) return again('Too many submissions from this connection. Please try again later.');
+    const ownerEmail = String((await mailer.emailOf(db, p.user_id)) || '').toLowerCase();
+    if ((res.locals.user && res.locals.user.id === p.user_id) || (ownerEmail && ownerEmail === v.author_email)) {
+      return again('This link is for your customers. Add praise you received yourself on the Feedback tab, where it shows as self-reported.');
+    }
     const code = crypto.randomBytes(18).toString('base64url');
     const { error } = await db.from('testimonials').insert({
       project_id: p.id, user_id: p.user_id, source: 'form', author_name: v.author_name, author_email: v.author_email,

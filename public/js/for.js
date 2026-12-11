@@ -3,8 +3,8 @@
 // The page reads fine without any of this; it only adds motion and controls.
 (function () {
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var COLORS = { verified: ['#0b6b4f', '#dcf0e7'], imported: ['#2f5da8', '#e3ebf8'], attested: ['#6b3fa0', '#efe8f8'], self: ['#5f6b76', '#eef1f4'] };
-  var NAMES = { verified: 'Verified', imported: 'Imported', attested: 'Attested', self: 'Self-reported' };
+  var COLORS = { verified: ['#0b6b4f', '#dcf0e7'], imported: ['#2f5da8', '#e3ebf8'], attested: ['#6b3fa0', '#efe8f8'], connected: ['#8a5200', '#fbeedb'], self: ['#5f6b76', '#eef1f4'] };
+  var NAMES = { verified: 'Verified', imported: 'Imported', attested: 'Attested', connected: 'Connected', self: 'Self-reported' };
   var onView = function (el, fn, threshold) {
     if (!('IntersectionObserver' in window)) { fn(); return; }
     var io = new IntersectionObserver(function (e) { if (e[0].isIntersecting) { io.disconnect(); fn(); } }, { threshold: threshold || 0.35 });
@@ -39,7 +39,7 @@
   document.querySelectorAll('[data-flow]').forEach(function (box) {
     var sources; try { sources = JSON.parse(box.getAttribute('data-sources')); } catch (e) { return; }
     var caption = box.parentNode.querySelector('[data-flow-caption]');
-    var labels = ['verified', 'imported', 'self', 'attested'];
+    var labels = ['verified', 'imported', 'connected', 'self', 'attested'];
     var NS = 'http://www.w3.org/2000/svg';
     var el = function (tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
     var svg, wires = [], dots = [], nodes = [], chips = {}, active = -1, auto = !still, layout = '';

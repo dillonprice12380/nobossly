@@ -169,6 +169,11 @@
       "revenue_entries": [
         "origin"
       ]
+    },
+    "2026-12-11_from_owner.sql": {
+      "revenue_entries": [
+        "from_owner"
+      ]
     }
   }
 }

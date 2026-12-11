@@ -58,7 +58,7 @@ function rowOf(userId, s) {
     id: 'gumroad:' + s.id, amount: cents / 100, currency: s.currency || 'usd',
     date: s.created_at, source: 'Gumroad' + (s.product_name ? ' · ' + s.product_name : ''),
     description: s.partially_refunded ? 'Partly refunded in Gumroad' : null,
-    recurring: !!(s.subscription_id || s.recurrence)
+    recurring: !!(s.subscription_id || s.recurrence), payer: s.email || s.purchase_email || null
   });
 }
 

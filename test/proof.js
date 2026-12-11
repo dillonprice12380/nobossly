@@ -22,6 +22,11 @@ const NOW = new Date('2026-12-03T15:00:00Z');
 console.log('\nWhere income came from:');
 ok('a connector row is verified, named by its provider', P.originOf({ external_id: 'stripe:ch_1' }).provenance === 'verified' && P.originOf({ external_id: 'impact:9' }).provider === 'impact');
 ok('a CSV row is imported', P.originOf({ origin: 'csv' }).provenance === 'imported');
+ok('a connector row paid from the owner\'s own email is self-reported, not verified', (o => o.provenance === 'self' && o.provider === 'stripe' && o.owner)(P.originOf({ external_id: 'stripe:ch_2', from_owner: true })));
+ok('...and is listed apart from that provider\'s other income', (inc => { const own = inc.providers.find(p => /paid by the owner/.test(p.label)); return own && own.provenance === 'self' && own.amount === 40 && inc.allTime.verified === 60 && inc.verifiedShare === 60; })(P.income([{ entry_type: 'revenue', amount: 60, entry_date: '2026-11-01', external_id: 'stripe:a' }, { entry_type: 'revenue', amount: 40, entry_date: '2026-11-02', external_id: 'stripe:b', from_owner: true }], { now: new Date('2026-12-01T12:00:00Z') })));
+const badge = (verified, imported, self) => P.incomeLabel({ allTime: { total: verified + imported + self, verified, imported }, verifiedShare: Math.round(100 * verified / (verified + imported + self || 1)) });
+ok('the income badge looks verified only from ' + P.VERIFIED_BADGE_MIN + '% verified', badge(80, 0, 20) === 'verified' && badge(79, 0, 21) === 'mixed' && badge(5, 95, 0) === 'mixed');
+ok('...otherwise it is labeled by where the rest came from', badge(0, 50, 50) === 'imported' && badge(0, 0, 10) === 'self' && badge(0, 0, 0) === 'self');
 ok('anything else is self-reported', P.originOf({}).provenance === 'self' && P.originOf({ origin: 'manual' }).provider === 'manual');
 ok('a project can count only some sources', P.counts({ external_id: 'stripe:1' }, ['stripe']) && !P.counts({ external_id: 'stripe:1' }, ['shopify']) && P.counts({}, null));
 
@@ -78,6 +83,7 @@ ok('channels: as many as you like, archived ones left out', imp.rows.length === 
 ok('channels: entries, link clicks and won leads add up', ia.customers === 3 && ia.clicks === 30 && ia.revenue === 50 && ia.cost === 100 && ia.perCustomer === 33.33);
 ok('channels: hours count at your rate, app sign-ups count as leads, old entries stay outside the period', ib.cost === 200 && ib.leads === 7 && ib.customers === 4 && ib.perCustomer === 50);
 ok('channels: ranked by impact, with the top one named', imp.rows[0].name === 'Events' && imp.top === 'Events' && imp.rows[0].bar === 100);
+ok('a channel fed by a custom connection is sourced as custom, not as a verified connector', (r => r.sources.includes('custom') && !r.sources.includes('connector'))(P.channelImpact([{ id: 'c', name: 'My API', connection_id: 'k' }], { accounts: [{ id: 'k', provider: 'custom' }] }).rows[0]) && P.channelImpact([{ id: 'c', name: 'IG', connection_id: 'k' }], { accounts: [{ id: 'k', provider: 'instagram' }] }).rows[0].sources.includes('connector'));
 ok('channels: ranking by lowest cost per customer flips the order', P.channelImpact([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], { entries: [{ channel_id: 'a', period_start: '2026-11-01', spend: 100, customers: 1 }, { channel_id: 'b', period_start: '2026-11-01', spend: 100, customers: 4 }], rankBy: 'perCustomer' }).rows[0].name === 'B');
 const csvRows = [['2026-11-03', '$12.50', '1,000', '20'], ['2026-11-20', '7.5', '500', '5'], ['2026-12-01', '10', '300', '3'], ['Total', '30', '1800', '28']];
 const cplan = P.channelCsvPlan(csvRows, { date: '0', spend: '1', reach: '2', clicks: '3' }, { dateOf: require('../src/csv_import').dateOf, amountOf: v => require('../src/csv_import').amountOf(v) });
@@ -106,6 +112,7 @@ const ts = [
   { source: 'self', displayed: false }
 ];
 ok('a confirmed customer testimonial is attested; unconfirmed or typed is self-reported', P.testimonialLabel(ts[0]) === 'attested' && P.testimonialLabel(ts[1]) === 'self' && P.testimonialLabel(ts[3]) === 'self');
+ok('a testimonial written from the owner\'s own email is self-reported, even confirmed', P.testimonialLabel({ source: 'form', email_confirmed_at: 'x', from_owner: true }) === 'self' && P.testimonialCounts([{ source: 'form', email_confirmed_at: 'x', from_owner: true }]).attested === 0);
 ok('collected counts every one; shown only those allowed and displayed', (c => c.collected === 4 && c.displayed === 2 && c.attested === 2 && c.waiting === 1)(P.testimonialCounts(ts)));
 ok('weeks start on Monday', P.weekStart(new Date('2026-12-03T12:00:00Z')) === '2026-11-30' && P.weekStart(new Date('2026-12-06T12:00:00Z')) === '2026-11-30');
 ok('slugs are simple and unique-ish', P.newSlug("Ana's Bakery & Café", () => 'ab12') === 'ana-s-bakery-cafe-ab12' && P.isSlug(P.newSlug('!!', () => 'zz99')) && !P.isSlug('Bad Slug'));
@@ -137,7 +144,7 @@ const data = {
 const pm = page.build(data, { now: NOW });
 ok('income shows as a range unless exact is chosen', pm.income.pace === '$1,000 to $2,500' && !pm.income.exact);
 ok('exact amounts when chosen', page.build(Object.assign({}, data, { project: Object.assign({}, data.project, { proof_settings: { income_exact: true } }) }), { now: NOW }).income.pace === '$1,200');
-ok('numbers with no value are left off; connected ones are verified', pm.metrics.length === 2 && pm.metrics.find(x => x.label === 'Users').provenance === 'verified' && pm.metrics.find(x => x.label === 'Orders').provenance === 'self');
+ok('numbers with no value are left off; ones read from the owner\'s app are connected, not verified', pm.metrics.length === 2 && pm.metrics.find(x => x.label === 'Users').provenance === 'connected' && pm.metrics.find(x => x.label === 'Orders').provenance === 'self');
 ok('tests stay off the proof page while Claims & tests is shelved', pm.tests === null);
 ok('testimonials: attested first, hidden and private ones left off', pm.testimonials.length === 2 && pm.testimonials[0].provenance === 'attested' && pm.testimonials[1].relationship === 'Friend or family');
 ok('...but every one stays in the collected count', pm.tcounts.collected === 4 && pm.tcounts.displayed === 2);
@@ -604,7 +611,7 @@ ok('signed out, the header offers Start free', render('proof/confirmed.ejs', pag
   ok('old /go/ links send people home', go.status === 301 && go.loc === '/');
   const home = await get('/');
   ok('the home page says what it is and what it is not', home.body.includes('Proof that your business is working') && home.body.includes('A tool, not a course'));
-  ok('...and shows all four labels', ['pv-verified', 'pv-imported', 'pv-attested', 'pv-self'].every(c => home.body.includes(c)));
+  ok('...and shows all five labels', ['pv-verified', 'pv-imported', 'pv-attested', 'pv-connected', 'pv-self'].every(c => home.body.includes(c)));
   server.close();
   console.log(fail ? `\n${fail} failed` : '\nAll good');
   process.exit(fail ? 1 : 0);

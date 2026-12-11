@@ -5,7 +5,7 @@
    var fmtMonth = function (d) { return new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); };
    var shownLeads = stage ? leads.filter(function (l) { return l.stage === stage; }) : leads;
    var num = function (n) { return n == null ? '-' : Number(n).toLocaleString('en-US'); };
-   var SRC = { entered: ['Entered', 'pv-self'], imported: ['Imported', 'pv-imported'], connector: ['Connected account', 'pv-verified'], links: ['Link clicks', 'pv-verified'], leads: ['Lead list', 'pv-self'], tracker: ['App data', 'pv-verified'] };
+   var SRC = { entered: ['Entered', 'pv-self'], imported: ['Imported', 'pv-imported'], connector: ['Connected account', 'pv-verified'], links: ['Link clicks', 'pv-verified'], leads: ['Lead list', 'pv-self'], tracker: ['App data', 'pv-connected'], custom: ['Custom connection', 'pv-connected'] };
    var rankVal = function (r) {
      if (rankBy === 'revenue') return P.money(r.revenue);
      if (rankBy === 'leads') return num(r.leads) + ' lead' + (r.leads === 1 ? '' : 's');
@@ -49,7 +49,7 @@
                 <% if (igs.picture) { %><img src="<%= igs.picture %>" alt="" width="40" height="40" referrerpolicy="no-referrer" loading="lazy"><% } else { %><span class="ch-acct-badge <%= net.badge %>" aria-hidden="true"></span><% } %>
                 <div><strong><%= igs.name %></strong><% if (igs.displayName) { %> <span class="small muted"><%= igs.displayName %></span><% } %>
                   <p class="ig-counts"><% if (igs.provider === 'search_console') { %><span>Google search, read-only</span><% } else if (igs.provider === 'google_analytics') { %><span>Website visits, read-only</span><% } else if (isCustom) { %><% if (igs.followers != null) { %><span><b><%= num(igs.followers) %></b> followers</span><% } %><span>Custom connection, read-only</span><% } else if (isEmail) { %><span><b><%= igs.followers == null && igs.followersAtLeast != null ? num(igs.followersAtLeast) + '+' : num(igs.followers) %></b> <%= igs.provider === 'resend' ? 'subscribed contacts' : 'subscribers' %></span><% if (igs.posts != null) { %><span><b><%= num(igs.posts) %></b> <%= net.posts %> read</span><% } %><% } else { %><% if (igs.posts != null) { %><span><b><%= num(igs.posts) %></b> <%= net.posts %></span><% } %><span><b><%= num(igs.followers) %></b> followers</span><% if (igs.following != null) { %><span><b><%= num(igs.following) %></b> following</span><% } %><% if (igs.likesTotal != null) { %><span><b><%= num(igs.likesTotal) %></b> likes in all</span><% } %><% } %></p></div>
-                <span style="margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:.3rem"><span class="pv pv-verified">Read from <%= isCustom ? igs.name : net.label %></span>
+                <span style="margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:.3rem"><span class="pv <%= isCustom ? 'pv-connected' : 'pv-verified' %>">Read from <%= isCustom ? igs.name : net.label %></span>
                   <% if (isCustom) { %><a class="tiny" href="/app/channels/custom/new?cid=<%= igs.id %>&amp;channel=<%= r.id %>&amp;back=<%= encodeURIComponent('/app/p/' + project.id + '/channels') %>">Edit connection</a><% } else { %><a class="tiny" href="/app/channels/connect/<%= igs.provider %>/pick?channel=<%= r.id %>&amp;back=<%= encodeURIComponent('/app/p/' + project.id + '/channels') %>">Change account</a><% } %></span>
               </div>
               <div class="ig-tabs" role="tablist" aria-label="Period"><% igs.windows.forEach(function (w) { %><button type="button" role="tab" data-ig-tab="<%= w.key %>" aria-selected="<%= w.key === '30' ? 'true' : 'false' %>"><%= w.label %></button><% }) %></div>
@@ -296,7 +296,7 @@
             </section>
 
             <section id="manage-app">
-              <h3>App data <span class="pv pv-verified">Verified</span></h3>
+              <h3>App data <span class="pv pv-connected">Connected</span></h3>
               <% if (d.trackers.length) { %>
                 <p class="small muted">Count sign-ups from your app's database toward this channel. Works best with a counter filtered to this channel, like sign-ups where the source is "<%= r.name.toLowerCase() %>".</p>
                 <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>" class="form-grid-3" style="align-items:end">

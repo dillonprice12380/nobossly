@@ -1,18 +1,19 @@
 <%- include('../partials/head') %>
-<% var LB = { verified: ['pv-verified', 'Verified'], imported: ['pv-imported', 'Imported'], attested: ['pv-attested', 'Attested'], self: ['pv-self', 'Self-reported'] }; %>
+<% var LB = { verified: ['pv-verified', 'Verified'], imported: ['pv-imported', 'Imported'], attested: ['pv-attested', 'Attested'], connected: ['pv-connected', 'Connected'], self: ['pv-self', 'Self-reported'] }; %>
 <section class="hero" style="padding-bottom:2rem">
   <div class="wrap">
     <h1 style="max-width:20ch">Proof labels</h1>
-    <p class="lead">Every number and every quote on NoBossly carries one of four labels. They tell a reader how the information reached the page, so they can decide how much weight to give it.</p>
+    <p class="lead">Every number and every quote on NoBossly carries one of five labels. They tell a reader how the information reached the page, so they can decide how much weight to give it.</p>
   </div>
 </section>
 <section class="band-tight">
   <div class="wrap">
     <div class="legend">
-      <div><span class="pv pv-lg pv-verified">Verified</span><p>Read from the source by a read-only connection: Stripe, Shopify, an affiliate network or your app's database. The owner cannot edit it. The page shows when the source was connected and when it was last read.</p></div>
+      <div><span class="pv pv-lg pv-verified">Verified</span><p>Read from the source by a read-only connection: Stripe, Shopify or an affiliate network. The owner cannot edit it, and payments made from the owner's own email don't count. The page shows when the source was connected and when it was last read.</p></div>
       <div><span class="pv pv-lg pv-imported">Imported</span><p>From a file the owner uploaded, usually an export from PayPal, Etsy, Amazon Associates or a bank. The file came from the platform, but it passed through the owner's hands.</p></div>
       <div><span class="pv pv-lg pv-attested">Attested</span><p>A testimonial written by the customer through the owner's link, with their stated relationship (paying customer, client, friend and so on) and a confirmed email address. The address is never shown.</p></div>
-      <div><span class="pv pv-lg pv-self">Self-reported</span><p>Typed by the owner: a number entered by hand, a quote they received elsewhere. Useful, and clearly marked as theirs.</p></div>
+      <div><span class="pv pv-lg pv-connected">Connected</span><p>Read automatically from a system the owner runs, such as their own app's database or a custom connection. NoBossly read it, but the owner controls the source.</p></div>
+      <div><span class="pv pv-lg pv-self">Self-reported</span><p>Typed by the owner: a number entered by hand, a quote they received elsewhere, or a payment from the owner's own email. Useful, and clearly marked as theirs.</p></div>
     </div>
   </div>
 </section>
@@ -21,7 +22,7 @@
     <div>
       <h2>Which label would it get?</h2>
       <p style="margin-top:.6rem;color:var(--ink-2)">Seven quick ones. Pick the label you think each piece of proof would carry, and see why.</p>
-      <noscript><p class="small muted" style="margin-top:.6rem">The quiz needs JavaScript. The rule of thumb: read from the source is Verified, a file is Imported, a confirmed customer is Attested, and anything typed in is Self-reported.</p></noscript>
+      <noscript><p class="small muted" style="margin-top:.6rem">The quiz needs JavaScript. The rule of thumb: read from the source is Verified, a file is Imported, a confirmed customer is Attested, the owner's own system is Connected, and anything typed in is Self-reported.</p></noscript>
     </div>
     <div class="quiz" data-quiz='<%- JSON.stringify(quiz).replace(/'/g, "&#39;") %>'></div>
   </div>
@@ -44,6 +45,7 @@
       <li>Testimonial counts include every one collected. If an owner hides some, the page says how many were collected and how many are shown.</li>
       <li>Each testimonial states the writer's relationship to the owner, so a friend's praise is never presented as a stranger's.</li>
       <li>Verified numbers cannot be edited, and connections can only read.</li>
+      <li>The income badge shows its verified share, and only looks verified when at least 80% of the income is.</li>
       <li>Pages show when the project started and since when data has been verified, so a reader can tell a long record from a new one.</li>
       <li>Income can be shown as a range instead of exact amounts. The label still applies.</li>
     </ul></div>

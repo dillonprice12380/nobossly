@@ -62,7 +62,7 @@ function fakeSc(store) {
     const q = new Proxy({}, { get(_, prop) {
       if (prop === 'then') return (res, rej) => {
         const rows = store[table] = store[table] || [];
-        const match = r => st.filters.every(([op, c, v]) => (op === 'eq' ? r[c] === v : op === 'gte' ? String(r[c]) >= String(v) : true));
+        const match = r => st.filters.every(([op, c, v]) => (op === 'eq' ? r[c] === v : op === 'gte' ? String(r[c]) >= String(v) : op === 'in' ? v.includes(r[c]) : true));
         let out = { data: null, error: null };
         if (st.op === 'select') out.data = st.single ? (rows.filter(match)[0] || null) : rows.filter(match);
         if (st.op === 'update') { rows.filter(match).forEach(r => Object.assign(r, st.payload)); }
@@ -79,14 +79,14 @@ function fakeSc(store) {
       if (prop === 'select') return () => q;
       if (prop === 'update') return p => { st.op = 'update'; st.payload = p; return q; };
       if (prop === 'upsert') return (p, o) => { st.op = 'upsert'; st.payload = p; st.opts = o; return q; };
-      if (prop === 'eq' || prop === 'gte') return (c, v) => { st.filters.push([prop, c, v]); return q; };
+      if (prop === 'eq' || prop === 'gte' || prop === 'in') return (c, v) => { st.filters.push([prop, c, v]); return q; };
       if (prop === 'or') return () => q;   // runAll's "due" filter; the test controls what is due
       if (prop === 'maybeSingle') return () => { st.single = true; return q; };
       return () => q;
     } });
     return q;
   };
-  return { from, rpc: async (fn, args) => (fn === 'payment_connection_secret' ? { data: store._keys[args.p_id] || null, error: null } : { data: null, error: { message: 'unknown rpc' } }), store };
+  return { from, auth: { admin: { getUserById: async id => ({ data: { user: store._emails && store._emails[id] ? { email: store._emails[id] } : null } }) } }, rpc: async (fn, args) => (fn === 'payment_connection_secret' ? { data: store._keys[args.p_id] || null, error: null } : { data: null, error: { message: 'unknown rpc' } }), store };
 }
 
 (async () => {
@@ -138,6 +138,19 @@ function fakeSc(store) {
     const store = { _keys: { c1: KEY }, payment_connections: [{ id: 'c1', user_id: 'me', provider: 'stripe', status: 'active', imported_count: 0 }], revenue_entries: [] };
     const r = await stripe.syncConnection(fakeSc(store), store.payment_connections[0], { fetchImpl: fakeStripe([charge('ch_a', '2026-11-02', 900, { invoice: { id: 'in_a', subscription: 'sub' }, description: 'Subscription update' })], { noInvoices: true }), now: NOW });
     ok('a key without invoice access still syncs', r.imported === 1 && r.invoices === false && store.revenue_entries[0].is_recurring === true);
+  }
+  {
+    const store = { _keys: { c1: KEY }, _emails: { me: 'Owner@Example.com' }, payment_connections: [{ id: 'c1', user_id: 'me', provider: 'stripe', status: 'active', imported_count: 0 }],
+      revenue_entries: [{ id: 'old', user_id: 'me', entry_type: 'revenue', entry_date: '2026-11-02', amount: 9, external_id: 'stripe:ch_old' }] };
+    const list = [charge('ch_own', '2026-11-03', 5000, { billing_details: { email: 'owner@example.com' } }), charge('ch_cust', '2026-11-04', 7000, { receipt_email: 'buyer@example.com' }),
+      charge('ch_old', '2026-11-02', 900, { billing_details: { email: 'OWNER@example.com' } })];
+    await stripe.syncConnection(fakeSc(store), store.payment_connections[0], { fetchImpl: fakeStripe(list), now: NOW });
+    const by = id => store.revenue_entries.find(x => x.external_id === 'stripe:' + id);
+    ok('a payment from the owner\'s own email is marked, a customer\'s is not', by('ch_own').from_owner === true && by('ch_cust').from_owner === false && !('_payer' in by('ch_cust')));
+    ok('...including one saved by an earlier sync', by('ch_old').from_owner === true);
+    const plain = { _keys: { c1: KEY }, payment_connections: [{ id: 'c1', user_id: 'me', provider: 'stripe', status: 'active', imported_count: 0 }], revenue_entries: [] };
+    await stripe.syncConnection(fakeSc(plain), plain.payment_connections[0], { fetchImpl: fakeStripe([charge('ch_n', '2026-11-03', 100)]), now: NOW });
+    ok('...and rows with no owner payment do not send the new column', !('from_owner' in plain.revenue_entries[0]));
   }
   {
     const store = { _keys: { c1: KEY }, payment_connections: [{ id: 'c1', user_id: 'me', provider: 'stripe', status: 'active', imported_count: 0 }], revenue_entries: [] };

@@ -2,11 +2,12 @@
 // database, no Express. Tested in test/proof.js.
 
 // ------------------------------------------------------------- provenance
-// Every number and quote on NoBossly carries one of four labels.
+// Every number and quote on NoBossly carries one of five labels.
 const LABELS = {
   verified: { key: 'verified', text: 'Verified', long: 'Verified: read from the source by a connection' },
   imported: { key: 'imported', text: 'Imported', long: 'Imported: from a file exported by the platform' },
   attested: { key: 'attested', text: 'Attested', long: 'Attested: submitted by the customer, email confirmed' },
+  connected: { key: 'connected', text: 'Connected', long: 'Connected: read automatically from a system the owner runs' },
   self: { key: 'self', text: 'Self-reported', long: 'Self-reported: entered by the owner' }
 };
 
@@ -21,12 +22,16 @@ function originOf(row) {
   const ext = row && row.external_id ? String(row.external_id) : '';
   if (ext) {
     const p = ext.split(':')[0].toLowerCase();
+    // Paid from the owner's own email: read from the source, but not arm's length.
+    if (row.from_owner) return { provenance: 'self', provider: p, owner: true };
     return { provenance: 'verified', provider: p };
   }
   if (row && row.origin === 'csv') return { provenance: 'imported', provider: 'csv' };
   return { provenance: 'self', provider: 'manual' };
 }
 const providerLabel = p => PROVIDERS[p] || (p === 'csv' ? 'CSV import' : p === 'manual' ? 'Entered by hand' : p);
+// The income badge only looks verified when most of the income is.
+const VERIFIED_BADGE_MIN = 80;
 
 // Does a row count toward this project's income? sources null = everything.
 function counts(row, sources) {
@@ -67,7 +72,8 @@ function income(rows, { sources = null, goal = null, now = new Date() } = {}) {
     if (!(amt > 0)) continue;
     const o = originOf(r);
     all[o.provenance] += amt;
-    providers[o.provider] = (providers[o.provider] || 0) + amt;
+    const pk = o.owner ? o.provider + ':owner' : o.provider;
+    providers[pk] = (providers[pk] || 0) + amt;
     if (o.provenance === 'verified' && r.entry_date && (!firstVerified || r.entry_date < firstVerified)) firstVerified = String(r.entry_date).slice(0, 10);
     const k = ym(r.entry_date || '');
     if (by[k]) { by[k][o.provenance] += amt; by[k].total += amt; }
@@ -89,12 +95,24 @@ function income(rows, { sources = null, goal = null, now = new Date() } = {}) {
     total12: round2(series.reduce((s, m) => s + m.total, 0)),
     allTime: { verified: round2(all.verified), imported: round2(all.imported), self: round2(all.self), total: round2(allTotal) },
     verifiedShare: allTotal > 0 ? Math.round(100 * all.verified / allTotal) : 0,
-    providers: Object.entries(providers).sort((a, b) => b[1] - a[1]).map(([p, v]) => ({ provider: p, label: providerLabel(p), amount: round2(v), provenance: p === 'csv' ? 'imported' : p === 'manual' ? 'self' : 'verified' })),
+    providers: Object.entries(providers).sort((a, b) => b[1] - a[1]).map(([pk, v]) => {
+      const [p, owner] = pk.split(':');
+      return { provider: p, label: providerLabel(p) + (owner ? ' (paid by the owner)' : ''), amount: round2(v), provenance: owner || p === 'manual' ? 'self' : p === 'csv' ? 'imported' : 'verified' };
+    }),
     firstVerified,
     goal: g,
     progress: g ? Math.min(100, Math.round(100 * pace / g)) : null,
     gap: g ? round2(Math.max(0, g - pace)) : null
   };
+}
+
+// The label on a proof page's income: 'verified' only when most of it is,
+// 'mixed' when some is, otherwise where the rest came from.
+function incomeLabel(inc) {
+  if (!inc || !(inc.allTime.total > 0)) return 'self';
+  if (inc.verifiedShare >= VERIFIED_BADGE_MIN) return 'verified';
+  if (inc.allTime.verified > 0) return 'mixed';
+  return inc.allTime.imported > 0 ? 'imported' : 'self';
 }
 
 // A dollar range for proof pages that hide exact income.
@@ -187,7 +205,7 @@ const RANK_BY = {
   customers: 'Customers', revenue: 'Revenue', leads: 'Leads', clicks: 'Clicks', reach: 'Reach', return: 'Revenue for each $1 spent', perCustomer: 'Lowest cost per customer'
 };
 const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
-function channelImpact(channels, { entries = [], linkDays = [], links = [], leads = [], trackerDays = [], connDays = [], since = null, hourValue = 0, rankBy = 'customers' } = {}) {
+function channelImpact(channels, { entries = [], linkDays = [], links = [], leads = [], trackerDays = [], connDays = [], accounts = [], since = null, hourValue = 0, rankBy = 'customers' } = {}) {
   const inWindow = d => !since || String(d || '').slice(0, 10) >= since;
   const rate = Math.max(0, Number(hourValue) || 0);
   const rows = (channels || []).filter(c => !c.archived_at).map(c => {
@@ -216,7 +234,9 @@ function channelImpact(channels, { entries = [], linkDays = [], links = [], lead
     const sources = [];
     if (es.some(e => e.source === 'manual')) sources.push('entered');
     if (es.some(e => e.source === 'csv')) sources.push('imported');
-    if (es.some(e => e.source === 'connector') || c.connection_id) sources.push('connector');
+    const acct = c.connection_id ? (accounts || []).find(a => a.id === c.connection_id) : null;
+    if (acct && acct.provider === 'custom') sources.push('custom');
+    else if (es.some(e => e.source === 'connector') || c.connection_id) sources.push('connector');
     if (myLinks.length) sources.push('links');
     if (ls.length) sources.push('leads');
     if (c.tracker_ref) sources.push('tracker');
@@ -363,7 +383,7 @@ const byRisk = claims => (claims || []).slice().sort((a, b) =>
 
 // -------------------------------------------------------- testimonials
 function testimonialLabel(t) {
-  if (t.source === 'self') return 'self';
+  if (t.source === 'self' || t.from_owner) return 'self';
   return t.email_confirmed_at ? 'attested' : 'self';
 }
 function testimonialCounts(list) {
@@ -371,7 +391,7 @@ function testimonialCounts(list) {
   return {
     collected: all.length,
     displayed: all.filter(t => t.displayed && (t.source === 'self' || t.consent_public)).length,
-    attested: all.filter(t => t.source === 'form' && t.email_confirmed_at).length,
+    attested: all.filter(t => testimonialLabel(t) === 'attested').length,
     waiting: all.filter(t => t.source === 'form' && !t.email_confirmed_at).length
   };
 }
@@ -446,6 +466,6 @@ function firstSteps(p, { claims = 0, evidence = 0, connections = 0, incomeRows =
 module.exports = {
   GOAL_MEASURES, goalProgress,
   LABELS, PROVIDERS, originOf, providerLabel, counts, monthsBack, income, band, money, num, fmtUnit,
-  metricSummary, channelResults, channelImpact, instagramSummary, IG_WINDOWS, channelCsvGuess, channelCsvPlan, CHANNEL_KINDS, CHANNEL_FIELDS, RANK_BY, leadStats, hoursText, claimCounts, byRisk, testimonialLabel, testimonialCounts,
+  incomeLabel, VERIFIED_BADGE_MIN, metricSummary, channelResults, channelImpact, instagramSummary, IG_WINDOWS, channelCsvGuess, channelCsvPlan, CHANNEL_KINDS, CHANNEL_FIELDS, RANK_BY, leadStats, hoursText, claimCounts, byRisk, testimonialLabel, testimonialCounts,
   weekStart, slugify, newSlug, isSlug, firstSteps
 };

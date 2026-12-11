@@ -31,14 +31,14 @@ const rows = async q => { const { data, error } = await q; if (error && !missing
 
 // Income rows for a member (the income log is per member; each project picks which sources count).
 const incomeRows = (sb, userId, since) => rows(sb.from('revenue_entries')
-  .select('amount, entry_date, entry_type, external_id, origin, source, is_recurring')
+  .select('amount, entry_date, entry_type, external_id, origin, from_owner, source, is_recurring')
   .eq('user_id', userId).eq('entry_type', 'revenue').gte('entry_date', since).limit(20000));
 
-// The income log was made before `origin` existed; read without it if needed.
+// The income log was made before `origin` and `from_owner` existed; read without them if needed.
 async function incomeRowsSafe(sb, userId, since) {
   try { return await incomeRows(sb, userId, since); }
   catch (e) {
-    if (!/origin/.test(e.message || '')) throw e;
+    if (!/origin|from_owner/.test(e.message || '')) throw e;
     return rows(sb.from('revenue_entries').select('amount, entry_date, entry_type, external_id, source, is_recurring')
       .eq('user_id', userId).eq('entry_type', 'revenue').gte('entry_date', since).limit(20000));
   }
@@ -89,11 +89,16 @@ async function publicProof(sc, slug, { now = new Date(), ownerId = null } = {}) 
     rows(sc.from('metrics').select('*').eq('project_id', p.id).eq('public', true).order('sort').limit(30)),
     s.show_tests === false ? [] : rows(sc.from('claims').select('id, statement, kind, status, created_at').eq('project_id', p.id).limit(200)),
     s.show_tests === false ? [] : rows(sc.from('experiments').select('id, claim_id, title, status, outcome, learned, finished_at, created_at').eq('project_id', p.id).order('finished_at', { ascending: false, nullsFirst: false }).limit(200)),
-    rows(sc.from('testimonials').select('id, source, author_name, author_context, relationship, quote, result, consent_public, email_confirmed_at, displayed, created_at').eq('project_id', p.id).order('created_at', { ascending: false }).limit(500)),
+    rows(sc.from('testimonials').select('id, source, author_name, author_email, author_context, relationship, quote, result, consent_public, email_confirmed_at, displayed, created_at').eq('project_id', p.id).order('created_at', { ascending: false }).limit(500)),
     connections(sc, p.user_id)
   ]);
   // A deactivated account, or one being deleted, has no public pages.
   if (owner.account_status === 'deactivated' || owner.delete_requested_at) return null;
+  const ownerEmail = String((await require('../mailer').emailOf(sc, p.user_id)) || '').toLowerCase();
+  for (const t of testimonials) {
+    t.from_owner = !!(ownerEmail && String(t.author_email || '').toLowerCase() === ownerEmail);
+    delete t.author_email;
+  }
   const values = metrics.length ? await rows(sc.from('metric_values').select('metric_id, day, value').in('metric_id', metrics.map(m => m.id)).order('day').limit(5000)) : [];
   const tracked = await trackerValues(sc, metrics);
   return { project: p, owner, incomeRows: inc, metrics, values, tracked, claims, experiments, testimonials, connections: conns };
