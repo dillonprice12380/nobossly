@@ -95,7 +95,7 @@ router.get('/snapshot/:code.pdf', async (req, res, next) => {
     const s = await snapshotOf(db, req.params.code);
     if (!s) return noSnapshot(res);
     const buf = await SNAP.pdf(s.model, s);
-    res.set('Cache-Control', 'public, max-age=300').set('X-Robots-Tag', 'noindex')
+    res.set('Cache-Control', 'no-store').set('X-Robots-Tag', 'noindex')
       .set('Content-Disposition', 'attachment; filename="nobossly-proof-' + s.project.slug + '-' + String(s.model.taken).slice(0, 10) + '.pdf"')
       .type('application/pdf').send(buf);
   } catch (e) { next(e); }
@@ -107,7 +107,7 @@ router.get('/snapshot/:code.json', async (req, res, next) => {
     if (!db) return unavailable(res);
     const s = await snapshotOf(db, req.params.code);
     if (!s) return res.status(404).json({ error: 'not found' });
-    res.set('Cache-Control', 'public, max-age=300').set('X-Robots-Tag', 'noindex').json({
+    res.set('Cache-Control', 'no-store').set('X-Robots-Tag', 'noindex').json({
       code: s.code, taken: s.model.taken, sha256: s.sha256, matches: s.matches, url: s.url,
       how: 'sha256 is the SHA-256 of {"code","model","v":' + SNAP.VERSION + '} written as JSON with object keys sorted and no spaces.',
       model: s.model
@@ -121,7 +121,7 @@ router.get('/snapshot/:code', async (req, res, next) => {
     if (!db) return unavailable(res);
     const s = await snapshotOf(db, req.params.code);
     if (!s) return noSnapshot(res);
-    res.set('Cache-Control', 'public, max-age=300');
+    res.set('Cache-Control', 'no-store');
     res.render('proof/page', {
       title: s.model.name + ' proof snapshot', m: s.model, P, bare: true, noindex: true,
       snap: { taken: s.model.taken, matches: s.matches, sha256: s.sha256, short: SNAP.short(s.sha256), pdf: '/snapshot/' + s.code + '.pdf', json: '/snapshot/' + s.code + '.json', live: s.project.proof_published ? '/proof/' + s.project.slug : null },
