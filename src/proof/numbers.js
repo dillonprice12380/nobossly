@@ -399,6 +399,40 @@ const isSlug = s => /^[a-z0-9][a-z0-9-]{2,59}$/.test(String(s || ''));
 // ------------------------------------------------------- getting started
 // The first steps for a new project, done or not. They come from the data,
 // so nothing has to be ticked by hand.
+// ------------------------------------------------------------ weekly goal
+// A goal for the week, counted from the project where it can be.
+const GOAL_MEASURES = {
+  leads: { label: 'New leads', unit: 'leads', auto: true },
+  customers: { label: 'Customers won', unit: 'customers', auto: true },
+  income: { label: 'Income earned', unit: 'dollars', auto: true, money: true },
+  evidence: { label: 'Notes and interviews logged', unit: 'notes', auto: true },
+  testimonials: { label: 'Testimonials collected', unit: 'testimonials', auto: true },
+  tests: { label: 'Tests finished', unit: 'tests', auto: true },
+  count: { label: 'My own count (I add to it)', unit: 'done', auto: false },
+  none: { label: 'Just check it off when it\'s done', unit: '', auto: false }
+};
+const addDays = (day, n) => { const d = new Date(day + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const inWeek = (v, week) => { if (!v) return false; const d = String(v).slice(0, 10); return d >= week && d < addDays(week, 7); };
+
+// How far a week's goal has got. data: { leads, evidence, testimonials, experiments, income, sources }
+function goalProgress(c, data = {}) {
+  if (!c || !c.goal) return null;
+  const m = GOAL_MEASURES[c.goal_measure] ? c.goal_measure : 'none';
+  const w = c.week_start;
+  let value;
+  if (m === 'leads') value = (data.leads || []).filter(l => inWeek(l.came_in_at || l.created_at, w)).length;
+  else if (m === 'customers') value = (data.leads || []).filter(l => l.stage === 'won' && inWeek(l.closed_at || l.updated_at, w)).length;
+  else if (m === 'income') value = Math.round((data.income || []).filter(r => (!r.entry_type || r.entry_type === 'revenue') && counts(r, data.sources) && inWeek(r.entry_date, w)).reduce((a, r) => a + (Number(r.amount) > 0 ? Number(r.amount) : 0), 0) * 100) / 100;
+  else if (m === 'evidence') value = (data.evidence || []).filter(e => inWeek(e.created_at, w)).length;
+  else if (m === 'testimonials') value = (data.testimonials || []).filter(t => inWeek(t.created_at, w)).length;
+  else if (m === 'tests') value = (data.experiments || []).filter(x => x.status === 'done' && inWeek(x.finished_at, w)).length;
+  else if (m === 'count') value = Number(c.goal_progress) || 0;
+  else value = c.goal_done ? 1 : 0;
+  const target = m === 'none' ? 1 : (Number(c.goal_target) > 0 ? Number(c.goal_target) : null);
+  const done = m === 'none' ? !!c.goal_done : (target != null ? value >= target : !!c.goal_done);
+  return { measure: m, def: GOAL_MEASURES[m], value, target, done, pct: target ? Math.min(100, Math.round(value / target * 100)) : (done ? 100 : 0), weekEnd: addDays(w, 6) };
+}
+
 function firstSteps(p, { claims = 0, evidence = 0, connections = 0, incomeRows = 0, metrics = 0 } = {}) {
   return [
     { key: 'goal', text: 'Set your monthly income goal', done: Number(p.goal_monthly) > 0, href: '/app/p/' + p.id + '/numbers#goal' },
@@ -410,6 +444,7 @@ function firstSteps(p, { claims = 0, evidence = 0, connections = 0, incomeRows =
 }
 
 module.exports = {
+  GOAL_MEASURES, goalProgress,
   LABELS, PROVIDERS, originOf, providerLabel, counts, monthsBack, income, band, money, num, fmtUnit,
   metricSummary, channelResults, channelImpact, instagramSummary, IG_WINDOWS, channelCsvGuess, channelCsvPlan, CHANNEL_KINDS, CHANNEL_FIELDS, RANK_BY, leadStats, hoursText, claimCounts, byRisk, testimonialLabel, testimonialCounts,
   weekStart, slugify, newSlug, isSlug, firstSteps
