@@ -827,6 +827,10 @@ details > summary { cursor: pointer; }
 .owner-bar-in { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
 .owner-bar-in span { flex: 1; min-width: 240px; }
 .owner-bar .btn:not(.btn-primary) { background: #fff; }
+.snap-bar { background: #dcf0e7; color: var(--navy); border-bottom: 1px solid #b7dcc9; }
+.snap-bar.is-bad { background: #fde2e1; border-bottom-color: #f3b5b2; }
+.snap-bar code { font-size: .85em; }
+@media print { .snap-bar .btn { display: none; } }
 @media (prefers-reduced-motion: reduce) { .is-live .ps-dot { animation: none; } }
 
 /* channels & leads: the ranked board */

@@ -170,12 +170,19 @@
         "origin"
       ]
     },
-    "2026-12-11_from_owner.sql": {
-      "revenue_entries": [
-        "from_owner"
+    "2026-12-11_proof_snapshots.sql": {
+      "proof_snapshots": [
+        "id",
+        "project_id",
+        "user_id",
+        "code",
+        "taken_at",
+        "model",
+        "sha256",
+        "created_at"
       ],
-      "payment_connections": [
-        "owner_recheck"
+      "revenue_entries": [
+        "payer_key"
       ]
     }
   }

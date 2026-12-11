@@ -26,6 +26,31 @@ refuses the owner's own email and signed-in owner, and a public page treats any
 older one from that email as self-reported. The income badge only uses the
 verified style when at least `VERIFIED_BADGE_MIN` (80%) of income is verified.
 
+## Snapshots and customer counts
+
+A snapshot (`src/proof/snapshot.js`, table `proof_snapshots`) freezes a proof
+page on a date for a reader such as a landlord, lender, sponsor or client. The
+owner takes one on the Proof page tab. The app builds it with the service key
+exactly as the public page reads it; members can read and delete their own but
+never write or edit one. Each has:
+
+- a link, `/snapshot/<code>`, that anyone with it can open (published page or
+  not; noindex), plus `/snapshot/<code>.pdf` and `/snapshot/<code>.json`;
+- a SHA-256 fingerprint of `{"code","model","v":1}` as JSON with sorted keys,
+  printed on the page, the PDF and the JSON. The page re-checks it on every
+  view and warns if it does not match.
+
+A page showing income as a range keeps exact amounts out of its snapshot.
+Up to `PER_DAY` (10) snapshots a project a day. Archiving the project, closing
+the account or deleting the snapshot turns the link off.
+
+Income shows how many customers paid in the last 12 months and the largest
+one's share (`customers` in `src/proof/numbers.js`). It uses verified payments
+whose source reports a payer (Stripe, Gumroad, Square), stored as
+`revenue_entries.payer_key`: a hash of the payer's email salted with the
+member's id, never the email. Owner payments are left out. The migration sets
+`owner_recheck` again so the next sync gives older payments their key.
+
 Rules every proof page keeps (`src/proof/page.js`): testimonial counts always
 state collected and shown; each testimonial states the relationship; sections
 the owner turns off are not built at all; income can show as a range.
