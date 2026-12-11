@@ -177,6 +177,7 @@ router.post('/p/:id/checkin/progress', async (req, res) => {
 // --------------------------------------------------- claims and experiments
 router.get('/p/:id/tests', async (req, res, next) => {
   try {
+    if (!require('../features').on('claims')) return res.redirect(base(req.project));
     const p = req.project;
     const [claims, experiments, evidence] = await Promise.all([
       S.rows(req.sb.from('claims').select('*').eq('project_id', p.id)),

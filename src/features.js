@@ -18,5 +18,8 @@ const FLAGS = {
   // co-working, skill swaps, wins wall. Off until roughly 500 weekly active
   // members (docs/workspace-builder-plan.md, PR 6 wires it; routes and data stay).
   socialFeed:   false,
+  // Claims & tests: shelved 2026-12-11. The tab, Overview card and tile, evidence
+  // links to claims, the proof page section and site copy are hidden; data stays.
+  claims:       false,
 };
 module.exports = { FLAGS, on: k => !!FLAGS[k] };

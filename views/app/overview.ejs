@@ -8,14 +8,14 @@
   </div>
   <div class="row-start">
     <% if (project.proof_published) { %><a class="btn" href="/proof/<%= project.slug %>" target="_blank" rel="noopener">View proof page</a><% } %>
-    <a class="btn btn-primary" href="/app/p/<%= project.id %>/tests#new-claim">Add a claim</a>
+    <% if (F.on('claims')) { %><a class="btn btn-primary" href="/app/p/<%= project.id %>/tests#new-claim">Add a claim</a><% } %>
   </div>
 </div>
 
 <% var G = glance, pg = '/app/p/' + project.id; %>
 <ul class="glance" aria-label="Project at a glance">
   <li><a href="<%= pg %>/numbers"><span class="glance-k">Income this month</span><span class="glance-v"><%= P.money(G.income) %></span><span class="glance-s"><%= G.goal ? 'of ' + P.money(G.goal) + ' goal' : 'No goal set' %></span></a></li>
-  <li><a href="<%= pg %>/tests"><span class="glance-k">Claims</span><span class="glance-v"><%= G.claims %></span><span class="glance-s"><%= G.held %> held up, <%= G.openTests %> test<%= G.openTests === 1 ? '' : 's' %> open</span></a></li>
+  <% if (F.on('claims')) { %><li><a href="<%= pg %>/tests"><span class="glance-k">Claims</span><span class="glance-v"><%= G.claims %></span><span class="glance-s"><%= G.held %> held up, <%= G.openTests %> test<%= G.openTests === 1 ? '' : 's' %> open</span></a></li><% } %>
   <li><a href="<%= pg %>/evidence"><span class="glance-k">Evidence</span><span class="glance-v"><%= G.evidence %></span><span class="glance-s"><%= G.testimonials %> testimonial<%= G.testimonials === 1 ? '' : 's' %></span></a></li>
   <li><a href="<%= pg %>/numbers"><span class="glance-k">Numbers tracked</span><span class="glance-v"><%= G.metrics %></span><span class="glance-s"><%= nConn %> connection<%= nConn === 1 ? '' : 's' %></span></a></li>
   <li><a href="<%= pg %>/channels"><span class="glance-k">Channels</span><span class="glance-v"><%= G.channels %></span><span class="glance-s"><%= G.openLeads %> open lead<%= G.openLeads === 1 ? '' : 's' %> of <%= G.leads %></span></a></li>
@@ -51,7 +51,7 @@
             <input name="goal" maxlength="200" required autocomplete="off" placeholder="e.g. Get 5 new leads from Instagram" value="<%= checkin ? checkin.goal || '' : '' %>"></label>
           <div class="form-grid-2">
             <label>How will you track it?<select name="goal_measure" data-wk-measure>
-              <% Object.keys(M).forEach(function (k) { %><option value="<%= k %>"<%= (checkin && checkin.goal_measure === k) || (!(checkin && checkin.goal) && k === 'leads') ? ' selected' : '' %>><%= M[k].label %><%= M[k].auto ? ' (counted for you)' : '' %></option><% }) %>
+              <% Object.keys(M).forEach(function (k) { if (M[k].feature && !F.on(M[k].feature)) return; %><option value="<%= k %>"<%= (checkin && checkin.goal_measure === k) || (!(checkin && checkin.goal) && k === 'leads') ? ' selected' : '' %>><%= M[k].label %><%= M[k].auto ? ' (counted for you)' : '' %></option><% }) %>
             </select></label>
             <label data-wk-target>Target by Sunday<input name="goal_target" inputmode="decimal" maxlength="12" placeholder="e.g. 5" value="<%= checkin && checkin.goal_target ? Number(checkin.goal_target) : '' %>"></label>
           </div>
@@ -60,7 +60,7 @@
         </form>
         <script>(function () { var s = document.querySelector('[data-wk-measure]'), t = document.querySelector('[data-wk-target]'); function f() { t.hidden = s.value === 'none'; } s.addEventListener('change', f); f(); })();</script>
       <% } %>
-      <% if (due.length) { %>
+      <% if (F.on('claims') && due.length) { %>
         <p class="small muted" style="margin-top:1.1rem">Tests still open:</p>
         <ul class="list">
           <% due.forEach(function (x) { var late = x.deadline && x.deadline < today; %>
@@ -105,6 +105,7 @@
 
     
 
+<% if (F.on('claims')) { %>
     <section class="card" aria-labelledby="claims-h">
       <div class="row"><h2 id="claims-h" style="margin:0;font-size:1.15rem">What you are proving</h2><a class="small" href="/app/p/<%= project.id %>/tests">All claims</a></div>
       <% if (!claims.length) { %>
@@ -114,6 +115,7 @@
         <ul class="list"><% claims.forEach(function (c) { %><li class="row"><span><%= c.statement %></span><span class="status status-<%= c.status %>"><%= { untested: 'Untested', testing: 'Testing', supported: 'Held up', refuted: 'Didn\'t hold up', mixed: 'Mixed' }[c.status] %></span></li><% }) %></ul>
       <% } %>
     </section>
+    <% } %>
   </div>
 
   <aside>

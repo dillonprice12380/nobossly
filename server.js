@@ -26,6 +26,7 @@ app.set('view engine', 'ejs');
 // depends on its route remembering to pass them.
 app.locals.P = require('./src/proof/numbers');
 app.locals.K = require('./src/proof/kinds');
+app.locals.F = require('./src/features');
 app.set('views', path.join(__dirname, 'views'));
 app.set('trust proxy', 1);   // Hostinger sits in front; req.ip is the visitor
 

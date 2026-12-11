@@ -3,9 +3,9 @@
 <section class="hero" style="padding-bottom:2rem">
   <div class="wrap">
     <h1 style="max-width:18ch">How NoBossly works</h1>
-    <p class="lead">Each business or idea is a project. A project has a goal, the claims you need to prove, the evidence you collect, the numbers you track and a proof page that shows them. Here's every part, and you can try most of them right on this page.</p>
+    <p class="lead">Each business or idea is a project. A project has a goal<%= F.on('claims') ? ', the claims you need to prove' : '' %>, the evidence you collect, the numbers you track and a proof page that shows them. Here's every part, and you can try most of them right on this page.</p>
     <nav class="how-jump" aria-label="On this page">
-      <a href="#goal">Goal</a><a href="#claims">Claims and tests</a><a href="#evidence">Testimonials</a><a href="#numbers">Numbers</a><a href="#channels">Channels</a><a href="#checkin">Weekly goal</a><a href="#page">Proof page</a>
+      <a href="#goal">Goal</a><% if (F.on('claims')) { %><a href="#claims">Claims and tests</a><% } %><a href="#evidence">Testimonials</a><a href="#numbers">Numbers</a><a href="#channels">Channels</a><a href="#checkin">Weekly goal</a><a href="#page">Proof page</a>
     </nav>
   </div>
 </section>
@@ -39,6 +39,7 @@
   </div>
 </section>
 
+<% if (F.on('claims')) { %>
 <section class="band" id="claims">
   <div class="wrap split">
     <div>
@@ -68,14 +69,15 @@
     </div>
   </div>
 </section>
+<% } %>
 
 <section class="band band-white" id="evidence">
   <div class="wrap split">
     <div>
       <h2>Evidence and testimonials</h2>
-      <p style="color:var(--ink-2)">What customers said and did, in one place, tied to the claim it supports or undercuts.</p>
+      <p style="color:var(--ink-2)">What customers said and did, in one place<%= F.on('claims') ? ', tied to the claim it supports or undercuts' : '' %>.</p>
       <ul class="ticks" style="margin-top:1rem">
-        <li>Log interviews, notes, quotes and links, marked for or against a claim.</li>
+        <li>Log interviews, notes, quotes and links<%= F.on('claims') ? ', marked for or against a claim' : ', marked as a good or bad sign' %>.</li>
         <li>Build a survey and share the link. Answers come back to the project.</li>
         <li>Send customers a testimonial link. They write in their own words, say how they know you and confirm their email, which labels it <span class="pv pv-attested">Attested</span>.</li>
         <li>Every testimonial counts toward the total on your proof page, shown or hidden.</li>
@@ -157,12 +159,12 @@
   <div class="wrap split">
     <div>
       <h2>The weekly goal</h2>
-      <p style="color:var(--ink-2)">Each week you set one goal you can finish by Sunday, like five new leads or ten calls. NoBossly counts it for you from your leads, income, evidence and tests, or you tick it off yourself. At the end of the week, a line on what you learned. Over a few months the goals you hit become the history your proof page stands on.</p>
+      <p style="color:var(--ink-2)">Each week you set one goal you can finish by Sunday, like five new leads or ten calls. NoBossly counts it for you from your leads, income and evidence, or you tick it off yourself. At the end of the week, a line on what you learned. Over a few months the goals you hit become the history your proof page stands on.</p>
     </div>
     <div class="demo checkin" data-checkin>
       <p class="demo-title">This week, Northside Lunch Co.</p>
       <ul class="checkin-list">
-        <li data-ci><span class="ci-box"></span>Test due: flyers at 20 offices</li>
+        <li data-ci><span class="ci-box"></span>12 new leads from the flyer drop</li>
         <li data-ci><span class="ci-box"></span>Stripe: 14 new payments came in on their own</li>
         <li data-ci><span class="ci-box"></span>2 new testimonials, both confirmed</li>
       </ul>
