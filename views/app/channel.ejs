@@ -18,7 +18,7 @@
    var thisMonth = new Date().toISOString().slice(0, 7); %>
 <% var here = chan ? '/app/p/' + project.id + '/channels/' + chan.id : '/app/p/' + project.id + '/channels/leads'; %>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
-<p class="small muted"><a href="/app/p/<%= project.id %>/channels<%= win !== '90' ? '?w=' + win : '' %>">Channels &amp; leads</a> / <%= chan ? chan.name : 'All leads' %></p>
+<p class="small muted"><a href="/app/p/<%= project.id %>/channels<%= win !== '90' ? '?w=' + win : '' %>"><%= K.tabLabel(project, 'channels') %></a> / <%= chan ? chan.name : 'All ' + K.leadWord(project, true) %></p>
 <% if (chan) { var r = row, ch = chan, es = d.entries.filter(function (e) { return e.channel_id === r.id; }), ls = d.links.filter(function (l) { return l.channel_id === r.id; }); var acctNet = ch.connection_id ? (function () { var a = d.accounts.find(function (x) { return x.id === ch.connection_id; }); return a ? (nets.find(function (n) { return n.key === a.provider; }) || null) : null; })() : null; %>
 <div class="page-head chd-head">
   <div>
@@ -35,7 +35,7 @@
   <dl class="chd-stats">
     <div><dt>Reach</dt><dd><%= num(r.reach) %></dd></div>
     <div><dt>Clicks</dt><dd><%= num(r.clicks) %></dd></div>
-    <div><dt>Leads</dt><dd><%= num(r.leads) %></dd></div>
+    <div><dt><%= K.leadWord(project, true, true) %></dt><dd><%= num(r.leads) %></dd></div>
     <div><dt>Customers</dt><dd><%= num(r.customers) %></dd></div>
     <div><dt>Revenue</dt><dd><%= P.money(r.revenue) %></dd></div>
     <div><dt>Spent</dt><dd><%= P.money(r.cost) %></dd></div>
@@ -139,7 +139,7 @@
 </section>
 
 <section class="card" id="leads" aria-labelledby="l-h">
-  <div class="row"><h2 id="l-h" style="margin:0;font-size:1.15rem"><%= chan ? 'Leads from ' + chan.name : 'All leads' %></h2>
+  <div class="row"><h2 id="l-h" style="margin:0;font-size:1.15rem"><%= chan ? K.leadWord(project, true, true) + ' from ' + chan.name : 'All ' + K.leadWord(project, true) %></h2>
     <nav class="row-start small" aria-label="Filter leads"><a href="<%= here %>#leads"<%- !stage ? ' style="font-weight:700"' : '' %>>All</a><% Object.keys(STAGES).forEach(function (k) { %><a href="<%= here %>?stage=<%= k %>#leads"<%- stage === k ? ' style="font-weight:700"' : '' %>><%= STAGES[k] %></a><% }) %></nav></div>
   <div class="stat-row" style="margin-top:1rem">
     <div><span class="small muted">Open</span><span class="stat-num"><%= stats.open %></span></div>
@@ -148,7 +148,7 @@
     <div><span class="small muted">Won value</span><span class="stat-num"><%= P.money(stats.wonValue) %></span></div>
   </div>
   <% if (!chan && stats.byChannel.length > 1) { %><p class="small muted">By channel: <% stats.byChannel.forEach(function (c, i) { %><%= i ? '; ' : '' %><%= c.channel %> <%= c.leads %> lead<%= c.leads === 1 ? '' : 's' %>, <%= c.won %> won<% }) %>.</p><% } %>
-  <h3 class="ch-sub">Add a lead</h3>
+  <h3 class="ch-sub">Add <%= /^[aeiou]/i.test(K.leadWord(project)) ? 'an' : 'a' %> <%= K.leadWord(project) %></h3>
   <form method="post" action="/app/p/<%= project.id %>/leads" class="form-grid-3" style="align-items:end">
     <input type="hidden" name="back" value="<%= here %>">
     <label>Name<input name="name" maxlength="100" required autocomplete="off"></label>
@@ -324,9 +324,9 @@
           </div>
 </section>
 <% } else { %>
-<div class="page-head"><div><h1>All leads</h1><p class="muted">Every lead across your channels. Open a channel to see just its leads.</p></div></div>
+<div class="page-head"><div><h1>All <%= K.leadWord(project, true) %></h1><p class="muted">Every <%= K.leadWord(project) %> across your channels. Open a channel to see just its <%= K.leadWord(project, true) %>.</p></div></div>
 <section class="card" id="leads" aria-labelledby="l-h">
-  <div class="row"><h2 id="l-h" style="margin:0;font-size:1.15rem"><%= chan ? 'Leads from ' + chan.name : 'All leads' %></h2>
+  <div class="row"><h2 id="l-h" style="margin:0;font-size:1.15rem"><%= chan ? K.leadWord(project, true, true) + ' from ' + chan.name : 'All ' + K.leadWord(project, true) %></h2>
     <nav class="row-start small" aria-label="Filter leads"><a href="<%= here %>#leads"<%- !stage ? ' style="font-weight:700"' : '' %>>All</a><% Object.keys(STAGES).forEach(function (k) { %><a href="<%= here %>?stage=<%= k %>#leads"<%- stage === k ? ' style="font-weight:700"' : '' %>><%= STAGES[k] %></a><% }) %></nav></div>
   <div class="stat-row" style="margin-top:1rem">
     <div><span class="small muted">Open</span><span class="stat-num"><%= stats.open %></span></div>
@@ -335,7 +335,7 @@
     <div><span class="small muted">Won value</span><span class="stat-num"><%= P.money(stats.wonValue) %></span></div>
   </div>
   <% if (!chan && stats.byChannel.length > 1) { %><p class="small muted">By channel: <% stats.byChannel.forEach(function (c, i) { %><%= i ? '; ' : '' %><%= c.channel %> <%= c.leads %> lead<%= c.leads === 1 ? '' : 's' %>, <%= c.won %> won<% }) %>.</p><% } %>
-  <h3 class="ch-sub">Add a lead</h3>
+  <h3 class="ch-sub">Add <%= /^[aeiou]/i.test(K.leadWord(project)) ? 'an' : 'a' %> <%= K.leadWord(project) %></h3>
   <form method="post" action="/app/p/<%= project.id %>/leads" class="form-grid-3" style="align-items:end">
     <input type="hidden" name="back" value="<%= here %>">
     <label>Name<input name="name" maxlength="100" required autocomplete="off"></label>

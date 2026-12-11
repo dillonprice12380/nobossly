@@ -1006,3 +1006,4 @@ details > summary { cursor: pointer; }
 .wk-more { margin-top: 1rem; border-top: 1px solid var(--line-2); padding-top: .7rem; }
 .wk-more summary { cursor: pointer; color: var(--slate); }
 @media (prefers-reduced-motion: reduce) { .glance a { transition: none; } }
+.glance-u { font-size: .78rem; font-weight: 400; color: var(--stone); font-family: inherit; }

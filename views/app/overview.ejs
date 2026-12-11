@@ -16,10 +16,12 @@
 <ul class="glance" aria-label="Project at a glance">
   <li><a href="<%= pg %>/numbers"><span class="glance-k">Income this month</span><span class="glance-v"><%= P.money(G.income) %></span><span class="glance-s"><%= G.goal ? 'of ' + P.money(G.goal) + ' goal' : 'No goal set' %></span></a></li>
   <% if (F.on('claims')) { %><li><a href="<%= pg %>/tests"><span class="glance-k">Claims</span><span class="glance-v"><%= G.claims %></span><span class="glance-s"><%= G.held %> held up, <%= G.openTests %> test<%= G.openTests === 1 ? '' : 's' %> open</span></a></li><% } %>
-  <li><a href="<%= pg %>/evidence"><span class="glance-k">Evidence</span><span class="glance-v"><%= G.evidence %></span><span class="glance-s"><%= G.testimonials %> testimonial<%= G.testimonials === 1 ? '' : 's' %></span></a></li>
-  <li><a href="<%= pg %>/numbers"><span class="glance-k">Numbers tracked</span><span class="glance-v"><%= G.metrics %></span><span class="glance-s"><%= nConn %> connection<%= nConn === 1 ? '' : 's' %></span></a></li>
-  <li><a href="<%= pg %>/channels"><span class="glance-k">Channels</span><span class="glance-v"><%= G.channels %></span><span class="glance-s"><%= G.openLeads %> open lead<%= G.openLeads === 1 ? '' : 's' %> of <%= G.leads %></span></a></li>
-  <li><a href="<%= pg %>/proof"><span class="glance-k">Proof page</span><span class="glance-v glance-word"><%= G.published ? 'Live' : 'Not yet' %></span><span class="glance-s"><%= G.published ? 'Published' : 'Publish when ready' %></span></a></li>
+  <% K.tabsFor(project).forEach(function (t) { if (t.hidden) return; %>
+    <% if (t.key === 'evidence') { %><li><a href="<%= t.href %>"><span class="glance-k"><%= t.label %></span><span class="glance-v"><%= G.evidence + G.testimonials %></span><span class="glance-s"><%= G.testimonials %> testimonial<%= G.testimonials === 1 ? '' : 's' %>, <%= G.evidence %> note<%= G.evidence === 1 ? '' : 's' %></span></a></li><% } %>
+    <% if (t.key === 'numbers') { %><li><a href="<%= t.href %>"><span class="glance-k">Numbers tracked</span><span class="glance-v"><%= G.metrics %></span><span class="glance-s"><%= nConn %> connection<%= nConn === 1 ? '' : 's' %></span></a></li><% } %>
+    <% if (t.key === 'channels') { %><li><a href="<%= t.href %>"><span class="glance-k"><%= t.label %></span><span class="glance-v"><%= G.channels %> <small class="glance-u">channel<%= G.channels === 1 ? '' : 's' %></small></span><span class="glance-s"><%= G.openLeads %> open <%= K.leadWord(project, G.openLeads !== 1) %> of <%= G.leads %></span></a></li><% } %>
+    <% if (t.key === 'proof') { %><li><a href="<%= t.href %>"><span class="glance-k"><%= t.label %></span><span class="glance-v glance-word"><%= G.published ? 'Live' : 'Not yet' %></span><span class="glance-s"><%= G.published ? 'Published' : 'Publish when ready' %></span></a></li><% } %>
+  <% }) %>
 </ul>
 
 <div class="app-grid">
@@ -30,11 +32,11 @@
       <% if (!showForm) { var g = goal, unit = g.def.unit; %>
         <p class="wk-goal"><%= checkin.goal %></p>
         <% if (g.measure !== 'none' && (g.target || g.measure === 'count')) { %>
-          <p class="wk-count"><strong><%= g.def.money ? P.money(g.value) : Number(g.value).toLocaleString('en-US') %></strong><% if (g.target) { %> of <%= g.def.money ? P.money(g.target) : g.target %><% } %> <%= g.def.money ? '' : unit %><% if (g.done) { %> <span class="chip chip-success">Goal reached</span><% } %></p>
+          <p class="wk-count"><strong><%= g.def.money ? P.money(g.value) : Number(g.value).toLocaleString('en-US') %></strong><% if (g.target) { %> of <%= g.def.money ? P.money(g.target) : g.target %><% } %> <%= g.def.money ? '' : g.measure === 'leads' ? K.leadWord(project, g.target !== 1) : unit %><% if (g.done) { %> <span class="chip chip-success">Goal reached</span><% } %></p>
           <% if (g.target) { %><div class="progress<%= g.done ? ' is-done' : '' %>" aria-label="Progress toward this week's goal"><span style="width:<%= g.pct %>%"></span></div><% } %>
         <% } else if (g.done) { %><p class="wk-count"><span class="chip chip-success">Done</span></p><% } %>
         <div class="row-start wk-actions">
-          <% if (g.def.auto) { %><span class="small muted">Counted from your <%= g.def.label.toLowerCase() %> since Monday.</span><% } %>
+          <% if (g.def.auto) { %><span class="small muted">Counted from your <%= g.measure === 'leads' ? 'new ' + K.leadWord(project, true) : g.def.label.toLowerCase() %> since Monday.</span><% } %>
           <% if (g.measure === 'count') { %>
             <form method="post" action="/app/p/<%= project.id %>/checkin/progress"><input type="hidden" name="action" value="plus"><button class="btn btn-primary btn-sm">+1</button></form>
             <% if (g.value > 0) { %><form method="post" action="/app/p/<%= project.id %>/checkin/progress"><input type="hidden" name="action" value="minus"><button class="btn btn-sm" aria-label="Take one off">-1</button></form><% } %>
@@ -48,10 +50,10 @@
       <% } else { %>
         <form method="post" action="/app/p/<%= project.id %>/checkin" class="wk-form">
           <label>What goal would you like to set for this week?<span class="hint">Something you can finish by Sunday that moves the project forward.</span>
-            <input name="goal" maxlength="200" required autocomplete="off" placeholder="e.g. Get 5 new leads from Instagram" value="<%= checkin ? checkin.goal || '' : '' %>"></label>
+            <input name="goal" maxlength="200" required autocomplete="off" placeholder="<%= { creator: 'e.g. Pitch 5 brands for a sponsorship', freelance: 'e.g. Land 1 new client', local: 'e.g. Earn $2,000 this week', ecommerce: 'e.g. Get 30 orders', publisher: 'e.g. Earn $300 in affiliate income', startup: 'e.g. Get 20 new signups' }[project.kind] || 'e.g. Get 5 new leads' %>" value="<%= checkin ? checkin.goal || '' : '' %>"></label>
           <div class="form-grid-2">
             <label>How will you track it?<select name="goal_measure" data-wk-measure>
-              <% Object.keys(M).forEach(function (k) { if (M[k].feature && !F.on(M[k].feature)) return; %><option value="<%= k %>"<%= (checkin && checkin.goal_measure === k) || (!(checkin && checkin.goal) && k === 'leads') ? ' selected' : '' %>><%= M[k].label %><%= M[k].auto ? ' (counted for you)' : '' %></option><% }) %>
+              <% var defM = K.goalDefault(project); var mLabel = function (k) { return k === 'leads' ? 'New ' + K.leadWord(project, true) : M[k].label; }; Object.keys(M).forEach(function (k) { if (M[k].feature && !F.on(M[k].feature)) return; %><option value="<%= k %>"<%= (checkin && checkin.goal && checkin.goal_measure === k) || (!(checkin && checkin.goal) && k === defM) ? ' selected' : '' %>><%= mLabel(k) %><%= M[k].auto ? ' (counted for you)' : '' %></option><% }) %>
             </select></label>
             <label data-wk-target>Target by Sunday<input name="goal_target" inputmode="decimal" maxlength="12" placeholder="e.g. 5" value="<%= checkin && checkin.goal_target ? Number(checkin.goal_target) : '' %>"></label>
           </div>

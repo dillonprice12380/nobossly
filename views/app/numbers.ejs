@@ -3,7 +3,7 @@
    var chosen = project.income_sources || []; %>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 <div class="page-head">
-  <div><h1>Numbers</h1><p class="muted">Income from your income log, plus the numbers you track for this project. Each one says where it came from.</p></div>
+  <div><h1><%= K.tabLabel(project, 'numbers') %></h1><p class="muted">Income from your income log, plus the numbers you track for this project. Each one says where it came from.</p></div>
   <div class="row-start"><a class="btn" href="/budget">Income log</a><a class="btn" href="/connections">Connections</a></div>
 </div>
 

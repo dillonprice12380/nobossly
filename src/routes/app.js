@@ -763,7 +763,7 @@ router.get('/p/:id/proof', async (req, res, next) => {
       S.rows(req.sb.from('testimonials').select('id, source, email_confirmed_at, consent_public, displayed').eq('project_id', p.id))
     ]);
     const site = (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, '');
-    res.render('app/proof', { title: 'Proof page', tab: 'proof', metrics, tcounts: P.testimonialCounts(testimonials), s: p.proof_settings || {}, proofUrl: site + '/proof/' + p.slug, site });
+    res.render('app/proof', { title: K.tabLabel(p, 'proof'), tab: 'proof', metrics, tcounts: P.testimonialCounts(testimonials), s: p.proof_settings || {}, proofUrl: site + '/proof/' + p.slug, site, collectUrl: site + '/t/' + p.collect_token });
   } catch (e) { next(e); }
 });
 
@@ -822,6 +822,16 @@ router.post('/p/:id/settings', async (req, res) => {
     await req.sb.from('projects').update({ archived_at: action === 'archive' ? new Date().toISOString() : null, proof_published: action === 'archive' ? false : p.proof_published }).eq('id', p.id);
     return action === 'archive' ? back(res, '/app', 'Project archived. Its proof page is offline.') : back(res, base(p), 'Project restored.');
   }
+  if (action === 'tabs') {
+    let hidden = null;
+    if (!req.body.reset) {
+      const show = [].concat(req.body.show || []).map(String);
+      hidden = K.TAB_KEYS.filter(k => !show.includes(k));
+    }
+    const { error } = await req.sb.from('projects').update({ hidden_tabs: hidden }).eq('id', p.id);
+    if (error) return fail(res, url, error);
+    return res.redirect(url + '?msg=' + enc(hidden ? 'Tabs saved.' : 'Tabs set back to the defaults.') + '#tabs');
+  }
   if (action === 'delete') {
     if (str(req.body.confirm_name, 80) !== p.name) return back(res, url, 'Type the project name exactly to delete it.');
     const { error } = await req.sb.from('projects').delete().eq('id', p.id);
@@ -832,7 +842,11 @@ router.post('/p/:id/settings', async (req, res) => {
   const slug = String(req.body.slug || '').trim().toLowerCase();
   if (!name) return back(res, url, 'The project needs a name.');
   if (!P.isSlug(slug)) return back(res, url, 'The link can use lowercase letters, numbers and dashes (3 to 60).');
-  const { error } = await req.sb.from('projects').update({ name, slug, kind: K.isKind(req.body.kind) ? req.body.kind : p.kind, one_liner: str(req.body.one_liner, 160) || null }).eq('id', p.id);
+  const kind = K.isKind(req.body.kind) ? req.body.kind : p.kind;
+  // A new type brings its own tab defaults.
+  const upd = { name, slug, kind, one_liner: str(req.body.one_liner, 160) || null };
+  if (kind !== p.kind) upd.hidden_tabs = null;
+  const { error } = await req.sb.from('projects').update(upd).eq('id', p.id);
   if (error) return back(res, url, /unique|duplicate/i.test(error.message || '') ? 'That link is taken. Try another.' : 'That did not save. Please try again.');
   back(res, url, 'Saved.');
 });

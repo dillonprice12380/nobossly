@@ -22,7 +22,7 @@
 <% if (typeof headExtra !== 'undefined' && headExtra) { %><%- headExtra %><% } %>
 <meta name="theme-color" content="#14284b">
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/css/site.css?v=30">
+<link rel="stylesheet" href="/css/site.css?v=31">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-8973F7WW8N"></script>
 <script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-8973F7WW8N');</script>
 </head>
@@ -69,10 +69,7 @@
     <nav class="tabs" aria-label="Project">
       <a href="<%= _b %>"<%- _t === 'overview' ? ' aria-current="page"' : '' %>>Overview</a>
       <% if (F.on('claims')) { %><a href="<%= _b %>/tests"<%- _t === 'tests' ? ' aria-current="page"' : '' %>>Claims &amp; tests</a><% } %>
-      <a href="<%= _b %>/evidence"<%- _t === 'evidence' ? ' aria-current="page"' : '' %>>Evidence</a>
-      <a href="<%= _b %>/numbers"<%- _t === 'numbers' ? ' aria-current="page"' : '' %>>Numbers</a>
-      <a href="<%= _b %>/channels"<%- _t === 'channels' ? ' aria-current="page"' : '' %>>Channels &amp; leads</a>
-      <a href="<%= _b %>/proof"<%- _t === 'proof' ? ' aria-current="page"' : '' %>>Proof page</a>
+      <% K.tabsFor(project).forEach(function (t) { if (t.hidden && _t !== t.key) return; %><a href="<%= t.href %>"<%- _t === t.key ? ' aria-current="page"' : '' %>><%= t.label %></a><% }) %>
       <a href="<%= _b %>/settings"<%- _t === 'settings' ? ' aria-current="page"' : '' %>>Settings</a>
     </nav>
   </div>

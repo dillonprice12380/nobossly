@@ -19,7 +19,7 @@
 <% var T = impact.totals; var perCust = T.customers ? T.cost / T.customers : null; var detail = function (id) { return '/app/p/' + project.id + '/channels/' + id + (win !== '90' ? '?w=' + win : ''); }; var maxVal = impact.rows.length ? impact.rows[0].bar : 0; %>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 <div class="page-head chx-head">
-  <div><h1>Channels &amp; leads</h1><p class="muted">Every place you find customers, and which ones bring in the most.</p></div>
+  <div><h1><%= K.tabLabel(project, 'channels') %></h1><p class="muted">Every place you find customers, and which ones bring in the most.</p></div>
     <form method="get" class="row-start ch-controls">
       <label class="small">Period<select name="w" onchange="this.form.submit()"><% Object.keys(WINDOWS).forEach(function (k) { %><option value="<%= k %>" <%= k === win ? 'selected' : '' %>><%= WINDOWS[k] %></option><% }) %></select></label>
       <label class="small">Rank by<select name="rank" onchange="this.form.submit()"><% Object.keys(P.RANK_BY).forEach(function (k) { %><option value="<%= k %>" <%= k === rankBy ? 'selected' : '' %>><%= P.RANK_BY[k] %></option><% }) %></select></label>
@@ -32,23 +32,23 @@
   <dl class="chx-stats">
     <div><dt>Reach</dt><dd><%= num(T.reach) %></dd></div>
     <div><dt>Clicks</dt><dd><%= num(T.clicks) %></dd></div>
-    <div><dt>Leads</dt><dd><%= num(T.leads) %></dd></div>
+    <div><dt><%= K.leadWord(project, true, true) %></dt><dd><%= num(T.leads) %></dd></div>
     <div><dt>Customers</dt><dd><%= num(T.customers) %></dd></div>
     <div><dt>Revenue</dt><dd><%= P.money(T.revenue) %></dd></div>
     <div><dt>Spent<%= impact.rate ? ', with your time' : '' %></dt><dd><%= P.money(T.cost) %></dd></div>
     <div><dt>Per customer</dt><dd><%= perCust == null ? '-' : P.money(perCust) %></dd></div>
   </dl>
   <div class="chx-leads">
-    <span><strong><%= stats.open %></strong> open lead<%= stats.open === 1 ? '' : 's' %></span>
+    <span><strong><%= stats.open %></strong> open <%= K.leadWord(project, stats.open !== 1) %></span>
     <span>Win rate <strong><%= stats.closeRate == null ? '-' : stats.closeRate + '%' %></strong></span>
     <span>Typical reply <strong><%= P.hoursText(stats.medianReplyHours) %></strong></span>
     <span>Won value <strong><%= P.money(stats.wonValue) %></strong></span>
-    <a class="btn btn-sm" href="/app/p/<%= project.id %>/channels/leads">All leads (<%= leads.length %>)</a>
+    <a class="btn btn-sm" href="/app/p/<%= project.id %>/channels/leads">All <%= K.leadWord(project, true) %> (<%= leads.length %>)</a>
   </div>
 </section>
 
 <section aria-labelledby="ch-h">
-  <div class="row" style="align-items:baseline;margin:1.6rem 0 .7rem"><h2 id="ch-h" class="chx-h" style="margin:0">Your channels</h2><span class="small muted">Ranked by <%= P.RANK_BY[rankBy].toLowerCase() %>. Open one to see its numbers and leads.</span></div>
+  <div class="row" style="align-items:baseline;margin:1.6rem 0 .7rem"><h2 id="ch-h" class="chx-h" style="margin:0">Your channels</h2><span class="small muted">Ranked by <%= P.RANK_BY[rankBy].toLowerCase() %>. Open one to see its numbers and <%= K.leadWord(project, true) %>.</span></div>
   <% if (!impact.rows.length) { %>
     <div class="empty">No channels yet. Add the places you find customers below: social accounts, ads, your newsletter, events, referrals, anything.</div>
   <% } else { %>
@@ -67,10 +67,10 @@
         <span class="chx-mini">
           <span><b><%= num(r.reach) %></b> reach</span>
           <span><b><%= num(r.clicks) %></b> clicks</span>
-          <span><b><%= num(r.leads) %></b> leads</span>
+          <span><b><%= num(r.leads) %></b> <%= K.leadWord(project, true) %></span>
           <span><b><%= num(r.customers) %></b> customers</span>
         </span>
-        <% if (chLeads) { %><span class="chx-open"><%= chLeads %> open lead<%= chLeads === 1 ? '' : 's' %></span><% } %>
+        <% if (chLeads) { %><span class="chx-open"><%= chLeads %> open <%= K.leadWord(project, chLeads !== 1) %></span><% } %>
       </a>
     </li>
     <% }) %>
