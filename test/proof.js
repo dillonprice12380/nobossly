@@ -640,6 +640,12 @@ ok('signed out, the header offers Start free', render('proof/confirmed.ejs', pag
   const home = await get('/');
   ok('the home page says what it is and what it is not', home.body.includes('Proof that your business is working') && home.body.includes('A tool, not a course'));
   ok('...and shows all five labels', ['pv-verified', 'pv-imported', 'pv-attested', 'pv-connected', 'pv-self'].every(c => home.body.includes(c)));
+  {
+    const asked = [];
+    const sb = { from: () => ({ select: cols => { asked.push(cols); const q = { eq: () => q, gte: () => q, limit: () => Promise.resolve(/payer_key/.test(cols) ? { data: null, error: { code: '42703', message: 'column revenue_entries.payer_key does not exist' } } : { data: [{ amount: 5 }], error: null }) }; return q; } }) };
+    const got = await require('../src/proof/store').incomeRows(sb, 'u', '2026-01-01');
+    ok('before the payer_key migration, income is read without it', got.length === 1 && asked.length === 2 && !/payer_key/.test(asked[1]));
+  }
   const noSnap = await get('/snapshot/not-a-real-code');
   const noPdf = await get('/snapshot/not-a-real-code.pdf');
   ok('a snapshot link that does not exist is not an error page', [404, 503].includes(noSnap.status) && [404, 503].includes(noPdf.status), noSnap.status + ' ' + noPdf.status);

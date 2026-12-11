@@ -30,8 +30,6 @@ async function project(sb, userId, id) {
 const rows = async q => { const { data, error } = await q; if (error && !missing(error)) throw error; return data || []; };
 
 // Income rows for a member (the income log is per member; each project picks which sources count).
-const incomeRows = (sb, userId, since, cols) => rows(sb.from('revenue_entries')
-  .select(cols).eq('user_id', userId).eq('entry_type', 'revenue').gte('entry_date', since).limit(20000));
 
 // The income log was made before `origin`, `from_owner` and `payer_key` existed;
 // read without the newer ones if the database does not have them yet.
@@ -42,8 +40,12 @@ const INCOME_COLS = [
 ];
 async function incomeRowsSafe(sb, userId, since) {
   for (let i = 0; ; i++) {
-    try { return await incomeRows(sb, userId, since, INCOME_COLS[i]); }
-    catch (e) { if (i === INCOME_COLS.length - 1 || !/origin|from_owner|payer_key/.test(e.message || '')) throw e; }
+    const { data, error } = await sb.from('revenue_entries').select(INCOME_COLS[i])
+      .eq('user_id', userId).eq('entry_type', 'revenue').gte('entry_date', since).limit(20000);
+    if (!error) return data || [];
+    if (i < INCOME_COLS.length - 1 && /origin|from_owner|payer_key/.test(error.message || '')) continue;
+    if (missing(error)) return [];
+    throw error;
   }
 }
 
