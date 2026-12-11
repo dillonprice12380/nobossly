@@ -110,7 +110,7 @@ function income(rows, { sources = null, goal = null, now = new Date() } = {}) {
 // 'mixed' when some is, otherwise where the rest came from.
 function incomeLabel(inc) {
   if (!inc || !(inc.allTime.total > 0)) return 'self';
-  if (inc.verifiedShare >= VERIFIED_BADGE_MIN) return 'verified';
+  if (100 * inc.allTime.verified >= VERIFIED_BADGE_MIN * inc.allTime.total) return 'verified';
   if (inc.allTime.verified > 0) return 'mixed';
   return inc.allTime.imported > 0 ? 'imported' : 'self';
 }
