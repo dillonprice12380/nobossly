@@ -28,6 +28,7 @@ const numOrNull = v => { const s = String(v == null ? '' : v).replace(/[$,\s%]/g
 const dateOrNull = v => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null);
 const back = (res, url, msg) => res.redirect(url + (msg ? (url.includes('?') ? '&' : '?') + 'msg=' + enc(msg) : ''));
 const base = p => '/app/p/' + p.id;
+const toWeek = (res, p, msg) => res.redirect(base(p) + (msg ? '?msg=' + enc(msg) : '') + '#week');
 const pick = (v, allowed, dflt) => (Object.prototype.hasOwnProperty.call(allowed, v) ? v : dflt);
 
 function fail(res, url, error, fallback) {
@@ -100,35 +101,77 @@ router.get('/p/:id', async (req, res, next) => {
   try {
     const p = req.project, sb = req.sb, uid = req.user.id;
     const week = P.weekStart();
-    const [claims, experiments, evidenceCount, testimonials, inc, conns, checkin, recentCheckins, metrics] = await Promise.all([
+    const since = new Date(Date.parse(week + 'T00:00:00Z') - 35 * 86400000).toISOString();
+    const [claims, experiments, evidenceCount, testimonials, inc, conns, checkin, recentCheckins, metrics, leads, recentEvidence, channels] = await Promise.all([
       S.rows(sb.from('claims').select('id, statement, kind, risk, status, created_at').eq('project_id', p.id)),
       S.rows(sb.from('experiments').select('id, title, status, deadline, outcome, finished_at, claim_id').eq('project_id', p.id).order('deadline', { ascending: true, nullsFirst: false })),
       sb.from('evidence').select('id', { count: 'exact', head: true }).eq('project_id', p.id).then(r => r.count || 0, () => 0),
-      S.rows(sb.from('testimonials').select('id, source, email_confirmed_at, consent_public, displayed').eq('project_id', p.id)),
+      S.rows(sb.from('testimonials').select('id, source, email_confirmed_at, consent_public, displayed, created_at').eq('project_id', p.id)),
       S.incomeRows(sb, uid, S.yearAgo()),
       S.connections(sb, uid),
       sb.from('checkins').select('*').eq('project_id', p.id).eq('week_start', week).maybeSingle().then(r => r.data || null, () => null),
-      S.rows(sb.from('checkins').select('week_start, learned, next_step').eq('project_id', p.id).order('week_start', { ascending: false }).limit(4)),
-      S.rows(sb.from('metrics').select('id').eq('project_id', p.id))
+      S.rows(sb.from('checkins').select('week_start, learned, next_step, goal, goal_measure, goal_target, goal_progress, goal_done').eq('project_id', p.id).order('week_start', { ascending: false }).limit(5)),
+      S.rows(sb.from('metrics').select('id').eq('project_id', p.id)),
+      S.rows(sb.from('leads').select('id, stage, value, came_in_at, created_at, closed_at, updated_at').eq('project_id', p.id).limit(5000)),
+      S.rows(sb.from('evidence').select('id, created_at').eq('project_id', p.id).gte('created_at', since)),
+      S.rows(sb.from('channels').select('id, archived_at').eq('project_id', p.id))
     ]);
     const income = P.income(inc, { sources: p.income_sources, goal: p.goal_monthly });
     const nConn = conns.pay.length + conns.data.length;
     const steps = P.firstSteps(p, { claims: claims.length, evidence: evidenceCount + testimonials.length, connections: nConn, incomeRows: inc.length, metrics: metrics.length });
     const due = experiments.filter(x => x.status !== 'done').slice(0, 5);
     const today = new Date().toISOString().slice(0, 10);
+    const goalData = { leads, evidence: recentEvidence, testimonials, experiments, income: inc, sources: p.income_sources };
+    const goal = P.goalProgress(checkin, goalData);
+    const earlier = recentCheckins.filter(c => c.week_start !== week).slice(0, 4).map(c => Object.assign({}, c, { progress: P.goalProgress(c, goalData) }));
+    const openLeads = leads.filter(l => l.stage !== 'won' && l.stage !== 'lost').length;
+    const glance = {
+      income: income.current.total, goal: income.goal, claims: claims.length, held: P.claimCounts(claims).supported,
+      openTests: experiments.filter(x => x.status !== 'done').length, evidence: evidenceCount, testimonials: P.testimonialCounts(testimonials).collected,
+      metrics: metrics.length, channels: channels.filter(c => !c.archived_at).length, openLeads, leads: leads.length, published: !!p.proof_published
+    };
     res.render('app/overview', {
       title: p.name, tab: 'overview', income, steps, claims: P.byRisk(claims).slice(0, 5), counts: P.claimCounts(claims),
-      due, today, tcounts: P.testimonialCounts(testimonials), evidenceCount, nConn, checkin, week, recentCheckins: recentCheckins.filter(c => c.week_start !== week)
+      due, today, tcounts: P.testimonialCounts(testimonials), evidenceCount, nConn, checkin, week, goal, glance, recentCheckins: earlier,
+      editGoal: req.query.goal === 'edit'
     });
   } catch (e) { next(e); }
 });
 
+// The week's goal, its first step and what was learned. Only the fields a
+// form sends are changed.
 router.post('/p/:id/checkin', async (req, res) => {
-  const p = req.project;
-  const row = { project_id: p.id, user_id: req.user.id, week_start: P.weekStart(), learned: text(req.body.learned, 1000) || null, next_step: str(req.body.next_step, 300) || null };
+  const p = req.project, b = req.body || {};
+  const row = { project_id: p.id, user_id: req.user.id, week_start: P.weekStart() };
+  if ('learned' in b) row.learned = text(b.learned, 1000) || null;
+  if ('next_step' in b) row.next_step = str(b.next_step, 300) || null;
+  if ('goal' in b) {
+    row.goal = str(b.goal, 200) || null;
+    row.goal_measure = P.GOAL_MEASURES[b.goal_measure] ? b.goal_measure : 'none';
+    const t = Number(String(b.goal_target || '').replace(/[$,\s]/g, ''));
+    row.goal_target = row.goal_measure !== 'none' && t > 0 && t <= 1e8 ? t : null;
+    if (row.goal_measure !== 'count') row.goal_progress = 0;
+    row.goal_done = false;
+  }
   const { error } = await req.sb.from('checkins').upsert(row, { onConflict: 'project_id,week_start' });
   if (error) return fail(res, base(p), error);
-  back(res, base(p), 'Saved this week\'s note.');
+  toWeek(res, p, 'goal' in b ? (row.goal ? 'Goal set for this week.' : 'Goal cleared.') : 'Saved.');
+});
+
+// Moves a goal along: +1 / -1 on the member's own count, or checks it off.
+router.post('/p/:id/checkin/progress', async (req, res) => {
+  const p = req.project, week = P.weekStart();
+  const { data: c } = await req.sb.from('checkins').select('*').eq('project_id', p.id).eq('week_start', week).maybeSingle();
+  if (!c || !c.goal) return toWeek(res, p);
+  const a = req.body.action, upd = {};
+  if (a === 'plus') upd.goal_progress = Math.min(1e8, (Number(c.goal_progress) || 0) + 1);
+  else if (a === 'minus') upd.goal_progress = Math.max(0, (Number(c.goal_progress) || 0) - 1);
+  else if (a === 'done') upd.goal_done = true;
+  else if (a === 'undo') upd.goal_done = false;
+  else return toWeek(res, p);
+  const { error } = await req.sb.from('checkins').update(upd).eq('id', c.id);
+  if (error) return fail(res, base(p), error);
+  toWeek(res, p, a === 'done' ? 'Goal done. Nice work.' : null);
 });
 
 // --------------------------------------------------- claims and experiments

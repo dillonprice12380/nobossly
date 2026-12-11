@@ -12,11 +12,81 @@
   </div>
 </div>
 
+<% var G = glance, pg = '/app/p/' + project.id; %>
+<ul class="glance" aria-label="Project at a glance">
+  <li><a href="<%= pg %>/numbers"><span class="glance-k">Income this month</span><span class="glance-v"><%= P.money(G.income) %></span><span class="glance-s"><%= G.goal ? 'of ' + P.money(G.goal) + ' goal' : 'No goal set' %></span></a></li>
+  <li><a href="<%= pg %>/tests"><span class="glance-k">Claims</span><span class="glance-v"><%= G.claims %></span><span class="glance-s"><%= G.held %> held up, <%= G.openTests %> test<%= G.openTests === 1 ? '' : 's' %> open</span></a></li>
+  <li><a href="<%= pg %>/evidence"><span class="glance-k">Evidence</span><span class="glance-v"><%= G.evidence %></span><span class="glance-s"><%= G.testimonials %> testimonial<%= G.testimonials === 1 ? '' : 's' %></span></a></li>
+  <li><a href="<%= pg %>/numbers"><span class="glance-k">Numbers tracked</span><span class="glance-v"><%= G.metrics %></span><span class="glance-s"><%= nConn %> connection<%= nConn === 1 ? '' : 's' %></span></a></li>
+  <li><a href="<%= pg %>/channels"><span class="glance-k">Channels</span><span class="glance-v"><%= G.channels %></span><span class="glance-s"><%= G.openLeads %> open lead<%= G.openLeads === 1 ? '' : 's' %> of <%= G.leads %></span></a></li>
+  <li><a href="<%= pg %>/proof"><span class="glance-k">Proof page</span><span class="glance-v glance-word"><%= G.published ? 'Live' : 'Not yet' %></span><span class="glance-s"><%= G.published ? 'Published' : 'Publish when ready' %></span></a></li>
+</ul>
+
 <div class="app-grid">
   <div>
+    <section class="card wk-card" id="week" aria-labelledby="week-h">
+      <% var fmtD = function (d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }; var M = P.GOAL_MEASURES; var showForm = !goal || editGoal; %>
+      <div class="row"><h2 id="week-h" style="margin:0;font-size:1.15rem">This week's goal</h2><span class="small muted"><%= fmtD(week) %> to <%= fmtD(goal ? goal.weekEnd : P.goalProgress({ goal: 'x', week_start: week }).weekEnd) %></span></div>
+      <% if (!showForm) { var g = goal, unit = g.def.unit; %>
+        <p class="wk-goal"><%= checkin.goal %></p>
+        <% if (g.measure !== 'none' && (g.target || g.measure === 'count')) { %>
+          <p class="wk-count"><strong><%= g.def.money ? P.money(g.value) : Number(g.value).toLocaleString('en-US') %></strong><% if (g.target) { %> of <%= g.def.money ? P.money(g.target) : g.target %><% } %> <%= g.def.money ? '' : unit %><% if (g.done) { %> <span class="chip chip-success">Goal reached</span><% } %></p>
+          <% if (g.target) { %><div class="progress<%= g.done ? ' is-done' : '' %>" aria-label="Progress toward this week's goal"><span style="width:<%= g.pct %>%"></span></div><% } %>
+        <% } else if (g.done) { %><p class="wk-count"><span class="chip chip-success">Done</span></p><% } %>
+        <div class="row-start wk-actions">
+          <% if (g.def.auto) { %><span class="small muted">Counted from your <%= g.def.label.toLowerCase() %> since Monday.</span><% } %>
+          <% if (g.measure === 'count') { %>
+            <form method="post" action="/app/p/<%= project.id %>/checkin/progress"><input type="hidden" name="action" value="plus"><button class="btn btn-primary btn-sm">+1</button></form>
+            <% if (g.value > 0) { %><form method="post" action="/app/p/<%= project.id %>/checkin/progress"><input type="hidden" name="action" value="minus"><button class="btn btn-sm" aria-label="Take one off">-1</button></form><% } %>
+          <% } %>
+          <% if (g.measure === 'none' || (g.measure === 'count' && !g.target)) { %>
+            <form method="post" action="/app/p/<%= project.id %>/checkin/progress"><input type="hidden" name="action" value="<%= g.done ? 'undo' : 'done' %>"><button class="btn btn-sm <%= g.done ? '' : 'btn-primary' %>"><%= g.done ? 'Not done yet' : 'Mark it done' %></button></form>
+          <% } %>
+          <a class="small" href="?goal=edit#week">Change goal</a>
+        </div>
+        <% if (checkin.next_step) { %><p class="small wk-step"><span class="muted">First step:</span> <%= checkin.next_step %></p><% } %>
+      <% } else { %>
+        <form method="post" action="/app/p/<%= project.id %>/checkin" class="wk-form">
+          <label>What goal would you like to set for this week?<span class="hint">Something you can finish by Sunday that moves the project forward.</span>
+            <input name="goal" maxlength="200" required autocomplete="off" placeholder="e.g. Get 5 new leads from Instagram" value="<%= checkin ? checkin.goal || '' : '' %>"></label>
+          <div class="form-grid-2">
+            <label>How will you track it?<select name="goal_measure" data-wk-measure>
+              <% Object.keys(M).forEach(function (k) { %><option value="<%= k %>"<%= (checkin && checkin.goal_measure === k) || (!(checkin && checkin.goal) && k === 'leads') ? ' selected' : '' %>><%= M[k].label %><%= M[k].auto ? ' (counted for you)' : '' %></option><% }) %>
+            </select></label>
+            <label data-wk-target>Target by Sunday<input name="goal_target" inputmode="decimal" maxlength="12" placeholder="e.g. 5" value="<%= checkin && checkin.goal_target ? Number(checkin.goal_target) : '' %>"></label>
+          </div>
+          <label>First step<span class="hint">Optional. The very next thing you'll do.</span><input name="next_step" maxlength="300" value="<%= checkin ? checkin.next_step || '' : '' %>"></label>
+          <div class="row-start"><button class="btn btn-primary btn-sm"><%= goal ? 'Save goal' : 'Set this week\'s goal' %></button><% if (goal) { %><a class="btn btn-sm" href="/app/p/<%= project.id %>#week">Cancel</a><% } %></div>
+        </form>
+        <script>(function () { var s = document.querySelector('[data-wk-measure]'), t = document.querySelector('[data-wk-target]'); function f() { t.hidden = s.value === 'none'; } s.addEventListener('change', f); f(); })();</script>
+      <% } %>
+      <% if (due.length) { %>
+        <p class="small muted" style="margin-top:1.1rem">Tests still open:</p>
+        <ul class="list">
+          <% due.forEach(function (x) { var late = x.deadline && x.deadline < today; %>
+            <li class="row"><span><a href="/app/p/<%= project.id %>/tests?edit=<%= x.id %>#edit"><%= x.title %></a></span>
+              <span class="row-start"><span class="status status-<%= x.status %>"><%= x.status === 'running' ? 'Running' : 'Planned' %></span><% if (x.deadline) { %><span class="small <%= late ? '' : 'muted' %>" style="<%= late ? 'color:var(--danger)' : '' %>"><%= late ? 'Past due ' : 'Due ' %><%= fmtD(x.deadline) %></span><% } %></span></li>
+          <% }) %>
+        </ul>
+      <% } %>
+      <details class="wk-more"><summary class="small">Look back on the week<%= checkin && checkin.learned ? ' (saved)' : '' %></summary>
+        <form method="post" action="/app/p/<%= project.id %>/checkin" style="margin-top:.5rem">
+          <label>What did you learn this week?<textarea name="learned" maxlength="1000" rows="3" placeholder="One or two sentences is plenty."><%= checkin ? checkin.learned || '' : '' %></textarea></label>
+          <button class="btn btn-sm">Save</button>
+        </form>
+      </details>
+      <% if (recentCheckins.length) { %>
+        <details class="wk-more"><summary class="small">Earlier weeks</summary>
+          <ul class="list"><% recentCheckins.forEach(function (c) { var pr = c.progress; %><li><span class="small muted">Week of <%= fmtD(c.week_start) %></span>
+            <% if (c.goal) { %><br><strong><%= c.goal %></strong> <% if (pr && pr.done) { %><span class="chip chip-success">Reached</span><% } else if (pr && pr.target && pr.measure !== 'none') { %><span class="chip"><%= pr.def.money ? P.money(pr.value) : pr.value %> of <%= pr.def.money ? P.money(pr.target) : pr.target %></span><% } else { %><span class="chip">Not reached</span><% } %><% } %>
+            <% if (c.learned) { %><br><span class="small">Learned: <%= c.learned %></span><% } %>
+            <% if (!c.goal && c.next_step) { %><br><span class="small">Next: <%= c.next_step %></span><% } %></li><% }) %></ul>
+        </details>
+      <% } %>
+    </section>
     <section class="card goal-card" aria-labelledby="goal-h">
       <div class="row">
-        <h2 id="goal-h" style="margin:0;font-size:1.15rem">Income goal</h2>
+        <h2 id="goal-h" style="margin:0;font-size:1.15rem">Monthly income goal</h2>
         <a class="small" href="/app/p/<%= project.id %>/numbers#goal"><%= income.goal ? 'Change' : 'Set your goal' %></a>
       </div>
       <% if (income.goal) { %>
@@ -33,28 +103,7 @@
       </p>
     </section>
 
-    <section class="card" aria-labelledby="week-h">
-      <h2 id="week-h" style="font-size:1.15rem">This week</h2>
-      <% if (due.length) { %>
-        <p class="small muted">Tests still open:</p>
-        <ul class="list">
-          <% due.forEach(function (x) { var late = x.deadline && x.deadline < today; %>
-            <li class="row"><span><a href="/app/p/<%= project.id %>/tests?edit=<%= x.id %>#edit"><%= x.title %></a></span>
-              <span class="row-start"><span class="status status-<%= x.status %>"><%= x.status === 'running' ? 'Running' : 'Planned' %></span><% if (x.deadline) { %><span class="small <%= late ? '' : 'muted' %>" style="<%= late ? 'color:var(--danger)' : '' %>"><%= late ? 'Past due ' : 'Due ' %><%= new Date(x.deadline + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) %></span><% } %></span></li>
-          <% }) %>
-        </ul>
-      <% } %>
-      <form method="post" action="/app/p/<%= project.id %>/checkin" style="margin-top:.4rem">
-        <label>What did you learn this week?<textarea name="learned" maxlength="1000" rows="3" placeholder="One or two sentences is plenty."><%= checkin ? checkin.learned || '' : '' %></textarea></label>
-        <label>What will you do next?<input name="next_step" maxlength="300" value="<%= checkin ? checkin.next_step || '' : '' %>"></label>
-        <button class="btn btn-primary btn-sm"><%= checkin ? 'Update note' : 'Save note' %></button>
-      </form>
-      <% if (recentCheckins.length) { %>
-        <details style="margin-top:1rem"><summary class="small muted">Earlier weeks</summary>
-          <ul class="list"><% recentCheckins.forEach(function (c) { %><li><span class="small muted">Week of <%= new Date(c.week_start + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) %></span><br><%= c.learned || '' %><% if (c.next_step) { %><br><span class="small">Next: <%= c.next_step %></span><% } %></li><% }) %></ul>
-        </details>
-      <% } %>
-    </section>
+    
 
     <section class="card" aria-labelledby="claims-h">
       <div class="row"><h2 id="claims-h" style="margin:0;font-size:1.15rem">What you are proving</h2><a class="small" href="/app/p/<%= project.id %>/tests">All claims</a></div>
@@ -79,15 +128,6 @@
         </div>
       </section>
     <% } %>
-    <section class="card">
-      <h2 style="font-size:1.05rem">Evidence so far</h2>
-      <dl class="kv" style="margin-top:.4rem">
-        <dt>Notes and interviews</dt><dd><%= evidenceCount %></dd>
-        <dt>Testimonials</dt><dd><%= tcounts.collected %><% if (tcounts.attested) { %> (<%= tcounts.attested %> attested)<% } %></dd>
-        <dt>Connections</dt><dd><%= nConn %></dd>
-      </dl>
-      <p class="small" style="margin-top:.8rem"><a href="/app/p/<%= project.id %>/evidence">Log evidence</a> or <a href="/connections">connect a source</a></p>
-    </section>
     <section class="card">
       <h2 style="font-size:1.05rem">Suggested connections</h2>
       <ul class="list"><% kind.connect.forEach(function (c) { var x = K.CONNECT[c]; if (!x) return; %><li><a href="<%= x.href %>"><%= x.label %></a></li><% }) %></ul>
