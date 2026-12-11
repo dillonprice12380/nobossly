@@ -18,9 +18,9 @@ community. It links to no coaching partner; old `/go/` links redirect home.
 
 Payments are marked `from_owner` when the payer email the source reports
 (Stripe, Gumroad, Square) matches the owner's login email
-(`markOwner` in `src/connections/common.js`). The migration clears
-`payment_connections.synced_through` for those providers once, so the next sync
-re-reads the last year and flags older payments too. Shopify, affiliate networks and
+(`markOwner` in `src/connections/common.js`). The migration sets
+`payment_connections.owner_recheck` once, so the next sync re-reads the last
+year and flags older payments, without re-adding payments the owner deleted. Shopify, affiliate networks and
 banks don't report a payer email, so they are not checked. The testimonial form
 refuses the owner's own email and signed-in owner, and a public page treats any
 older one from that email as self-reported. The income badge only uses the

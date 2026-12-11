@@ -123,15 +123,16 @@ async function syncConnection(sc, conn, { fetchImpl = fetch, now = new Date() } 
   const key = k.key;
 
   const nowUnix = Math.floor(now.getTime() / 1000);
-  const since = conn.synced_through
+  const since = conn.synced_through && !conn.owner_recheck
     ? Math.floor(new Date(conn.synced_through).getTime() / 1000) - OVERLAP_SECONDS
     : nowUnix - FIRST_SYNC_DAYS * 86400;
   const got = await chargesSince(fetchImpl, key, since);
   if (got.error && !got.charges.length) return fail(got.error);
 
-  const { markOwner, flagOwner } = require('./connections/common');
+  const { markOwner, flagOwner, recheckFrom } = require('./connections/common');
   const marked = await markOwner(sc, conn.user_id, got.charges.map(ch => rowOf(conn.user_id, ch)).filter(Boolean));
-  const rows = marked.rows;
+  const from = recheckFrom(conn);
+  const rows = from ? marked.rows.filter(r => r.entry_date >= from) : marked.rows;
   // Already logged by hand or from a CSV (no external_id, same day and amount)?
   // Then it is the same payment: skip it rather than count it twice.
   let skipped = 0, fresh = rows;
@@ -171,7 +172,8 @@ async function syncConnection(sc, conn, { fetchImpl = fetch, now = new Date() } 
   await sc.from('payment_connections').update({
     status: got.error ? 'error' : 'active', last_error: got.error ? got.error.slice(0, 300) : null,
     last_synced_at: now.toISOString(), synced_through: through,
-    imported_count: (conn.imported_count || 0) + imported
+    imported_count: (conn.imported_count || 0) + imported,
+    ...(conn.owner_recheck && !got.error ? { owner_recheck: false } : {})
   }).eq('id', conn.id);
   return { imported, skipped, error: got.error || null, invoices: got.invoices };
 }
@@ -179,9 +181,11 @@ async function syncConnection(sc, conn, { fetchImpl = fetch, now = new Date() } 
 // The background pass: every connection not synced in the last few hours.
 async function runAll(sc, { fetchImpl = fetch, now = new Date(), limit = 50 } = {}) {
   const cutoff = new Date(now.getTime() - EVERY_HOURS * 3600000).toISOString();
-  const { data: due, error } = await sc.from('payment_connections')
-    .select('id, user_id, provider, status, last_synced_at, synced_through, imported_count')
+  const dueWith = cols => sc.from('payment_connections').select(cols)
     .eq('provider', 'stripe').or('last_synced_at.is.null,last_synced_at.lt.' + cutoff).limit(limit);
+  const cols = 'id, user_id, provider, status, last_synced_at, synced_through, imported_count';
+  let { data: due, error } = await dueWith(cols + ', owner_recheck');
+  if (error) ({ data: due, error } = await dueWith(cols));   // before the owner_recheck migration
   if (error) return { skipped: 'connections not ready' };
   const out = { connections: (due || []).length, imported: 0, errors: 0 };
   for (const conn of due || []) {

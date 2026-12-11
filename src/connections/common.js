@@ -40,8 +40,9 @@ async function fail(sc, conn, error, now = new Date()) {
  */
 async function saveIncome(sc, conn, rows, { now = new Date(), through = now, error = null, provider = 'the service' } = {}) {
   const marked = await markOwner(sc, conn.user_id, rows);
+  const from = recheckFrom(conn);
   rows = marked.rows;
-  let skipped = 0, fresh = rows;
+  let skipped = 0, fresh = from ? rows.filter(r => r.entry_date >= from) : rows;
   if (rows.length) {
     const first = rows.reduce((m, r) => (r.entry_date < m ? r.entry_date : m), rows[0].entry_date);
     const { data: logged } = await sc.from('revenue_entries').select('entry_date, amount, external_id')
@@ -52,7 +53,7 @@ async function saveIncome(sc, conn, rows, { now = new Date(), through = now, err
       const k = String(m.entry_date).slice(0, 10) + '|' + Math.round(Number(m.amount) * 100);
       byHand.set(k, (byHand.get(k) || 0) + 1);
     }
-    fresh = rows.filter(r => {
+    fresh = fresh.filter(r => {
       const k = r.entry_date + '|' + Math.round(r.amount * 100);
       if (byHand.get(k)) { byHand.set(k, byHand.get(k) - 1); skipped++; return false; }
       return true;
@@ -71,7 +72,8 @@ async function saveIncome(sc, conn, rows, { now = new Date(), through = now, err
   await sc.from('payment_connections').update({
     status: error ? 'error' : 'active', last_error: error ? String(error).slice(0, 300) : null,
     last_synced_at: now.toISOString(), synced_through: mark ? mark.toISOString() : null,
-    imported_count: (conn.imported_count || 0) + imported
+    imported_count: (conn.imported_count || 0) + imported,
+    ...(conn.owner_recheck && !error ? { owner_recheck: false } : {})
   }).eq('id', conn.id);
   return { imported, skipped, error: error || null };
 }
@@ -116,8 +118,14 @@ async function flagOwner(sc, userId, ownIds) {
 // The first read goes back a year; later ones re-read a couple of days for
 // payments that settle late.
 const FIRST_DAYS = 365, OVERLAP_DAYS = 2;
+// A one-time owner recheck re-reads a year but only adds payments from where the
+// last sync got to, so payments the owner deleted are not added back.
+function recheckFrom(conn) {
+  if (!conn.owner_recheck || !conn.synced_through) return null;
+  return new Date(new Date(conn.synced_through).getTime() - OVERLAP_DAYS * 86400000).toISOString().slice(0, 10);
+}
 function sinceOf(conn, now = new Date()) {
-  return conn.synced_through
+  return conn.synced_through && !conn.owner_recheck
     ? new Date(new Date(conn.synced_through).getTime() - OVERLAP_DAYS * 86400000)
     : new Date(now.getTime() - FIRST_DAYS * 86400000);
 }
@@ -146,4 +154,4 @@ const redirectUri = provider => SITE + '/budget/connect/' + provider + '/callbac
 // Connections that feed Channels & leads come back to the channels area.
 const channelRedirectUri = provider => SITE + '/app/channels/connect/' + provider + '/callback';
 
-module.exports = { call, form, secretOf, store, fail, saveIncome, incomeRow, sinceOf, newState, checkState, redirectUri, channelRedirectUri, SITE, FIRST_DAYS, markOwner, flagOwner };
+module.exports = { call, form, secretOf, store, fail, saveIncome, incomeRow, sinceOf, newState, checkState, redirectUri, channelRedirectUri, SITE, FIRST_DAYS, markOwner, flagOwner, recheckFrom };

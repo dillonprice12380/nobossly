@@ -151,6 +151,18 @@ function fakeSc(store) {
     const plain = { _keys: { c1: KEY }, payment_connections: [{ id: 'c1', user_id: 'me', provider: 'stripe', status: 'active', imported_count: 0 }], revenue_entries: [] };
     await stripe.syncConnection(fakeSc(plain), plain.payment_connections[0], { fetchImpl: fakeStripe([charge('ch_n', '2026-11-03', 100)]), now: NOW });
     ok('...and rows with no owner payment do not send the new column', !('from_owner' in plain.revenue_entries[0]));
+
+    // The one-time recheck re-reads a year, marks older owner payments, and does not bring back deleted ones.
+    const re = { _keys: { c1: KEY }, _emails: { me: 'owner@example.com' },
+      payment_connections: [{ id: 'c1', user_id: 'me', provider: 'stripe', status: 'active', imported_count: 1, synced_through: '2026-11-10T00:00:00.000Z', owner_recheck: true }],
+      revenue_entries: [{ id: 'k', user_id: 'me', entry_type: 'revenue', entry_date: '2026-10-02', amount: 9, external_id: 'stripe:ch_kept', from_owner: false }] };
+    const api3 = fakeStripe([charge('ch_kept', '2026-10-02', 900, { receipt_email: 'owner@example.com' }), charge('ch_gone', '2026-10-01', 4000), charge('ch_late', '2026-11-15', 700)]);
+    await stripe.syncConnection(fakeSc(re), re.payment_connections[0], { fetchImpl: api3, now: NOW });
+    const ids = re.revenue_entries.map(x => x.external_id);
+    ok('the owner recheck reads a year back', api3.calls[0].url.searchParams.get('created[gte]') === String(t('2026-11-20T12:00:00Z') - 365 * 86400));
+    ok('...marks an older owner payment', re.revenue_entries.find(x => x.external_id === 'stripe:ch_kept').from_owner === true);
+    ok('...does not add back a payment the owner deleted, but adds new ones', !ids.includes('stripe:ch_gone') && ids.includes('stripe:ch_late'));
+    ok('...and only runs once', re.payment_connections[0].owner_recheck === false);
   }
   {
     const store = { _keys: { c1: KEY }, payment_connections: [{ id: 'c1', user_id: 'me', provider: 'stripe', status: 'active', imported_count: 0 }], revenue_entries: [] };

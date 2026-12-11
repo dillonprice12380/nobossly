@@ -173,6 +173,9 @@
     "2026-12-11_from_owner.sql": {
       "revenue_entries": [
         "from_owner"
+      ],
+      "payment_connections": [
+        "owner_recheck"
       ]
     }
   }

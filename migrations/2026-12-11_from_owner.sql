@@ -4,7 +4,8 @@
 -- Run before deploying the code that writes it.
 alter table public.revenue_entries add column if not exists from_owner boolean default false;
 
--- One-time re-read: clearing the cursor makes the next sync read the last year
--- again, so payments saved before this change get checked for the owner's
--- email too. Saved payments are not added twice; re-running only repeats the read.
-update public.payment_connections set synced_through = null where provider in ('stripe', 'gumroad', 'square');
+-- One-time recheck: the next sync of each connection re-reads the last year to
+-- mark older payments from the owner's email, without re-adding payments the
+-- owner deleted (src/connections/common.js recheckFrom). Cleared after it runs.
+alter table public.payment_connections add column if not exists owner_recheck boolean default false;
+update public.payment_connections set owner_recheck = true where provider in ('stripe', 'gumroad', 'square') and synced_through is not null;
