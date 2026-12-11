@@ -26,7 +26,7 @@ router.get('/', (req, res) => {
   render(res, 'site/home', 'NoBossly', 'NoBossly is a free proof workspace for founders, creators, freelancers and local businesses. Test what matters, log what customers say, connect your real numbers and share one page that shows it working.', { bare: true,
     sources: ['stripe', 'shopify', 'affiliate', 'csv', 'hand', 'quotes'].map(c => ({ key: c, name: SOURCES[c][0], label: SOURCES[c][1], text: SOURCES[c][2] })) });
 });
-router.get('/how-it-works', (req, res) => render(res, 'site/how', 'How it works', 'Projects, claims and tests, evidence and testimonials, connected numbers, channel tests, leads and a proof page where every number is labeled by where it came from.', { bare: true,
+router.get('/how-it-works', (req, res) => render(res, 'site/how', 'How it works', 'Projects, weekly goals, evidence and testimonials, connected numbers, channels, leads and a proof page where every number is labeled by where it came from.', { bare: true,
   sources: ['stripe', 'shopify', 'affiliate', 'app_data', 'csv', 'hand', 'quotes'].map(c => ({ key: c, name: SOURCES[c][0], label: SOURCES[c][1], text: SOURCES[c][2] })) }));
 router.get('/for', (req, res) => render(res, 'site/for_index', 'Who it\'s for', 'NoBossly works for startups, content creators, freelancers, local businesses, online stores and publishers. Each starts with the numbers that matter for that kind of business.', { bare: true,
   types: K.LIST.filter(k => k.key !== 'other' && FOR[k.key]).map(k => ({ key: k.key, label: k.label, plural: FOR_PLURAL[k.key] || k.label.toLowerCase(), h1: FOR[k.key].h1, lead: FOR[k.key].lead, metrics: k.metrics.map(m => m.label), example: { name: FOR[k.key].example.name, rows: FOR[k.key].example.rows } })) }));

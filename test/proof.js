@@ -110,7 +110,8 @@ ok('collected counts every one; shown only those allowed and displayed', (c => c
 ok('weeks start on Monday', P.weekStart(new Date('2026-12-03T12:00:00Z')) === '2026-11-30' && P.weekStart(new Date('2026-12-06T12:00:00Z')) === '2026-11-30');
 ok('slugs are simple and unique-ish', P.newSlug("Ana's Bakery & Café", () => 'ab12') === 'ana-s-bakery-cafe-ab12' && P.isSlug(P.newSlug('!!', () => 'zz99')) && !P.isSlug('Bad Slug'));
 const steps = P.firstSteps({ id: 'p1', goal_monthly: 100, proof_published: false }, { claims: 1, evidence: 0, connections: 0, incomeRows: 3 });
-ok('first steps come from the data', steps.map(s => s.done).join(',') === 'true,true,false,true,false');
+ok('first steps come from the data, without the claims step while Claims & tests is shelved', steps.map(s => s.done).join(',') === 'true,false,true,false' && !steps.some(s => s.key === 'claim'));
+
 
 console.log('\nBuilder types:');
 ok('six types plus blank', K.LIST.length === 7 && K.isKind('creator') && !K.isKind('nope') && K.get('nope').key === 'other');
@@ -137,7 +138,7 @@ const pm = page.build(data, { now: NOW });
 ok('income shows as a range unless exact is chosen', pm.income.pace === '$1,000 to $2,500' && !pm.income.exact);
 ok('exact amounts when chosen', page.build(Object.assign({}, data, { project: Object.assign({}, data.project, { proof_settings: { income_exact: true } }) }), { now: NOW }).income.pace === '$1,200');
 ok('numbers with no value are left off; connected ones are verified', pm.metrics.length === 2 && pm.metrics.find(x => x.label === 'Users').provenance === 'verified' && pm.metrics.find(x => x.label === 'Orders').provenance === 'self');
-ok('tests: counts and what was learned', pm.tests.counts.supported === 1 && pm.tests.experiments === 2 && pm.tests.learned.length === 1);
+ok('tests stay off the proof page while Claims & tests is shelved', pm.tests === null);
 ok('testimonials: attested first, hidden and private ones left off', pm.testimonials.length === 2 && pm.testimonials[0].provenance === 'attested' && pm.testimonials[1].relationship === 'Friend or family');
 ok('...but every one stays in the collected count', pm.tcounts.collected === 4 && pm.tcounts.displayed === 2);
 ok('a broken connection is not listed as a source', pm.sources.length === 1 && pm.sources[0].label === 'Stripe');
@@ -423,7 +424,7 @@ console.log('\nEvery new page renders:');
 const ROOT = path.join(__dirname, '..');
 const base = {
   title: 'T', user: { id: 'u', email: 'a@b.c' }, profile: { username: 'ana', display_name: 'Ana', is_admin: false }, currentPath: '/app',
-  flags: require('../src/features').FLAGS, msg: 'Saved.', P, K, canonicalUrl: 'https://nobossly.com/x', metaDescription: 'd'
+  flags: require('../src/features').FLAGS, F: require('../src/features'), msg: 'Saved.', P, K, canonicalUrl: 'https://nobossly.com/x', metaDescription: 'd'
 };
 const render = (f, d) => {
   try { return ejs.render(fs.readFileSync(path.join(ROOT, 'views', f), 'utf8'), Object.assign({}, base, d), { filename: path.join(ROOT, 'views', f) }); }
@@ -540,10 +541,17 @@ ok('...and labels each testimonial', proofHtml.includes('pv-attested') && proofH
 ok('...and never prints a customer email', !proofHtml.includes('@') || !/[\w.-]+@[\w-]+\.\w+/.test(proofHtml.replace(/https?:\/\/\S+/g, '')));
 ok('the project bar shows on project pages', render('app/overview.ejs', pages['app/overview.ejs']).includes('aria-label="Project"'));
 {
+  const F = require('../src/features');
+  const ovh = render('app/overview.ejs', pages['app/overview.ejs']);
+  ok('Claims & tests is shelved: no tab, no claim card or tile, no tests goal, and the proof page skips tests', !F.on('claims') && !ovh.includes('>Claims &amp; tests<') && !ovh.includes('What you are proving') && !ovh.includes('glance-k">Claims') && !ovh.includes('Add a claim') && !ovh.includes('value="tests"') && !ovh.includes('Tests still open') && /if \(!require\('\.\.\/features'\)\.on\('claims'\)\) return res\.redirect/.test(fs.readFileSync(path.join(ROOT, 'src', 'routes', 'app.js'), 'utf8')));
+  const evh = render('app/evidence.ejs', pages['app/evidence.ejs']);
+  ok('evidence asks for a good or bad sign instead of a claim while shelved', !evh.includes('name="claim_id"') && evh.includes('Good or bad sign?'));
+}
+{
   const ov = pages['app/overview.ejs'];
   const h = render('app/overview.ejs', ov);
   if (process.env.DUMP_OV) { fs.writeFileSync(process.env.DUMP_OV, h); fs.writeFileSync(process.env.DUMP_OV.replace('.html', '_blank.html'), render('app/overview.ejs', Object.assign({}, ov, { checkin: null, goal: null }))); }
-  ok('Overview opens with a glance at every section', ['Income this month', 'Claims', 'Evidence', 'Numbers tracked', 'Channels', 'Proof page'].every(k => h.includes('glance-k">' + k)) && h.includes('2 open leads of 9') && h.includes('of $3,000 goal'));
+  ok('Overview opens with a glance at every section', ['Income this month', 'Evidence', 'Numbers tracked', 'Channels', 'Proof page'].every(k => h.includes('glance-k">' + k)) && h.includes('2 open leads of 9') && h.includes('of $3,000 goal'));
   ok('this week shows the goal, counted for you, with progress and the first step', h.includes("This week's goal") && h.includes('Get 5 new leads from Instagram') && h.includes('<strong>2</strong> of 5 leads') && h.includes('width:40%') && h.includes('Counted from your new leads') && h.includes('First step:') && h.includes('Reached'));
   const blank = render('app/overview.ejs', Object.assign({}, ov, { checkin: null, goal: null }));
   ok('with no goal yet, Overview asks what goal to set for the week', blank.includes('What goal would you like to set for this week?') && blank.includes('name="goal_measure"') && blank.includes('name="goal_target"') && !blank.includes('What did you learn this week?</label>') && blank.includes('Look back on the week'));

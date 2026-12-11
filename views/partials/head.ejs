@@ -68,7 +68,7 @@
     <a class="project-name" href="<%= _b %>"><%= project.name %></a>
     <nav class="tabs" aria-label="Project">
       <a href="<%= _b %>"<%- _t === 'overview' ? ' aria-current="page"' : '' %>>Overview</a>
-      <a href="<%= _b %>/tests"<%- _t === 'tests' ? ' aria-current="page"' : '' %>>Claims &amp; tests</a>
+      <% if (F.on('claims')) { %><a href="<%= _b %>/tests"<%- _t === 'tests' ? ' aria-current="page"' : '' %>>Claims &amp; tests</a><% } %>
       <a href="<%= _b %>/evidence"<%- _t === 'evidence' ? ' aria-current="page"' : '' %>>Evidence</a>
       <a href="<%= _b %>/numbers"<%- _t === 'numbers' ? ' aria-current="page"' : '' %>>Numbers</a>
       <a href="<%= _b %>/channels"<%- _t === 'channels' ? ' aria-current="page"' : '' %>>Channels &amp; leads</a>

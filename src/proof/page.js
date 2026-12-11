@@ -41,7 +41,7 @@ function build(data, { now = new Date() } = {}) {
   }).filter(m => m.has);
 
   let tests = null;
-  if (s.show_tests) {
+  if (s.show_tests && require('../features').on('claims')) {
     const claims = data.claims || [];
     const done = (data.experiments || []).filter(x => x.status === 'done');
     tests = {

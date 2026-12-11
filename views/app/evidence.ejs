@@ -4,7 +4,7 @@
    var shown = filter ? evidence.filter(function (e) { return e.kind === filter; }) : evidence; %>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 <div class="page-head">
-  <div><h1>Evidence</h1><p class="muted">What customers said and did, in one place, tied to the claim it supports or undercuts.</p></div>
+  <div><h1>Evidence</h1><p class="muted">What customers said and did, in one place<%= F.on('claims') ? ', tied to the claim it supports or undercuts' : '' %>.</p></div>
 </div>
 
 <div class="app-grid">
@@ -48,13 +48,13 @@
         <% shown.forEach(function (e) { %>
           <li>
             <div class="row">
-              <div class="row-start"><span class="chip"><%= K.EVIDENCE_KINDS[e.kind] %></span><% if (e.signal) { %><span class="status status-<%= e.signal === 'for' ? 'supported' : e.signal === 'against' ? 'refuted' : 'mixed' %>"><%= e.signal === 'for' ? 'For' : e.signal === 'against' ? 'Against' : 'Neutral' %></span><% } %><span class="small muted"><%= fmtDate(e.occurred_on) %></span></div>
+              <div class="row-start"><span class="chip"><%= K.EVIDENCE_KINDS[e.kind] %></span><% if (e.signal) { %><span class="status status-<%= e.signal === 'for' ? 'supported' : e.signal === 'against' ? 'refuted' : 'mixed' %>"><%= e.signal === 'for' ? (F.on('claims') ? 'For' : 'Good sign') : e.signal === 'against' ? (F.on('claims') ? 'Against' : 'Bad sign') : 'Neutral' %></span><% } %><span class="small muted"><%= fmtDate(e.occurred_on) %></span></div>
               <form method="post" action="/app/p/<%= project.id %>/evidence/<%= e.id %>/delete" data-confirm="Delete this?"><button class="btn-link small" style="color:var(--muted)">Delete</button></form>
             </div>
             <p style="margin-top:.3rem;font-weight:600"><%= e.title %><% if (e.source_name) { %> <span class="muted" style="font-weight:400">with <%= e.source_name %></span><% } %></p>
             <% if (e.body) { %><p class="small" style="white-space:pre-line"><%= e.body %></p><% } %>
             <% if (e.url) { %><p class="small"><a href="<%= e.url %>" rel="noopener nofollow" target="_blank">Open link</a></p><% } %>
-            <% if (e.claim_id && claimText[e.claim_id]) { %><p class="tiny muted">About: <%= claimText[e.claim_id] %></p><% } %>
+            <% if (F.on('claims') && e.claim_id && claimText[e.claim_id]) { %><p class="tiny muted">About: <%= claimText[e.claim_id] %></p><% } %>
           </li>
         <% }) %>
       </ul>
@@ -71,9 +71,10 @@
         <label>What they said or did<textarea name="body" maxlength="5000" rows="4" placeholder="Their words are worth more than your summary."></textarea></label>
         <div class="form-grid">
           <label>Date<input type="date" name="occurred_on"></label>
-          <label>For or against?<select name="signal"><option value="">Not sure</option><option value="for">For the claim</option><option value="against">Against the claim</option><option value="neutral">Neutral</option></select></label>
+          <% if (F.on('claims')) { %><label>For or against?<select name="signal"><option value="">Not sure</option><option value="for">For the claim</option><option value="against">Against the claim</option><option value="neutral">Neutral</option></select></label>
+          <% } else { %><label>Good or bad sign?<select name="signal"><option value="">Not sure</option><option value="for">Good sign</option><option value="against">Bad sign</option><option value="neutral">Neutral</option></select></label><% } %>
         </div>
-        <label>Claim<select name="claim_id"><option value="">None</option><% claims.forEach(function (c) { %><option value="<%= c.id %>"><%= c.statement.slice(0, 70) %></option><% }) %></select></label>
+<% if (F.on('claims')) { %><label>Claim<select name="claim_id"><option value="">None</option><% claims.forEach(function (c) { %><option value="<%= c.id %>"><%= c.statement.slice(0, 70) %></option><% }) %></select></label><% } %>
         <label>Link <span class="hint">Optional: a recording, document or post</span><input name="url" type="url" maxlength="500"></label>
         <button class="btn btn-primary btn-sm">Save</button>
       </form>

@@ -23,7 +23,7 @@
     <fieldset><legend>What to show</legend>
       <label class="check"><input type="checkbox" name="show_income" value="1" <%= on('show_income', true) ? 'checked' : '' %>> Income and progress to my goal</label>
       <label class="check" style="margin-left:1.6rem"><input type="checkbox" name="income_exact" value="1" <%= on('income_exact', false) ? 'checked' : '' %>> Show exact amounts <span class="muted small">(otherwise a range, such as $1,000 to $2,500 a month)</span></label>
-      <label class="check"><input type="checkbox" name="show_tests" value="1" <%= on('show_tests', true) ? 'checked' : '' %>> Claims tested and what I learned</label>
+      <% if (F.on('claims')) { %><label class="check"><input type="checkbox" name="show_tests" value="1" <%= on('show_tests', true) ? 'checked' : '' %>> Claims tested and what I learned</label><% } %>
       <label class="check"><input type="checkbox" name="show_testimonials" value="1" <%= on('show_testimonials', true) ? 'checked' : '' %>> Testimonials (<%= tcounts.displayed %> shown of <%= tcounts.collected %> collected; the page always states both numbers)</label>
       <label class="check"><input type="checkbox" name="show_connections" value="1" <%= on('show_connections', true) ? 'checked' : '' %>> Which sources are connected, and since when</label>
     </fieldset>
