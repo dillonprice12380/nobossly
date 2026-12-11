@@ -567,6 +567,7 @@ ok('a snapshot page says when it was taken, shows its fingerprint and offers the
 ok('...and the customer count', snapHtml.includes('3 paying customers in the last 12 months. The largest paid 50%') && snapHtml.includes('known for 80%'));
 ok('a snapshot that fails its fingerprint says not to rely on it', render('proof/page.ejs', Object.assign({}, pages['proof/page.ejs#snapshot'], { snap: Object.assign({}, pages['proof/page.ejs#snapshot'].snap, { matches: false }) })).includes('does not match its fingerprint'));
 ok('the live page shows no snapshot bar', !proofHtml.includes('Snapshot taken'));
+ok('a snapshot page, whose link is private, is not sent to analytics', !render('proof/page.ejs', Object.assign({}, pages['proof/page.ejs#snapshot'], { noAnalytics: true })).includes('googletagmanager') && proofHtml.includes('googletagmanager'));
 const withSnaps = render('app/proof.ejs', Object.assign({}, pages['app/proof.ejs'], { snapshots: [{ id: 's1', code: snapRow.code, taken_at: '2026-12-03T15:00:00+00:00', sha256: snapRow.sha256 }] }));
 ok('the proof tab takes snapshots and lists them with open, PDF and delete', withSnaps.includes('/proof/snapshot"') && withSnaps.includes('/snapshot/' + snapRow.code + '.pdf') && withSnaps.includes('/proof/snapshot/s1/delete') && withSnaps.includes('Dec 3, 2026'));
 const appProof = render('app/proof.ejs', Object.assign({}, pages['app/proof.ejs'], { project: Object.assign({}, project, { proof_published: false }) }));

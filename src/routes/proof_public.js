@@ -123,7 +123,7 @@ router.get('/snapshot/:code', async (req, res, next) => {
     if (!s) return noSnapshot(res);
     res.set('Cache-Control', 'no-store');
     res.render('proof/page', {
-      title: s.model.name + ' proof snapshot', m: s.model, P, bare: true, noindex: true,
+      title: s.model.name + ' proof snapshot', m: s.model, P, bare: true, noindex: true, noAnalytics: true,
       snap: { taken: s.model.taken, matches: s.matches, sha256: s.sha256, short: SNAP.short(s.sha256), pdf: '/snapshot/' + s.code + '.pdf', json: '/snapshot/' + s.code + '.json', live: s.project.proof_published ? '/proof/' + s.project.slug : null },
       canonicalUrl: s.url
     });
