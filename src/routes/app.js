@@ -766,7 +766,7 @@ router.get('/p/:id/proof', async (req, res, next) => {
     const [metrics, testimonials, snapshots] = await Promise.all([
       S.rows(req.sb.from('metrics').select('id, label, public').eq('project_id', p.id).order('sort')),
       S.rows(req.sb.from('testimonials').select('id, source, email_confirmed_at, consent_public, displayed').eq('project_id', p.id)),
-      S.rows(req.sb.from('proof_snapshots').select('id, code, taken_at, sha256').eq('project_id', p.id).order('taken_at', { ascending: false }).limit(20))
+      S.rows(req.sb.from('proof_snapshots').select('id, code, taken_at, sha256').eq('project_id', p.id).order('taken_at', { ascending: false }))
     ]);
     const site = (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, '');
     res.render('app/proof', { title: K.tabLabel(p, 'proof'), tab: 'proof', metrics, tcounts: P.testimonialCounts(testimonials), s: p.proof_settings || {}, proofUrl: site + '/proof/' + p.slug, site, collectUrl: site + '/t/' + p.collect_token, snapshots, SNAP });
