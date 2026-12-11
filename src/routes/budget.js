@@ -364,9 +364,10 @@ const service = () => { try { return serviceClient(); } catch (_) { return null;
 const back = (m, path = '/budget/connect/stripe') => path + '?msg=' + encodeURIComponent(m);
 
 async function myConnection(req) {
-  const { data, error } = await req.sb.from('payment_connections')
-    .select('id, provider, key_hint, status, last_error, last_synced_at, synced_through, imported_count, created_at')
-    .eq('user_id', req.user.id).eq('provider', 'stripe').maybeSingle();
+  const cols = 'id, provider, key_hint, status, last_error, last_synced_at, synced_through, imported_count, created_at';
+  const read = c => req.sb.from('payment_connections').select(c).eq('user_id', req.user.id).eq('provider', 'stripe').maybeSingle();
+  let { data, error } = await read(cols + ', owner_recheck');
+  if (error) ({ data, error } = await read(cols));   // before the owner_recheck migration
   return { conn: data || null, ready: !error };
 }
 const syncedMsg = r => (r.error ? r.error
