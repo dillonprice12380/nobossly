@@ -14,6 +14,7 @@ function statementView(st, amount, exact) {
     from: st.months[0].label, to: st.months[st.months.length - 1].label,
     avg3: amount(st.avg3), avg6: amount(st.avg6), avg12: amount(st.avg12), total: amount(st.total),
     low: month(st.low), high: month(st.high), withIncome: st.withIncome, verifiedShare: st.verifiedShare, bank: st.bank,
+    label: P.shareLabel(st.months.reduce((t, m) => ({ verified: t.verified + m.verified, imported: t.imported + m.imported, self: t.self + m.self, total: t.total + m.total }), { verified: 0, imported: 0, self: 0, total: 0 })),
     months: st.months.map(month),
     raw: exact ? { avg3: st.avg3, avg12: st.avg12 } : null
   };

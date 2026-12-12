@@ -98,7 +98,8 @@ function pdf(m, s, { compress = true } = {}) {
     h2(st ? 'Income statement' : 'Income');
     if (st) body().text('The 12 full months from ' + st.from + ' to ' + st.to + (inc.exact ? '' : ', shown as ranges') + '.', { continued: true });
     else body().text('Monthly pace: ' + safe(inc.pace) + ', averaged over the last three full months' + (inc.exact ? '' : ' (shown as a range)') + '.', { continued: true });
-    if (inc.label === 'verified' || inc.label === 'mixed') { body(9, inc.label === 'verified' ? COLOR.verified : MUTED, 'Helvetica-Bold').text('  ' + inc.verifiedShare + '% VERIFIED'); } else tag(inc.label);
+    const lab = st ? st.label : inc.label, share = st ? st.verifiedShare : inc.verifiedShare;
+    if (lab === 'verified' || lab === 'mixed') { body(9, lab === 'verified' ? COLOR.verified : MUTED, 'Helvetica-Bold').text('  ' + share + '% VERIFIED'); } else tag(lab);
     if (st) {
       body().text('Average a month: ' + safe(st.avg12) + ' over the last 12 months, ' + safe(st.avg6) + ' over 6, ' + safe(st.avg3) + ' over 3.');
       body().text(st.withIncome + ' of 12 months had income. Lowest: ' + st.low.label + ', ' + safe(st.low.total) + '. Highest: ' + st.high.label + ', ' + safe(st.high.total) + '.');

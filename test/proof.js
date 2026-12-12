@@ -180,6 +180,10 @@ const incPm = page.build(incData, { now: NOW });
 const incRanged = page.build(Object.assign({}, incData, { project: Object.assign({}, incData.project, { proof_settings: { income_exact: false } }) }), { now: NOW });
 ok('a Self-employed income page carries an income statement; other types do not', !!incPm.income.statement && incPm.income.statement.months.length === 12 && !pm.income.statement);
 ok('exact amounts, and the rent check numbers, only when the owner shows exact amounts', typeof incPm.income.statement.raw.avg12 === 'number' && incRanged.income.statement.raw === null && / to /.test(incRanged.income.statement.months.find(m => m.total !== '$0').total || ' to '));
+{
+  const old = page.build(Object.assign({}, incData, { incomeRows: [{ amount: 900, entry_date: '2024-03-01', external_id: 'stripe:old' }, { amount: 100, entry_date: '2026-11-02' }] }), { now: NOW });
+  ok('the statement\'s label counts only its own 12 months', old.income.label === 'verified' && old.income.statement.label === 'self' && old.income.statement.verifiedShare === 0);
+}
 ok('a snapshot keeps the statement', !!SNAPSHOT_FREEZE(incRanged).income.statement && SNAPSHOT_FREEZE(incRanged).income.statement.raw === null);
 const hidden = page.build(Object.assign({}, data, { project: Object.assign({}, data.project, { proof_settings: { show_income: false, show_tests: false, show_testimonials: false, show_connections: false } }) }), { now: NOW });
 ok('sections the owner turns off are not built at all', hidden.income === null && hidden.tests === null && hidden.testimonials.length === 0 && hidden.sources.length === 0);
