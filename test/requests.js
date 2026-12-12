@@ -72,13 +72,14 @@ function fakeSc(db) {
       const run = () => {
         if (ins) { (db[t] = db[t] || []).push(...[].concat(ins).map(r => Object.assign({ created_at: new Date().toISOString() }, r))); return { data: null, error: null }; }
         let rows = (db[t] || []).filter(r => f.every(fn => fn(r)));
+        if (q._del) { db[t] = (db[t] || []).filter(r => !rows.includes(r)); return { data: null, error: null }; }
         if (upd) rows.forEach(r => Object.assign(r, upd));
         if (n) rows = rows.slice(0, n);
         return head ? { count: rows.length, error: null } : { data: rows.map(r => Object.assign({}, r)), error: null };
       };
       const q = {
         select: (_, o) => { if (o && o.head) head = true; return q; }, order: () => q,
-        insert: v => { ins = v; return q; }, update: v => { upd = v; return q; },
+        insert: v => { ins = v; return q; }, update: v => { upd = v; return q; }, delete: () => { q._del = true; return q; },
         eq: (c, v) => { f.push(r => r[c] === v); return q; },
         neq: (c, v) => { f.push(r => r[c] !== v); return q; },
         is: (c, v) => { f.push(r => (r[c] == null ? null : r[c]) === v); return q; },
@@ -110,7 +111,8 @@ const db = {
 require.cache[require.resolve('../src/supabase')] = { id: 'sb', loaded: true, exports: { serviceClient: () => fakeSc(db) } };
 const mailer = require('../src/mailer');
 const sent = [];
-mailer.send = async (type, to, name, o) => { sent.push({ type, to, o }); return true; };
+let mailDown = false;
+mailer.send = async (type, to, name, o) => { if (mailDown) return false; sent.push({ type, to, o }); return true; };
 mailer.emailOf = async (_, id) => (id === ANA ? 'ana@bakes.test' : 'bo@builds.test');
 const SNAP = require('../src/proof/snapshot');
 SNAP.take = async (_, p, userId) => {
@@ -193,6 +195,25 @@ const linkOf = type => { const m = sent.filter(x => x.type === type).pop(); retu
     for (let i = 0; i < 4; i++) await call(server, 'POST', '/request', Object.assign({}, good, { to_email: 'x' + i + '@y.test' }));
     r = await call(server, 'POST', '/request', Object.assign({}, good, { to_email: 'z@y.test' }));
     ok('a reader can send ' + R.PER_READER_DAY + ' a day', r.status === 429 && db.proof_requests.filter(x => x.reader_email === 'lee@oak.test').length === R.PER_READER_DAY);
+
+    console.log('\nwhen email fails');
+    {
+      mailDown = true;
+      const before = db.proof_requests.length;
+      r = await call(server, 'POST', '/request', Object.assign({}, good, { reader_email: 'mo@x.test', reader_name: 'Mo' }));
+      ok('the reader is told, and nothing is left waiting', r.status === 503 && /could not send/.test(r.body) && db.proof_requests.length === before);
+      mailDown = false;
+      await call(server, 'POST', '/request', Object.assign({}, good, { reader_email: 'mo@x.test', reader_name: 'Mo' }));
+      const rq = db.proof_requests[db.proof_requests.length - 1];
+      const t = new URL(linkOf('proof_request_confirm')).searchParams.get('t');
+      mailDown = true;
+      r = await call(server, 'POST', '/request/confirm/' + rq.id, { t });
+      ok('if the member can\'t be emailed, the request goes back to unconfirmed', /couldn&#39;t reach them|couldn't reach them/.test(r.body) && rq.status === 'unconfirmed' && rq.confirmed_at === null);
+      mailDown = false;
+      r = await call(server, 'POST', '/request/confirm/' + rq.id, { t });
+      ok('...and the same link tries again', rq.status === 'open');
+      db.proof_requests.splice(before);
+    }
 
     console.log('\nthe member answers');
     who = { id: BO, email: 'bo@builds.test' };

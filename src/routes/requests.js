@@ -86,7 +86,10 @@ pub.post('/request', async (req, res, next) => {
     const { error } = await db.from('proof_requests').insert(v.row);
     if (error) { console.error('[request]', error.message); return form(res, { project, values: req.body, err: 'That did not save. Please try again.', status: 500 }); }
     const link = SITE() + '/request/confirm/' + v.row.id + '?t=' + enc(R.confirmToken(v.row.id, v.to));
-    await mailer.send('proof_request_confirm', v.row.reader_email, v.row.reader_name.split(' ')[0], { sb: db, template: { to: project ? project.name : v.to, link } });
+    if (!(await mailer.send('proof_request_confirm', v.row.reader_email, v.row.reader_name.split(' ')[0], { sb: db, template: { to: project ? project.name : v.to, link } }))) {
+      await db.from('proof_requests').delete().eq('id', v.row.id);
+      return form(res, { project, values: req.body, err: 'We could not send the confirmation email. Please try again later.', status: 503 });
+    }
     form(res, { project, sent: true });
   } catch (e) { next(e); }
 });
@@ -150,11 +153,14 @@ pub.post('/request/confirm/:id', async (req, res, next) => {
     const { data: up, error } = await db.from('proof_requests').update({ status: 'open', confirmed_at: new Date().toISOString() }).eq('id', r.id).eq('status', 'unconfirmed').select('id');
     if (error) throw error;
     if (!up || !up.length) return view('open', { done: true });
-    if (to) {
-      await mailer.send('proof_request', to, null, { sb: db, userId: project ? project.user_id : null, template: {
-        reader: r.reader_name, org: r.reader_org, readerEmail: r.reader_email, purpose: R.PURPOSES[r.purpose], months: r.months,
-        note: r.note, project: project && project.name, link: SITE() + '/app/requests'
-      } });
+    const told = !!to && await mailer.send('proof_request', to, null, { sb: db, userId: project ? project.user_id : null, template: {
+      reader: r.reader_name, org: r.reader_org, readerEmail: r.reader_email, purpose: R.PURPOSES[r.purpose], months: r.months,
+      note: r.note, project: project && project.name, link: SITE() + '/app/requests'
+    } });
+    // Not told, not sent: back to unconfirmed, so the same link can try again.
+    if (!told) {
+      await db.from('proof_requests').update({ status: 'unconfirmed', confirmed_at: null }).eq('id', r.id).eq('status', 'open');
+      return view('mailfail');
     }
     view('open', { done: true });
   } catch (e) { next(e); }
@@ -244,6 +250,8 @@ async function mine(db, req) {
   return ownsPage || toMe ? { r, projects } : null;
 }
 
+const unsent = r => 'Saved, but our email to ' + r.reader_name + ' (' + r.reader_email + ') did not go through. Send them this link yourself: ' + SITE() + '/r/' + r.code;
+
 async function close(db, r, userId, fields) {
   const { data, error } = await db.from('proof_requests').update(Object.assign({ user_id: userId, answered_at: new Date().toISOString() }, fields)).eq('id', r.id).eq('status', 'open').select('id');
   if (error) throw error;
@@ -273,10 +281,10 @@ ws.post('/:id/answer', async (req, res, next) => {
     } else return back(res, 'Choose a snapshot to send.');
     if (!(await close(db, m.r, req.user.id, { status: 'fulfilled', snapshot_id: snap.id, project_id: projectId }))) return back(res, 'That request was already answered.');
     const cov = R.coverage(snap.model, m.r.months);
-    await mailer.send('proof_request_answered', m.r.reader_email, m.r.reader_name.split(' ')[0], { sb: db, template: {
+    const told = await mailer.send('proof_request_answered', m.r.reader_email, m.r.reader_name.split(' ')[0], { sb: db, template: {
       from: (snap.model && snap.model.name) || 'They', taken: dayOf(snap.taken_at), coverage: R.coverageText(cov, m.r.months), link: SITE() + '/r/' + m.r.code
     } });
-    back(res, 'Sent. ' + m.r.reader_name + ' has the snapshot link.');
+    back(res, told ? 'Sent. ' + m.r.reader_name + ' has the snapshot link.' : unsent(m.r));
   } catch (e) { next(e); }
 });
 
@@ -288,10 +296,10 @@ ws.post('/:id/decline', async (req, res, next) => {
     if (!m) return back(res, 'That request is closed or has expired.');
     if (!(await close(db, m.r, req.user.id, { status: 'declined' }))) return back(res, 'That request was already answered.');
     const { data: prof } = await db.from('profiles').select('display_name, username').eq('id', req.user.id).maybeSingle();
-    await mailer.send('proof_request_answered', m.r.reader_email, m.r.reader_name.split(' ')[0], { sb: db, template: {
+    const told = await mailer.send('proof_request_answered', m.r.reader_email, m.r.reader_name.split(' ')[0], { sb: db, template: {
       declined: true, from: (prof && (prof.display_name || prof.username)) || 'They', link: SITE() + '/r/' + m.r.code
     } });
-    back(res, 'Declined. We let ' + m.r.reader_name + ' know.');
+    back(res, told ? 'Declined. We let ' + m.r.reader_name + ' know.' : unsent(m.r));
   } catch (e) { next(e); }
 });
 
