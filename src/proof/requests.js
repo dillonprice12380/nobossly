@@ -101,7 +101,8 @@ function coverage(model, months) {
   const since = inc.firstVerified || null;
   if (!since) return { has: true, months: 0, meets: false, since: null };
   const t = new Date(model.taken), f = new Date(since + 'T00:00:00Z');
-  const n = Math.max(0, (t.getUTCFullYear() - f.getUTCFullYear()) * 12 + t.getUTCMonth() - f.getUTCMonth() - (t.getUTCDate() < f.getUTCDate() ? 1 : 0));
+  const monthEnd = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  const n = Math.max(0, (t.getUTCFullYear() - f.getUTCFullYear()) * 12 + t.getUTCMonth() - f.getUTCMonth() - (t.getUTCDate() < Math.min(f.getUTCDate(), monthEnd) ? 1 : 0));
   return { has: true, months: Math.min(n, 12), meets: n >= months, since };
 }
 
