@@ -30,9 +30,11 @@ function fakeSc(db) {
         gte: (c, v) => { f.push(r => r[c] != null && String(r[c]) >= v); return q; },
         in: (c, vs) => { f.push(r => vs.includes(r[c])); return q; },
         limit: x => { n = x; return q; },
+        range: (a, b) => { q._r = [a, b]; return q; },
         then: (res, rej) => {
           let rows = (db[t] || []).filter(r => f.every(fn => fn(r)));
           if (upd) rows.forEach(r => Object.assign(r, upd));
+          else if (q._r) rows = rows.slice(q._r[0], q._r[1] + 1);
           else if (n) rows = rows.slice(0, n);
           return Promise.resolve({ data: rows.map(r => Object.assign({}, r)), error: null }).then(res, rej);
         }
@@ -91,11 +93,13 @@ ok('...and says nothing was logged when nothing was', mail.html.includes('Last w
   const recent = '2026-12-10T00:00:00Z';
   const prof = (id, extra) => Object.assign({ id, username: id, onboarding_completed: true, last_active_at: recent }, extra);
   const db = {
-    profiles: [prof('a', { last_active_at: null }), prof('off', { weekly_digest_enabled: false }), prof('unsub', { unsubscribed_all: true }), prof('gone', { account_status: 'deactivated' }),
+    profiles: [prof('a', { last_active_at: null }), prof('arch'), prof('off', { weekly_digest_enabled: false }), prof('unsub', { unsubscribed_all: true }), prof('gone', { account_status: 'deactivated' }),
       prof('deleting', { delete_requested_at: recent }), prof('idle', { last_active_at: '2026-09-01T00:00:00Z' }), prof('new', { onboarding_completed: false }),
       prof('noproj'), prof('done'), prof('b')],
     projects: ['a', 'off', 'unsub', 'gone', 'deleting', 'idle', 'new', 'done', 'b'].map(u => ({ id: 'p-' + u, user_id: u, name: 'P ' + u, archived_at: null, opened_at: u === 'idle' ? '2026-09-01T00:00:00Z' : recent }))
-      .concat([{ id: 'p-noproj', user_id: 'noproj', name: 'Archived', archived_at: recent }]),
+      .concat([{ id: 'p-noproj', user_id: 'noproj', name: 'Archived', archived_at: recent, opened_at: recent },
+        { id: 'p-arch1', user_id: 'arch', name: 'Archived today', archived_at: recent, opened_at: recent },
+        { id: 'p-arch2', user_id: 'arch', name: 'Still open', archived_at: null, opened_at: '2026-08-01T00:00:00Z' }]),
     email_log: [{ user_id: 'done', email_type: 'weekly_checkin', created_at: '2026-12-14T13:30:00Z' }, { user_id: 'b', email_type: 'weekly_checkin', created_at: '2026-12-08T13:30:00Z' }],
     checkins: [], leads: [], evidence: [], testimonials: [], experiments: [], revenue_entries: []
   };
@@ -106,15 +110,25 @@ ok('...and says nothing was logged when nothing was', mail.html.includes('Last w
   };
   const sc = fakeSc(db);
   const r = await W.run(sc, { now: NOW, mailer });
-  ok('sent to opted-in members who opened a project in 60 days with a project who have not had it this week', r.sent === 2 && sent.map(s => s.opts.userId).sort().join(',') === 'a,b', JSON.stringify(sent.map(s => s.opts.userId)));
+  ok('sent to opted-in members who opened a project in 60 days with a project who have not had it this week', r.sent === 3 && sent.map(s => s.opts.userId).sort().join(',') === 'a,arch,b', JSON.stringify(sent.map(s => s.opts.userId)));
   ok('...with a one-click unsubscribe header', /^<https:\/\/nobossly\.com\/email\/weekly-off\?u=a&t=[0-9a-f]{32}>$/.test(sent.find(s => s.opts.userId === 'a').opts.headers['List-Unsubscribe']) && sent[0].opts.headers['List-Unsubscribe-Post'] === 'List-Unsubscribe=One-Click');
   const again = await W.run(sc, { now: new Date('2026-12-14T14:30:00Z'), mailer });
-  ok('the next pass sends nothing more', again.sent === 0 && sent.length === 2);
+  ok('the next pass sends nothing more', again.sent === 0 && sent.length === 3);
   ok('not due, nothing is read', (await W.run({ from: () => { throw new Error('read'); } }, { now: at('2026-12-17T14:00:00Z'), mailer })).skipped === 'not due');
   ok('without the Resend key, nothing is sent', (await W.run(sc, { now: NOW, mailer: Object.assign({}, mailer, { enabled: () => false }) })).skipped === 'RESEND_API_KEY unset');
   const capped = { profiles: ['x1', 'x2', 'x3'].map(id => prof(id)), projects: ['x1', 'x2', 'x3'].map(u => ({ id: 'p-' + u, user_id: u, name: u, archived_at: null, opened_at: recent })), email_log: [] };
   const c = await W.run(fakeSc(capped), { now: NOW, mailer: Object.assign({}, mailer, { send: async (t, to, n, o) => { capped.email_log.push({ user_id: o.userId, email_type: t, created_at: NOW.toISOString() }); return true; } }), perPass: 2 });
   ok('a pass sends at most perPass, the rest go next pass', c.sent === 2);
+  const many = { profiles: [], projects: [], email_log: [] };
+  for (let i = 0; i < 1500; i++) {
+    const id = 'm' + String(i).padStart(4, '0');
+    many.profiles.push(prof(id));
+    many.projects.push({ id: 'p-' + id, user_id: id, name: id, archived_at: null, opened_at: recent });
+    if (i < 1200) many.email_log.push({ user_id: id, email_type: 'weekly_checkin', created_at: '2026-12-14T13:10:00Z' });
+  }
+  const got = [];
+  await W.run(fakeSc(many), { now: NOW, perPass: 1000, mailer: Object.assign({}, mailer, { send: async (t, to, n, o) => { got.push(o.userId); return true; } }) });
+  ok('past 1,000 rows: no repeats, and members on later pages still get it', got.length === 300 && got.every(id => id >= 'm1200'), got.length);
 
   console.log('\nthe off link page');
   const view = d => ejs.render(fs.readFileSync(path.join(__dirname, '..', 'views', 'email_off.ejs'), 'utf8'), Object.assign({ user: null, title: 'Weekly emails', currentPath: '/email/weekly-off' }, d), { filename: path.join(__dirname, '..', 'views', 'email_off.ejs') });

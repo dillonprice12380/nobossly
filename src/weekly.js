@@ -82,6 +82,18 @@ async function projectsWeek(sc, uid, { week, site }) {
   return projects.map(p => summarize(p, data, { week, site }));
 }
 
+// Every row of a query, 1,000 at a time (PostgREST caps a response at 1,000).
+async function allRows(q, max = 50) {
+  const out = [];
+  for (let i = 0; i < max; i++) {
+    const { data, error } = await q().range(i * 1000, i * 1000 + 999);
+    if (error) throw error;
+    out.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
 /** One pass. Returns { sent, skipped? }. */
 async function run(sc, { now = new Date(), mailer = require('./mailer'), perPass = PER_PASS } = {}) {
   if (!due(now)) return { skipped: 'not due' };
@@ -89,18 +101,21 @@ async function run(sc, { now = new Date(), mailer = require('./mailer'), perPass
   const week = P.weekStart(now), site = mailer.SITE;
   // Active means a project opened in the last ACTIVE_DAYS: opening one stamps
   // projects.opened_at (src/routes/app.js); profiles.last_active_at is no longer kept up to date.
-  const { data: recent, error: e0 } = await sc.from('projects').select('user_id')
-    .is('archived_at', null).gt('opened_at', new Date(now.getTime() - ACTIVE_DAYS * 24 * H).toISOString()).limit(20000);
-  if (e0) return { skipped: e0.message };
-  const active = new Set((recent || []).map(r => r.user_id));
-  if (!active.size) return { sent: 0 };
-  const { data: profs, error } = await sc.from('profiles')
-    .select('id, username, display_name, weekly_digest_enabled, unsubscribed_all, account_status, delete_requested_at')
-    .eq('onboarding_completed', true).in('id', [...active].slice(0, 2000));
-  if (error) return { skipped: error.message };
-  const { data: done, error: e2 } = await sc.from('email_log').select('user_id').eq('email_type', TYPE).gte('created_at', week + 'T00:00:00Z').limit(10000);
-  if (e2) return { skipped: e2.message };
-  const already = new Set((done || []).map(r => r.user_id));
+  // Archived projects count too: archiving one is a visit.
+  const since = new Date(now.getTime() - ACTIVE_DAYS * 24 * H).toISOString();
+  let active, already, profs = [];
+  try {
+    active = new Set((await allRows(() => sc.from('projects').select('user_id').gt('opened_at', since).order('id'))).map(r => r.user_id));
+    already = new Set((await allRows(() => sc.from('email_log').select('user_id').eq('email_type', TYPE).gte('created_at', week + 'T00:00:00Z').order('id'))).map(r => r.user_id));
+    const todo = [...active].filter(id => !already.has(id));
+    for (let i = 0; i < todo.length; i += 200) {
+      const { data, error } = await sc.from('profiles')
+        .select('id, username, display_name, weekly_digest_enabled, unsubscribed_all, account_status, delete_requested_at')
+        .eq('onboarding_completed', true).in('id', todo.slice(i, i + 200));
+      if (error) throw error;
+      profs.push(...(data || []));
+    }
+  } catch (e) { return { skipped: e.message }; }
   let sent = 0, tried = 0;
   for (const prof of (profs || []).filter(wants)) {
     if (already.has(prof.id) || tried >= perPass) continue;
