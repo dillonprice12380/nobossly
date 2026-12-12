@@ -159,6 +159,9 @@ router.get('/auth/oauth/:provider', (req, res) => {
   const verifier = b64url(crypto.randomBytes(48));
   const challenge = b64url(crypto.createHash('sha256').update(verifier).digest());
   res.cookie('pkce_verifier', verifier, cookieOpts(req, { maxAge: 10 * 60 * 1000 }));
+  const next = nextOf(req.query.next);
+  if (next) res.cookie('login_next', next, cookieOpts(req, { maxAge: 10 * 60 * 1000 }));
+  else res.clearCookie('login_next', { path: '/', ...cookieDomainOpts() });
   const base = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const redirectTo = callbackBase(req) + '/auth/callback';
   res.redirect(base + '/auth/v1/authorize?provider=' + provider
@@ -187,6 +190,8 @@ router.get('/auth/callback', async (req, res) => {
     if (!r.ok) console.error('[auth] PKCE exchange failed:', r.status, j.error_code || j.error || '', j.msg || j.error_description || '');
     res.clearCookie('pkce_verifier', { path: '/', ...cookieDomainOpts() });
     res.clearCookie('pkce_verifier', { path: '/', domain: '.nobossly.com' });
+    const next = nextOf(req.cookies.login_next);
+    res.clearCookie('login_next', { path: '/', ...cookieDomainOpts() });
     if (!r.ok || !j.access_token) {
       return res.redirect('/login?m=' + encodeURIComponent('Social sign-in failed: ' + (j.error_description || j.msg || 'unknown error')));
     }
@@ -238,7 +243,7 @@ router.get('/auth/callback', async (req, res) => {
       }
     }
 
-    res.redirect('/app');
+    res.redirect(next || '/app');
   } catch (e) {
     res.redirect('/login?m=' + encodeURIComponent('Social sign-in failed.'));
   }

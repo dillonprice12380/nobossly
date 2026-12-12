@@ -635,7 +635,15 @@ ok('signed out, the header offers Start free', render('proof/confirmed.ejs', pag
   for (const [u, to] of Object.entries(redirects)) { const r = await get(u); if (r.status !== 301 || r.loc !== to) wrong.push(u + ' ' + r.status + ' ' + r.loc); }
   ok('old pages redirect somewhere useful', !wrong.length, wrong.join(', '));
   const app1 = await get('/app');
-  ok('the workspace needs a login', app1.status === 302 && /\/login/.test(app1.loc));
+  ok('the workspace needs a login', app1.status === 302 && app1.loc === '/login');
+  const deep = await get('/app/p/abc/overview?tab=goal');
+  ok('...and a signed-out link into it comes back after login', deep.status === 302 && deep.loc === '/login?next=' + encodeURIComponent('/app/p/abc/overview?tab=goal'), deep.loc);
+  const lp = await get('/login?next=' + encodeURIComponent('/app/p/abc'));
+  ok('...the login form and social buttons carry it', lp.body.includes('name="next" value="/app/p/abc"') && lp.body.includes('href="/auth/oauth/google?next=%2Fapp%2Fp%2Fabc"'));
+  const evil = await get('/login?next=' + encodeURIComponent('//evil.example/x'));
+  ok('...but never to another site', !evil.body.includes('name="next"') && !evil.body.includes('evil.example'));
+  const oa = await new Promise(res => http.get({ port, path: '/auth/oauth/google?next=' + encodeURIComponent('/app/p/abc') }, r => { r.resume(); res(r.headers['set-cookie'] || []); }));
+  ok('...and social sign-in remembers it until the callback', oa.some(c => /^login_next=%2Fapp%2Fp%2Fabc;/.test(c) && /HttpOnly/i.test(c)), oa.join(' | '));
   const go = await get('/go/old-link');
   ok('old /go/ links send people home', go.status === 301 && go.loc === '/');
   const home = await get('/');

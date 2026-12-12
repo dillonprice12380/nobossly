@@ -23,6 +23,7 @@ for (const view of ['views/login.ejs', 'views/signup.ejs']) {
 
 console.log('\nServer side:');
 const auth = read('src/routes/auth.js');
+ok('the callback goes back to the page sign-in started from', /const next = nextOf\(req\.cookies\.login_next\)/.test(auth) && /res\.redirect\(next \|\| '\/app'\)/.test(auth));
 ok('a prefetch of /auth/oauth/* does not start a sign-in', /if \(isPrefetch\(req\)\) return res\.status\(204\)/.test(auth));
 ok('a code delivered to the Site URL is forwarded to /auth/callback', /res\.redirect\('\/auth\/callback\?'/.test(read('server.js')));
 

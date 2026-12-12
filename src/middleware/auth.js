@@ -142,8 +142,10 @@ async function attachUser(req, res, next) {
   next();
 }
 
+// A signed-out GET (a link from an email, say) logs in and comes back to the
+// same page; src/routes/auth.js checks `next` is a path on this site.
 function requireAuth(req, res, next) {
-  if (!req.user) return res.redirect('/login');
+  if (!req.user) return res.redirect(req.method === 'GET' && req.originalUrl !== '/app' ? '/login?next=' + encodeURIComponent(req.originalUrl) : '/login');
   next();
 }
 
