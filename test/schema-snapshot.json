@@ -1651,7 +1651,12 @@
         "badge_earned",
         "notification_digest",
         "custom",
-        "doc_share"
+        "doc_share",
+        "resume_questionnaire",
+        "comeback",
+        "task_reminder",
+        "testimonial_confirm",
+        "weekly_checkin"
       ],
       "status": [
         "sent",
