@@ -1080,6 +1080,7 @@
       "from_owner",
       "id",
       "is_recurring",
+      "payer_key",
       "source",
       "updated_at",
       "user_id"
@@ -1475,6 +1476,16 @@
       "goal_target",
       "goal_progress",
       "goal_done"
+    ],
+    "proof_snapshots": [
+      "code",
+      "created_at",
+      "id",
+      "model",
+      "project_id",
+      "sha256",
+      "taken_at",
+      "user_id"
     ]
   },
   "enums": {
@@ -1640,7 +1651,12 @@
         "badge_earned",
         "notification_digest",
         "custom",
-        "doc_share"
+        "doc_share",
+        "resume_questionnaire",
+        "comeback",
+        "task_reminder",
+        "testimonial_confirm",
+        "weekly_checkin"
       ],
       "status": [
         "sent",

@@ -1,0 +1,15 @@
+<%- include('partials/head') %>
+<div class="card" style="max-width:520px;margin:2rem auto">
+  <% if (done) { %>
+    <h1 style="font-size:1.3rem">Weekly emails are off</h1>
+    <p>You won't get the Monday check-in email any more. You can turn it back on in your <a href="/account">account settings</a>.</p>
+  <% } else { %>
+    <h1 style="font-size:1.3rem">Turn off weekly emails?</h1>
+    <p>You'll stop getting the Monday check-in email. Other emails, like testimonial confirmations, are not affected.</p>
+    <form method="post" action="/email/weekly-off">
+      <input type="hidden" name="u" value="<%= u %>"><input type="hidden" name="t" value="<%= t %>">
+      <button class="btn btn-primary">Turn off weekly emails</button>
+    </form>
+  <% } %>
+</div>
+<%- include('partials/foot') %>

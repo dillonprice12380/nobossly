@@ -1,5 +1,6 @@
 // Connector syncs: Stripe (src/stripe_sync.js), the other income connections
 // and banks (src/connections), and members' app databases (src/app_data).
+// Each pass also sends the Monday check-in email when it is due (src/weekly.js).
 //
 // Each pass only touches connections not synced for six hours, so running it
 // often is cheap. It used to run only from 30-minute timers, which never fire
@@ -20,6 +21,7 @@ const stripeSync = require('./stripe_sync');
 const connections = require('./connections');
 const appData = require('./app_data');
 const channelConnectors = require('./channel_connectors');
+const weekly = require('./weekly');
 
 let running = null;
 
@@ -34,6 +36,7 @@ async function runAll(sc, { now = new Date(), log = console } = {}) {
     await step('connections', () => connections.runAll(sc, { now }));
     await step('appData', () => appData.runAll(sc, { now }));
     await step('channels', () => channelConnectors.runAll(sc, { now }));
+    await step('weekly', () => weekly.run(sc, { now }));
     return out;
   })();
   try { return await running; } finally { running = null; }
@@ -65,7 +68,7 @@ function handler({ service, log = console }) {
     if (running) return res.status(202).json({ ok: true, started: false, note: 'already running' });
     res.status(202).json({ ok: true, started: true });
     runAll(sc, { log }).then(r => {
-      const busy = r && ((r.stripe && r.stripe.imported) || (r.connections && (r.connections.imported || r.connections.bankAdded)) || (r.appData && r.appData.synced));
+      const busy = r && ((r.stripe && r.stripe.imported) || (r.connections && (r.connections.imported || r.connections.bankAdded)) || (r.appData && r.appData.synced) || (r.weekly && r.weekly.sent));
       if (busy) log.log('connector syncs:', JSON.stringify(r));
     }, e => log.error('[connector syncs]', e && e.message));
   };
