@@ -127,9 +127,27 @@ ok('first steps come from the data, without the claims step while Claims & tests
 
 
 console.log('\nBuilder types:');
-ok('six types plus blank', K.LIST.length === 7 && K.isKind('creator') && !K.isKind('nope') && K.get('nope').key === 'other');
+ok('seven types plus blank', K.LIST.length === 8 && K.isKind('creator') && K.isKind('income') && !K.isKind('nope') && K.get('nope').key === 'other');
+delete process.env.PLAID_CLIENT_ID;
+ok('the bank connection is coming soon until the Plaid keys are set', K.CONNECT.bank.soon === true && K.get('income').connect.includes('bank'));
+ok('the income type names its tabs for income and hides channels and feedback', K.tabsFor({ id: 'p', kind: 'income' }).filter(t => !t.hidden).map(t => t.label).join(',') === 'Income,Income statement');
 ok('every suggested connection has a page', K.LIST.every(k => k.connect.every(c => K.CONNECT[c] && K.CONNECT[c].href)));
 ok('templates hold short labels, not lessons', K.LIST.every(k => k.metrics.every(x => x.label.length <= 40) && k.claimHints.every(h => h.length <= 70)));
+
+console.log('\nIncome statement:');
+{
+  const now = new Date('2026-12-15T12:00:00Z');
+  const st = P.statement([
+    { amount: 1000, entry_date: '2026-11-03', external_id: 'plaid:1' }, { amount: 500, entry_date: '2026-05-03', origin: 'csv' },
+    { amount: 9, entry_date: '2026-12-03', external_id: 'stripe:x' }, { amount: 7, entry_date: '2025-11-30', external_id: 'stripe:y' },
+    { amount: 3, entry_date: '2025-12-01' }, { amount: 50, entry_date: '2026-10-01', entry_type: 'refund' }
+  ], { now });
+  ok('covers the 12 full months before this one, oldest first', st.months.length === 12 && st.months[0].label === 'Dec 2025' && st.months[11].label === 'Nov 2026');
+  ok('averages over 3, 6 and 12 months, leaving out the current month and non-income', st.avg3 === 333.33 && st.avg6 === 166.67 && st.avg12 === 125.25 && st.total === 1503);
+  ok('counts months with income and finds the lowest and highest', st.withIncome === 3 && st.low.label === 'Jan 2026' && st.low.total === 0 && st.high.label === 'Nov 2026');
+  ok('knows when bank deposits are in it', st.bank && !P.statement([{ amount: 5, entry_date: '2026-11-03', external_id: 'stripe:z' }], { now }).bank);
+  ok('labels each month by where its income came from', P.shareLabel(st.months[11]) === 'verified' && P.shareLabel(st.months[5]) === 'imported' && P.shareLabel(st.months[0]) === 'self' && P.shareLabel({ verified: 1, imported: 0, self: 1, total: 2 }) === 'mixed');
+}
 
 console.log('\nA proof page shows what the owner chose, honestly:');
 const data = {
@@ -148,6 +166,7 @@ const data = {
   connections: { pay: [{ provider: 'stripe', status: 'active', created_at: '2026-02-01T00:00:00Z' }, { provider: 'shopify', status: 'error', created_at: '2026-03-01' }], data: [] }
 };
 const pm = page.build(data, { now: NOW });
+const SNAPSHOT_FREEZE = m => require('../src/proof/snapshot').freeze(m, NOW);
 ok('income shows as a range unless exact is chosen', pm.income.pace === '$1,000 to $2,500' && !pm.income.exact);
 ok('exact amounts when chosen', page.build(Object.assign({}, data, { project: Object.assign({}, data.project, { proof_settings: { income_exact: true } }) }), { now: NOW }).income.pace === '$1,200');
 ok('numbers with no value are left off; ones read from the owner\'s app are connected, not verified', pm.metrics.length === 2 && pm.metrics.find(x => x.label === 'Users').provenance === 'connected' && pm.metrics.find(x => x.label === 'Orders').provenance === 'self');
@@ -156,6 +175,12 @@ ok('testimonials: attested first, hidden and private ones left off', pm.testimon
 ok('...but every one stays in the collected count', pm.tcounts.collected === 4 && pm.tcounts.displayed === 2);
 ok('a broken connection is not listed as a source', pm.sources.length === 1 && pm.sources[0].label === 'Stripe');
 ok('verified since is the earliest connection or verified payment', pm.verifiedSince === '2026-02-01T00:00:00Z');
+const incData = Object.assign({}, data, { project: Object.assign({}, data.project, { kind: 'income', proof_settings: { income_exact: true } }) });
+const incPm = page.build(incData, { now: NOW });
+const incRanged = page.build(Object.assign({}, incData, { project: Object.assign({}, incData.project, { proof_settings: { income_exact: false } }) }), { now: NOW });
+ok('a Self-employed income page carries an income statement; other types do not', !!incPm.income.statement && incPm.income.statement.months.length === 12 && !pm.income.statement);
+ok('exact amounts, and the rent check numbers, only when the owner shows exact amounts', typeof incPm.income.statement.raw.avg12 === 'number' && incRanged.income.statement.raw === null && / to /.test(incRanged.income.statement.months.find(m => m.total !== '$0').total || ' to '));
+ok('a snapshot keeps the statement', !!SNAPSHOT_FREEZE(incRanged).income.statement && SNAPSHOT_FREEZE(incRanged).income.statement.raw === null);
 const hidden = page.build(Object.assign({}, data, { project: Object.assign({}, data.project, { proof_settings: { show_income: false, show_tests: false, show_testimonials: false, show_connections: false } }) }), { now: NOW });
 ok('sections the owner turns off are not built at all', hidden.income === null && hidden.tests === null && hidden.testimonials.length === 0 && hidden.sources.length === 0);
 ok('...yet the collected count is still known', hidden.tcounts.collected === 4);
@@ -565,6 +590,14 @@ ok('visitors never see the owner bar', !proofHtml.includes('owner-bar'));
 const snapHtml = render('proof/page.ejs', pages['proof/page.ejs#snapshot']);
 ok('a snapshot page says when it was taken, shows its fingerprint and offers the PDF', snapHtml.includes('Snapshot taken') && snapHtml.includes(snapRow.sha256) && snapHtml.includes(SNAP.short(snapRow.sha256)) && snapHtml.includes('/snapshot/x.pdf') && !snapHtml.includes('owner-bar-in">\n    <% '));
 ok('...and the customer count', snapHtml.includes('3 paying customers in the last 12 months. The largest paid 50%') && snapHtml.includes('known for 80%'));
+{
+  const stHtml = render('proof/page.ejs', { m: incPm, bare: true, user: null });
+  const stRanged = render('proof/page.ejs', { m: incRanged, bare: true, user: null });
+  ok('the income statement layout renders, with a rent check when amounts are exact', stHtml.includes('Income statement') && stHtml.includes('data-rent') && stHtml.includes('How to read an income statement') && !stRanged.includes('data-rent') && stRanged.includes('shown as ranges'), stHtml.slice(0, 200));
+  const req = (projects) => render('request/member.ejs', { title: 'Requests', noAnalytics: true, notReady: false, answered: [], snapshots: [], R: require('../src/proof/requests'), dayOf: d => String(d).slice(0, 10), msg: null, projects,
+    open: [{ id: 'r1', code: 'abcdefghijklmnop', reader_name: 'Kim', reader_org: 'Bank', reader_email: 'k@b.c', purpose: 'rental', months: 12, confirmed_at: '2026-12-10T00:00:00Z' }] });
+  ok('a rental request points a member with no income project to one', req([{ id: 'p1', name: 'Shop', kind: 'local' }]).includes('/app/new?kind=income') && !req([{ id: 'p2', name: 'Me', kind: 'income' }]).includes('/app/new?kind=income'));
+}
 ok('a snapshot that fails its fingerprint says not to rely on it', render('proof/page.ejs', Object.assign({}, pages['proof/page.ejs#snapshot'], { snap: Object.assign({}, pages['proof/page.ejs#snapshot'].snap, { matches: false }) })).includes('does not match its fingerprint'));
 ok('the live page shows no snapshot bar', !proofHtml.includes('Snapshot taken'));
 ok('a snapshot page, whose link is private, is not sent to analytics', !render('proof/page.ejs', Object.assign({}, pages['proof/page.ejs#snapshot'], { noAnalytics: true })).includes('googletagmanager') && proofHtml.includes('googletagmanager'));
@@ -620,7 +653,7 @@ ok('signed out, the header offers Start free', render('proof/confirmed.ejs', pag
   const port = server.address().port;
   const get = u => new Promise(res => http.get({ port, path: u }, r => { let b = ''; r.on('data', c => { b += c; }); r.on('end', () => res({ status: r.statusCode, loc: r.headers.location, body: b })); }));
   const site = require('../src/routes/site');
-  const urls = ['/', '/how-it-works', '/for', '/proof-labels', '/pricing', '/about', '/what-we-dont-do', '/security', '/help', '/calculators', '/blog', '/proof-example', '/login', '/signup', '/sitemap.xml', '/blog.rss', '/robots.txt']
+  const urls = ['/', '/how-it-works', '/for', '/proof-labels', '/pricing', '/about', '/what-we-dont-do', '/security', '/help', '/calculators', '/blog', '/proof-example', '/landlords-and-lenders', '/login', '/signup', '/sitemap.xml', '/blog.rss', '/robots.txt']
     .concat(K.LIST.filter(k => k.key !== 'other').map(k => '/for/' + k.key))
     .concat(Object.keys(site.CALCS).map(k => '/calculators/' + k))
     .concat(site.posts().map(p => '/blog/' + p.slug));
@@ -664,6 +697,16 @@ ok('signed out, the header offers Start free', render('proof/confirmed.ejs', pag
   const buf = await SNAP.pdf(snapRow.model, Object.assign({ url: 'https://nobossly.com/snapshot/' + snapRow.code }, snapRow), { compress: false });
   const txt = (buf.toString('latin1').match(/<[0-9a-f]+>/g) || []).map(h => Buffer.from(h.slice(1, -1), 'hex').toString('latin1')).join('');
   ok('the PDF is a PDF, with the fingerprint and the check link in it', buf.toString('latin1', 0, 5) === '%PDF-' && txt.includes(snapRow.sha256.slice(0, 20)) && txt.includes(snapRow.code));
+  {
+    const st = SNAP.freeze(incPm, NOW);
+    const b = await SNAP.pdf(st, Object.assign({}, snapRow, { model: st, url: 'https://nobossly.com/snapshot/' + snapRow.code }), { compress: false });
+    const t2 = (b.toString('latin1').match(/<[0-9a-f]+>/g) || []).map(h => Buffer.from(h.slice(1, -1), 'hex').toString('latin1')).join('');
+    ok('the PDF of an income statement lists every month', t2.includes('Income statement') && incPm.income.statement.months.every(x => t2.includes(x.label)), t2.slice(0, 300));
+    const rq = await get('/request?purpose=rental');
+    ok('a request link can say what it is for', /value="rental" selected/.test(rq.body));
+    const fi = await get('/for/income');
+    ok('the renters and borrowers page offers the bank as coming next until Plaid is set up', fi.status === 200 && fi.body.includes('Your bank') && fi.body.includes('coming next'));
+  }
   server.close();
   console.log(fail ? `\n${fail} failed` : '\nAll good');
   process.exit(fail ? 1 : 0);

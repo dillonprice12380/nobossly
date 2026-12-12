@@ -199,6 +199,22 @@
           ]
         }
       }
+    },
+    "2026-12-13_income_kind.sql": {
+      "_enums": {
+        "projects": {
+          "kind": [
+            "startup",
+            "creator",
+            "freelance",
+            "local",
+            "ecommerce",
+            "publisher",
+            "income",
+            "other"
+          ]
+        }
+      }
     }
   }
 }

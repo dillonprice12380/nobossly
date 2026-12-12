@@ -28,7 +28,7 @@ router.get('/', (req, res) => {
 });
 router.get('/how-it-works', (req, res) => render(res, 'site/how', 'How it works', 'Projects, weekly goals, evidence and testimonials, connected numbers, channels, leads and a proof page where every number is labeled by where it came from.', { bare: true,
   sources: ['stripe', 'shopify', 'affiliate', 'app_data', 'csv', 'hand', 'quotes'].map(c => ({ key: c, name: SOURCES[c][0], label: SOURCES[c][1], text: SOURCES[c][2] })) }));
-router.get('/for', (req, res) => render(res, 'site/for_index', 'Who it\'s for', 'NoBossly works for startups, content creators, freelancers, local businesses, online stores and publishers. Each starts with the numbers that matter for that kind of business.', { bare: true,
+router.get('/for', (req, res) => render(res, 'site/for_index', 'Who it\'s for', 'NoBossly works for startups, content creators, freelancers, local businesses, online stores, publishers and self-employed people proving their income. Each starts with the numbers that matter for that kind of business.', { bare: true,
   types: K.LIST.filter(k => k.key !== 'other' && FOR[k.key]).map(k => ({ key: k.key, label: k.label, plural: FOR_PLURAL[k.key] || k.label.toLowerCase(), h1: FOR[k.key].h1, lead: FOR[k.key].lead, metrics: k.metrics.map(m => m.label), example: { name: FOR[k.key].example.name, rows: FOR[k.key].example.rows } })) }));
 // Background loops for the top of a builder-type page (silent, decorative).
 // Big screens get the full-quality file; phones, tablets and data-saver
@@ -82,6 +82,7 @@ const FOR_BG = {
 // on the builder pages).
 const SOURCES = {
   stripe: ['Stripe', 'verified', 'Payments from Stripe come in on their own and show as Verified.'],
+  bank: ['Your bank', 'verified', 'Deposits you mark as income are read from your bank and show as Verified.'],
   shopify: ['Shopify', 'verified', 'Paid orders from Shopify come in on their own and show as Verified.'],
   square: ['Square', 'verified', 'Card sales from Square come in on their own and show as Verified.'],
   gumroad: ['Gumroad', 'verified', 'Sales from Gumroad come in on their own and show as Verified.'],
@@ -93,12 +94,14 @@ const SOURCES = {
   quotes: ['Customer quotes', 'attested', 'Testimonials from people who confirm their email show as Attested.']
 };
 const LIVE = ['stripe', 'shopify', 'affiliate', 'app_data', 'lemon'];
-const sourcesFor = k => k.connect.filter(c => LIVE.includes(c)).slice(0, 2).concat(['csv', 'hand', 'quotes'])
+// Banks are live once NoBossly's Plaid keys are set.
+const live = c => LIVE.includes(c) || (c === 'bank' && require('../connections/plaid').configured());
+const sourcesFor = k => k.connect.filter(live).slice(0, 2).concat(['csv', 'hand', 'quotes'])
   .map(c => ({ key: c, name: SOURCES[c][0], label: SOURCES[c][1], text: SOURCES[c][2] }));
 
 // How each builder type reads in a title ("NoBossly for local businesses").
 const FOR_PLURAL = { startup: 'startups and apps', creator: 'content creators', freelance: 'freelancers and service businesses',
-  local: 'local businesses', ecommerce: 'online stores and products', publisher: 'publishers and affiliates' };
+  local: 'local businesses', ecommerce: 'online stores and products', publisher: 'publishers and affiliates', income: 'self-employed people proving income' };
 router.get('/for/:kind', (req, res, next) => {
   if (!K.isKind(req.params.kind) || req.params.kind === 'other') return next();
   const k = K.get(req.params.kind);
@@ -117,6 +120,7 @@ const LABEL_QUIZ = [
 ];
 router.get('/proof-labels', (req, res) => render(res, 'site/labels', 'Proof labels', 'Every number and quote on NoBossly is labeled verified, imported, attested, connected or self-reported, so readers know what they are looking at.', { bare: true, quiz: LABEL_QUIZ,
   sources: ['stripe', 'shopify', 'affiliate', 'app_data', 'csv', 'hand', 'quotes'].map(c => ({ key: c, name: SOURCES[c][0], label: SOURCES[c][1], text: SOURCES[c][2] })) }));
+router.get('/landlords-and-lenders', (req, res) => render(res, 'site/readers', 'For landlords and lenders', 'How to read a NoBossly income statement from a self-employed applicant, check that it has not changed, and ask an applicant for one.', { bare: true }));
 router.get('/pricing', (req, res) => render(res, 'site/pricing', 'Pricing', 'NoBossly is free. A paid plan for extras will come later, and anything free today stays free.', { bare: true }));
 router.get('/about', (req, res) => render(res, 'site/about', 'About', 'Why NoBossly exists and who builds it.', { bare: true }));
 router.get('/what-we-dont-do', (req, res) => render(res, 'site/dont', 'What we don\'t do', 'NoBossly is a tool. It does not teach, coach, run courses or host a community.', { bare: true }));
@@ -365,6 +369,95 @@ router.use((req, res, next) => {
 
 // Per-type copy for /for/:kind.
 const FOR = {
+  "income": {
+    "h1": "Proof of income when you work for yourself",
+    "lead": "Landlords and lenders ask for pay stubs you don't have. Give them a dated income statement instead: 12 months of income read from your bank and payment accounts, each month labeled by where it came from.",
+    "prove": [
+      "You earn enough, month after month",
+      "Your income comes from more than one client",
+      "It has lasted, not just one good month"
+    ],
+    "show": "Landlords, property managers, lenders and mortgage brokers",
+    "problem": {
+      "h": "No pay stub, no W-2, a pile of screenshots",
+      "p": [
+        "Freelancers, gig workers and creators get asked for proof of income that was designed for people with one employer. Bank statements show every coffee, tax returns are a year old, and screenshots of a payment app prove nothing.",
+        "A NoBossly income statement shows only your income, month by month, with the source of every dollar labeled. The reader gets a dated link and a PDF that can't be changed after you send it."
+      ]
+    },
+    "uses": [
+      [
+        "Connect where the money lands",
+        "Connect your bank and mark which deposits are income, or connect Stripe. Payments are read from the source, read-only, and show as Verified. Until your bank can connect, a CSV export works and shows as Imported."
+      ],
+      [
+        "Get a statement, not a dashboard",
+        "Your page shows the last 12 full months, the 3, 6 and 12-month averages, the lowest month and how many months had income. Each month says how much of it was verified."
+      ],
+      [
+        "Send a dated snapshot",
+        "Take a snapshot when you apply. The landlord gets a link and a PDF with a fingerprint, so they can see nothing changed after you sent it."
+      ],
+      [
+        "Let them ask you",
+        "A landlord or lender can request proof from you directly. You get an email and answer with a snapshot in a couple of clicks."
+      ]
+    ],
+    "example": {
+      "name": "Jordan Lee",
+      "kind": "Self-employed income, example data",
+      "rows": [
+        [
+          "Average a month, last 12 months",
+          "$5,420",
+          "verified"
+        ],
+        [
+          "Bank deposits marked as income",
+          "$3,960",
+          "verified"
+        ],
+        [
+          "Stripe client payments",
+          "$1,180",
+          "verified"
+        ],
+        [
+          "Upwork earnings from a CSV export",
+          "$280",
+          "imported"
+        ],
+        [
+          "Months with income",
+          "12 of 12",
+          "verified"
+        ]
+      ],
+      "quote": [
+        "Jordan delivered every month of our year-long contract, and every invoice was paid on time.",
+        "Dana R., agency producer. Client."
+      ]
+    },
+    "calc": "tax-set-aside",
+    "faq": [
+      [
+        "Will a landlord accept this?",
+        "It's up to them. What they get is a dated statement where every month says where the money came from, which is more than a screenshot or a pile of bank statements can show. Many will still ask for ID or a credit check."
+      ],
+      [
+        "Can I hide my exact income?",
+        "Yes, you can show ranges instead. Landlords and lenders usually want exact amounts, so this type shows them by default, and the rent check only works with exact amounts."
+      ],
+      [
+        "Does NoBossly see my bank password?",
+        "No. You log in to your bank on a secure screen run by Plaid. NoBossly gets read-only access to transactions, and you choose which deposits count as income."
+      ],
+      [
+        "What if I'm paid in cash?",
+        "Type it in. It shows as Self-reported, so the reader knows you entered it, and it still counts toward your totals."
+      ]
+    ]
+  },
   "startup": {
     "h1": "Proof for your startup that a deck cannot fake",
     "lead": "Signups, active users and revenue read straight from your app and Stripe, next to the interviews and tests that show why people stay.",

@@ -6,6 +6,19 @@
 const P = require('./numbers');
 const K = require('./kinds');
 
+// What the income statement layout shows. Exact amounts (for the reader's
+// rent check) only when the owner shows exact amounts.
+function statementView(st, amount, exact) {
+  const month = m => ({ label: m.label, total: amount(m.total), tag: P.shareLabel(m), verifiedPct: m.total > 0 ? Math.floor(100 * m.verified / m.total) : 0 });
+  return {
+    from: st.months[0].label, to: st.months[st.months.length - 1].label,
+    avg3: amount(st.avg3), avg6: amount(st.avg6), avg12: amount(st.avg12), total: amount(st.total),
+    low: month(st.low), high: month(st.high), withIncome: st.withIncome, verifiedShare: st.verifiedShare, bank: st.bank,
+    months: st.months.map(month),
+    raw: exact ? { avg3: st.avg3, avg12: st.avg12 } : null
+  };
+}
+
 function build(data, { now = new Date() } = {}) {
   const p = data.project;
   const s = Object.assign({ show_income: true, income_exact: false, show_tests: true, show_testimonials: true, show_connections: true }, p.proof_settings || {});
@@ -32,6 +45,7 @@ function build(data, { now = new Date() } = {}) {
       firstVerified: income.firstVerified,
       customers: P.customers(data.incomeRows, { sources: p.income_sources, now })
     };
+    if (p.kind === 'income') incomeView.statement = statementView(P.statement(data.incomeRows, { sources: p.income_sources, now }), amount, !!s.income_exact);
   }
 
   const metrics = (data.metrics || []).map(m => {

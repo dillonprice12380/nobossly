@@ -76,6 +76,14 @@ const KINDS = {
     claimHints: ['Readers searching for __ click affiliate links', 'Comparison pages earn more than reviews', 'The newsletter drives __ clicks a week'],
     proofFor: 'advertisers, affiliate managers and site buyers'
   },
+  income: {
+    key: 'income', label: 'Self-employed income', short: 'Income',
+    blurb: 'Freelance, gig and creator income in one statement for renting or borrowing.',
+    metrics: [],
+    connect: ['bank', 'stripe', 'csv'],
+    claimHints: ['I earn at least $__ a month', 'My income has held for __ months'],
+    proofFor: 'landlords, lenders and brokers'
+  },
   other: {
     key: 'other', label: 'Something else', short: 'Other',
     blurb: 'Start blank and add your own numbers.',
@@ -106,6 +114,8 @@ const PATHS = {
                proofFor: 'wholesale buyers and investors' },
   publisher: { order: ['channels', 'numbers', 'proof', 'evidence'], labels: { channels: 'Traffic & advertisers', proof: 'Media kit' }, hidden: ['evidence'], lead: ['advertiser', 'advertisers'], goal: 'income',
                proofFor: 'advertisers and affiliate partners' },
+  income:    { order: ['numbers', 'proof', 'evidence', 'channels'], labels: { numbers: 'Income', proof: 'Income statement', evidence: 'References' }, hidden: ['channels', 'evidence'], lead: ['lead', 'leads'], goal: 'income',
+               proofFor: 'landlords, lenders and brokers' },
   other:     { order: ['numbers', 'channels', 'evidence', 'proof'], labels: {}, hidden: [], lead: ['lead', 'leads'], goal: 'leads', proofFor: 'anyone who needs to see it working' }
 };
 const pathOf = p => PATHS[isKind(p && p.kind) ? p.kind : 'other'];
@@ -134,7 +144,8 @@ const CONNECT = {
   lemon: { label: 'Stripe or other payments', href: '/budget/connect' },
   affiliate: { label: 'Affiliate networks', href: '/budget/connect' },
   app_data: { label: 'Your app database', href: '/app-data' },
-  csv: { label: 'Import a CSV', href: '/budget/import' }
+  csv: { label: 'Import a CSV', href: '/budget/import' },
+  bank: { label: 'Your bank', href: '/budget/connect/bank', get soon() { return !require('../connections/plaid').configured(); } }
 };
 
 const CLAIM_KINDS = {

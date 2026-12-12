@@ -55,6 +55,9 @@ select t('deleting a project takes everything in it', (select count(*) from clai
 insert into revenue_entries(user_id, amount, entry_date, origin) values ('00000000-0000-0000-0000-00000000000a', 10, current_date, 'csv');
 select t('imported income is marked as imported', (select origin from revenue_entries) = 'csv');
 select t('...and nothing else is allowed there', fails($q$insert into revenue_entries(user_id, amount, origin) values ('00000000-0000-0000-0000-00000000000a', 1, 'stripe')$q$));
+select t('a project can be the Self-employed income type',
+  not fails($q$insert into projects(user_id, name, kind, slug) values ('00000000-0000-0000-0000-00000000000a', 'Ana income', 'income', 'ana-income-1x2')$q$));
+select t('...but not a type that does not exist', fails($q$insert into projects(user_id, name, kind, slug) values ('00000000-0000-0000-0000-00000000000a', 'Nope', 'nope', 'nope-1x2')$q$));
 
 select case when ok then '  ✓ ' else '  ✗ ' end || label from _results order by n;
 select count(*) filter (where not ok) as failed, count(*) as total from _results;

@@ -14,6 +14,7 @@
       <h2 style="font-size:1.1rem"><%= r.reader_name %><%= r.reader_org ? ', ' + r.reader_org : '' %></h2>
       <p class="small muted"><%= r.reader_email %> · asked <%= dayOf(r.confirmed_at) %> · closes <%= dayOf(new Date(new Date(r.confirmed_at).getTime() + R.OPEN_DAYS * 86400000)) %></p>
       <p style="margin-top:.5rem"><strong><%= R.PURPOSES[r.purpose] %></strong>: <%= r.months %> months of income<% if (r.to_project) { var tp = projects.find(function (p) { return p.id === r.to_project; }); if (tp) { %>, from your <%= tp.name %> page<% } } %>.</p>
+      <% if ((r.purpose === 'rental' || r.purpose === 'loan') && !projects.some(function (p) { return p.kind === 'income'; })) { %><p class="small" style="margin-top:.4rem">Landlords and lenders read an income statement best: 12 months of income, averages and a rent check. <a href="/app/new?kind=income">Start a Self-employed income project</a>, then answer with it.</p><% } %>
       <% if (r.note) { %><p class="small" style="margin-top:.4rem;white-space:pre-line"><%= r.note %></p><% } %>
       <% if (projects.length) { %>
         <form method="post" action="/app/requests/<%= r.id %>/answer" style="margin-top:.8rem">

@@ -94,16 +94,28 @@ function pdf(m, s, { compress = true } = {}) {
 
   const inc = m.income;
   if (inc && inc.hasAny) {
-    h2('Income');
-    body().text('Monthly pace: ' + safe(inc.pace) + ', averaged over the last three full months' + (inc.exact ? '' : ' (shown as a range)') + '.', { continued: true });
+    const st = inc.statement;
+    h2(st ? 'Income statement' : 'Income');
+    if (st) body().text('The 12 full months from ' + st.from + ' to ' + st.to + (inc.exact ? '' : ', shown as ranges') + '.', { continued: true });
+    else body().text('Monthly pace: ' + safe(inc.pace) + ', averaged over the last three full months' + (inc.exact ? '' : ' (shown as a range)') + '.', { continued: true });
     if (inc.label === 'verified' || inc.label === 'mixed') { body(9, inc.label === 'verified' ? COLOR.verified : MUTED, 'Helvetica-Bold').text('  ' + inc.verifiedShare + '% VERIFIED'); } else tag(inc.label);
-    if (inc.goal) body().text(inc.progress + '% of the goal of ' + safe(inc.goal) + ' a month.');
+    if (st) {
+      body().text('Average a month: ' + safe(st.avg12) + ' over the last 12 months, ' + safe(st.avg6) + ' over 6, ' + safe(st.avg3) + ' over 3.');
+      body().text(st.withIncome + ' of 12 months had income. Lowest: ' + st.low.label + ', ' + safe(st.low.total) + '. Highest: ' + st.high.label + ', ' + safe(st.high.total) + '.');
+      doc.moveDown(0.3); body(10, MUTED).text('Month by month:');
+      st.months.slice().reverse().forEach(x => {
+        body().text('  ' + x.label + ': ' + safe(x.total), { continued: true });
+        if (x.tag === 'mixed') body(9, MUTED, 'Helvetica-Bold').text('  ' + x.verifiedPct + '% VERIFIED'); else tag(x.tag);
+      });
+      if (st.bank) body(9, MUTED).text('Bank deposits are read from the bank by a read-only connection. The owner chose which deposits count as income, and the bank does not say who paid.');
+    }
+    if (inc.goal && !st) body().text(inc.progress + '% of the goal of ' + safe(inc.goal) + ' a month.');
     if (inc.customers) {
       const c = inc.customers;
       line(c.count + ' paying customer' + (c.count === 1 ? '' : 's') + ' in the last 12 months. The largest paid ' + c.topShare + '% of that income' + (c.knownShare < 100 ? ' (the payer is known for ' + c.knownShare + '% of verified income)' : '') + '.', 'verified');
     }
     if (inc.providers && inc.providers.length) { doc.moveDown(0.3); body(10, MUTED).text('Sources:'); inc.providers.forEach(x => line('  ' + x.label, x.provenance)); }
-    if (inc.exact && inc.series) {
+    if (inc.exact && inc.series && !st) {
       doc.moveDown(0.3); body(10, MUTED).text('Month by month (verified / imported / self-reported):');
       inc.series.forEach(x => body().text('  ' + x.label + ': ' + P.money(x.total) + '  (' + P.money(x.verified) + ' / ' + P.money(x.imported) + ' / ' + P.money(x.self) + ')'));
     }
