@@ -142,8 +142,10 @@ pub.post('/request/confirm/:id', async (req, res, next) => {
     } else if (!to || R.toHash(to) !== r.to_hash) return view('bad');
     // A member gets at most a few confirmed requests a day.
     const since = new Date(Date.now() - DAY).toISOString();
+    // A request to a page counts with the owner's other pages and their email.
     const q = db.from('proof_requests').select('id', { count: 'exact', head: true }).neq('status', 'unconfirmed').gte('confirmed_at', since);
-    const { count } = await (r.to_project ? q.eq('to_project', r.to_project) : q.eq('to_hash', r.to_hash));
+    const ors = project ? await visible(db, { email: to }, (await memberProjects(db, project.user_id)).map(p => p.id)) : null;
+    const { count } = await (ors ? q.or(ors) : q.eq('to_hash', r.to_hash));
     if (count >= R.PER_MEMBER_DAY) return view('busy');
     const { data: up, error } = await db.from('proof_requests').update({ status: 'open', confirmed_at: new Date().toISOString() }).eq('id', r.id).eq('status', 'unconfirmed').select('id');
     if (error) throw error;

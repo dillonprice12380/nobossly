@@ -181,6 +181,15 @@ const linkOf = type => { const m = sent.filter(x => x.type === type).pop(); retu
     ok('confirming finds the owner\'s email from the project', req2.status === 'open' && req2.to_project === P1 && sent.filter(x => x.type === 'proof_request').pop().o.template.project === 'Ana Bakes');
 
     console.log('\nlimits');
+    {
+      const before = db.proof_requests.length;
+      db.proof_requests.push({ id: 'x1', code: 'x', status: 'open', to_hash: R.toHash('ana@bakes.test'), confirmed_at: new Date().toISOString(), created_at: new Date().toISOString(), reader_email: 'q@q.test' });
+      await call(server, 'POST', '/request', Object.assign({}, good, { reader_email: 'sam@x.test', reader_name: 'Sam', to_email: '', to: 'ana-bakes' }));
+      const req3 = db.proof_requests[db.proof_requests.length - 1];
+      r = await call(server, 'POST', '/request/confirm/' + req3.id, { t: new URL(linkOf('proof_request_confirm')).searchParams.get('t') });
+      ok('a member\'s daily limit counts requests to their email and their pages together', /Try again tomorrow/.test(r.body) && req3.status === 'unconfirmed');
+      db.proof_requests.splice(before);
+    }
     for (let i = 0; i < 4; i++) await call(server, 'POST', '/request', Object.assign({}, good, { to_email: 'x' + i + '@y.test' }));
     r = await call(server, 'POST', '/request', Object.assign({}, good, { to_email: 'z@y.test' }));
     ok('a reader can send ' + R.PER_READER_DAY + ' a day', r.status === 429 && db.proof_requests.filter(x => x.reader_email === 'lee@oak.test').length === R.PER_READER_DAY);
