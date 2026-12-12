@@ -67,6 +67,31 @@ Rules every proof page keeps (`src/proof/page.js`): testimonial counts always
 state collected and shown; each testimonial states the relationship; sections
 the owner turns off are not built at all; income can show as a range.
 
+## Proof requests
+
+A reader asks a member for proof, and the member answers with a snapshot
+(`src/proof/requests.js`, `src/routes/requests.js`, table `proof_requests`,
+read and written with the service key only; billing is off).
+
+1. The reader fills in `/request`: name, company, email, what it's for, 3, 6
+   or 12 months of income, a note, and the member's email. From a published
+   proof page's "Ask for a dated snapshot" link (`/request?to=<slug>`) it goes
+   to that page's owner instead, with no email needed.
+2. The reader confirms their email (a link that opens a page with a button,
+   so mail scanners don't confirm it). Unconfirmed requests lapse after a day.
+3. The member gets an email linking to `/app/requests`. Someone without an
+   account is told to sign up with that address; the request is waiting.
+4. The member sends a new snapshot of one of their projects, or one they
+   already took, or declines. Open requests close after 30 days.
+5. The reader gets an email and a private status page, `/r/<code>`, with the
+   snapshot link and how far back its verified income goes against what they
+   asked for.
+
+The member's email is never stored: `to_hash` is an HMAC of it keyed with the
+service key, and the confirm link carries it sealed (AES-GCM) so the member
+can be emailed once. Limits: 5 requests a reader a day, 3 confirmed requests a
+member a day, 10 form posts an address an hour.
+
 ## Code map
 
 | Area | Files |
@@ -77,6 +102,7 @@ the owner turns off are not built at all; income can show as a range.
 | Database reads | `src/proof/store.js` |
 | Workspace pages | `src/routes/app.js`, `views/app/*` (mounted at `/app`) |
 | Public proof pages, badge, testimonial form | `src/routes/proof_public.js`, `views/proof/*` |
+| Proof requests | `src/proof/requests.js`, `src/routes/requests.js`, `views/request/*` |
 | Public site, calculators, blog, redirects | `src/routes/site.js`, `views/site/*`, `content/blog/*.md`, `public/js/calculators.js` |
 | Income log and connections (kept) | `src/routes/budget.js`, `src/routes/connect.js`, `src/connections/*`, `src/stripe_sync.js`, `src/app_data/*`, `src/sync_runner.js` |
 | Surveys (kept) | `src/routes/surveys.js`, `src/surveys.js` (a survey can belong to a project) |

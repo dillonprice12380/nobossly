@@ -19,7 +19,6 @@ const crypto = require('crypto');
 const K = require('../proof/kinds');
 const P = require('../proof/numbers');
 const S = require('../proof/store');
-const page = require('../proof/page');
 const SNAP = require('../proof/snapshot');
 const { serviceClient } = require('../supabase');
 
@@ -46,7 +45,8 @@ router.get('/', async (req, res, next) => {
     if (notReady) return res.render('app/not_ready', { title: 'Projects' });
     if (!list.length) return res.redirect('/app/new');
     const { list: archived } = await S.projects(req.sb, req.user.id, { archived: true });
-    res.render('app/projects', { title: 'Your projects', list, archived, K, P, msg: req.query.msg || null });
+    const requests = await require('./requests').openCount(req.user);
+    res.render('app/projects', { title: 'Your projects', list, archived, requests, K, P, msg: req.query.msg || null });
   } catch (e) { next(e); }
 });
 
@@ -808,15 +808,10 @@ router.post('/p/:id/proof/snapshot', async (req, res) => {
   try {
     let db;
     try { db = serviceClient(); } catch (_) { return back(res, url, 'Snapshots are not available right now. Please try again later.'); }
-    const { count, error: ce } = await db.from('proof_snapshots').select('id', { count: 'exact', head: true }).eq('project_id', p.id).gte('taken_at', new Date(Date.now() - 86400000).toISOString());
-    if (ce) return fail(res, url, ce, S.missing(ce) ? 'Snapshots need a database update first.' : undefined);
-    if (count >= SNAP.PER_DAY) return back(res, url, 'You can take ' + SNAP.PER_DAY + ' snapshots a day. Try again tomorrow.');
-    const now = new Date();
-    const data = await S.publicProof(db, p.slug, { now, ownerId: req.user.id });
-    if (!data) return back(res, url, 'That snapshot could not be taken. Please try again.');
-    const row = SNAP.make(page.build(data, { now }), { projectId: p.id, userId: req.user.id, now });
-    const { error } = await db.from('proof_snapshots').insert(row);
-    if (error) return fail(res, url, error);
+    const r = await SNAP.take(db, p, req.user.id);
+    if (r.error) return fail(res, url, r.error, S.missing(r.error) ? 'Snapshots need a database update first.' : undefined);
+    if (r.limit) return back(res, url, 'You can take ' + SNAP.PER_DAY + ' snapshots a day. Try again tomorrow.');
+    if (r.gone) return back(res, url, 'That snapshot could not be taken. Please try again.');
     back(res, url + '#snapshots', 'Snapshot taken. Send its link or PDF to whoever asked for proof.');
   } catch (e) { fail(res, url, e); }
 });

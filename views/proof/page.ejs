@@ -120,6 +120,7 @@
     <p class="small"><strong>How to read this page.</strong> <span class="pv pv-verified">Verified</span> numbers were read from the source by a read-only connection and cannot be edited by the owner. <span class="pv pv-imported">Imported</span> came from a file a platform exported. <span class="pv pv-attested">Attested</span> testimonials were written by customers who confirmed their email. <span class="pv pv-connected">Connected</span> numbers were read automatically from a system the owner runs, such as their own app's database. <span class="pv pv-self">Self-reported</span> was entered by the owner, or paid from the owner's own email. <a href="/proof-labels">More about labels</a>.</p>
   </section>
   <% if (typeof snap !== 'undefined' && snap) { %><p class="tiny muted center">Fingerprint (SHA-256): <code><%= snap.sha256 %></code>. <a href="<%= snap.json %>">The data behind it</a>.</p><% } %>
+  <% if ((typeof snap === 'undefined' || !snap) && (typeof owner === 'undefined' || !owner) && m.slug) { %><p class="small center">Need this for a rental, loan or deal? <a href="/request?to=<%= m.slug %>" rel="nofollow">Ask for a dated snapshot</a>.</p><% } %>
   <p class="small muted center">Made with NoBossly. <a href="/signup?ref=proof">Make your own proof page</a>, free.</p>
 </div>
 <%- include('../partials/foot') %>

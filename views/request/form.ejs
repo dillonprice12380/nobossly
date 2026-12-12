@@ -1,0 +1,31 @@
+<%- include('../partials/head') %>
+<% if (sent) { %>
+  <div class="card" style="margin-top:1rem">
+    <h1>Check your email</h1>
+    <p class="lead" style="margin-top:.6rem">We sent you a link. Click it to confirm the request, and we'll pass it on. When they answer, the snapshot comes to the same address.</p>
+  </div>
+<% } else { %>
+  <p class="small muted">Proof of income and business activity</p>
+  <h1 style="margin-top:.2rem"><%= project ? 'Ask ' + (project.owner || project.name) + ' for proof' : 'Ask for proof' %></h1>
+  <p class="lead" style="margin-top:.4rem">You'll get a dated snapshot<%= project ? ' of ' + project.name : '' %>: a link and a PDF that can't be changed, with every number labeled by where it came from. Free for you.</p>
+  <% if (err) { %><p class="error"><%= err %></p><% } %>
+  <form method="post" action="/request" class="card" style="margin-top:1.2rem">
+    <% if (project) { %><input type="hidden" name="to" value="<%= project.slug %>"><% } else { %>
+      <label>Their email <span class="hint">The person you need proof from. We don't show it to anyone.</span><input type="email" name="to_email" maxlength="254" required value="<%= values.to_email || '' %>"></label>
+    <% } %>
+    <div class="form-grid">
+      <label>What it's for<select name="purpose" required><option value="">Choose one</option><% Object.keys(R.PURPOSES).forEach(function (k) { %><option value="<%= k %>" <%= values.purpose === k ? 'selected' : '' %>><%= R.PURPOSES[k] %></option><% }) %></select></label>
+      <label>How far back<select name="months"><% R.MONTHS.forEach(function (n) { %><option value="<%= n %>" <%= String(values.months || 6) === String(n) ? 'selected' : '' %>><%= n %> months of income</option><% }) %></select></label>
+    </div>
+    <label>A note <span class="hint">Optional, for example the address or the amount</span><textarea name="note" maxlength="600" rows="3"><%= values.note || '' %></textarea></label>
+    <div class="form-grid">
+      <label>Your name<input name="reader_name" maxlength="80" required value="<%= values.reader_name || '' %>"></label>
+      <label>Your company <span class="hint">Optional</span><input name="reader_org" maxlength="120" value="<%= values.reader_org || '' %>"></label>
+    </div>
+    <label>Your email <span class="hint">We send a link to confirm it's you, then the snapshot.</span><input type="email" name="reader_email" maxlength="254" required value="<%= values.reader_email || '' %>"></label>
+    <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <button class="btn btn-primary btn-lg">Send the request</button>
+  </form>
+  <p class="tiny muted">They see your name, company, email, note and what it's for. They choose whether to answer, and requests close after <%= R.OPEN_DAYS %> days. <a href="/proof-labels">What the labels mean</a>.</p>
+<% } %>
+<%- include('../partials/foot') %>

@@ -4,6 +4,7 @@
   <a class="btn btn-primary" href="/app/new">Start a project</a>
 </div>
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
+<% if (typeof requests !== 'undefined' && requests) { %><p class="notice"><strong><%= requests === 1 ? 'Someone has' : requests + ' people have' %> asked you for proof.</strong> <a href="/app/requests">See <%= requests === 1 ? 'the request' : 'the requests' %></a></p><% } %>
 <div class="grid">
   <% list.forEach(function (p) { var k = K.get(p.kind); %>
     <a class="card" href="/app/p/<%= p.id %>" style="text-decoration:none;color:inherit;margin:0">

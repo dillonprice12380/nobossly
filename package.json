@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node test/affiliate_connections.js && node test/app_data.js && node test/cancel.js && node test/connections.js && node test/cookies.js && node test/copy.js && node test/csv_import.js && node test/income.js && node test/money.js && node test/oauth.js && node test/one_click.js && node test/paypal.js && node test/plan-change.js && node test/pricing.js && node test/proof.js && node test/pwned.js && node test/sandbox-plans.js && node test/schema-drift.js && node test/silent-writes.js && node test/stripe-webhook.js && node test/stripe_sync.js && node test/surveys.js && node test/sync_runner.js && node test/weekly.js",
+    "test": "node test/affiliate_connections.js && node test/app_data.js && node test/cancel.js && node test/connections.js && node test/cookies.js && node test/copy.js && node test/csv_import.js && node test/income.js && node test/money.js && node test/oauth.js && node test/one_click.js && node test/paypal.js && node test/plan-change.js && node test/pricing.js && node test/proof.js && node test/pwned.js && node test/requests.js && node test/sandbox-plans.js && node test/schema-drift.js && node test/silent-writes.js && node test/stripe-webhook.js && node test/stripe_sync.js && node test/surveys.js && node test/sync_runner.js && node test/weekly.js",
     "test:db": "bash test/db/run_proof.sh && bash test/db/run.sh"
   },
   "engines": {
