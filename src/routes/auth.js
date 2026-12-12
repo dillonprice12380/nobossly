@@ -18,7 +18,7 @@ const nextOf = v => { const p = relativePath(v); return p && !/^\/(login|logout|
 router.get('/login', (req, res) => {
   const next = nextOf(req.query.next);
   if (req.user) return res.redirect(next || '/app');
-  res.render('login', { title: 'Log in', error: null, message: req.query.m || null, next });
+  res.render('login', { title: 'Log in', error: null, message: req.query.m || null, next, noAnalytics: !!next });
 });
 
 router.post('/login', async (req, res) => {
@@ -27,7 +27,7 @@ router.post('/login', async (req, res) => {
   const sb = anonClient();
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (error || !data.session) {
-    return res.render('login', { title: 'Log in', error: error ? error.message : 'Login failed', message: null, next });
+    return res.render('login', { title: 'Log in', error: error ? error.message : 'Login failed', message: null, next, noAnalytics: !!next });
   }
   setSessionCookies(res, data.session);
   res.redirect(next || '/app');
@@ -170,6 +170,9 @@ router.get('/auth/oauth/:provider', (req, res) => {
 });
 
 router.get('/auth/callback', async (req, res) => {
+  const next = nextOf(req.cookies.login_next);
+  res.clearCookie('login_next', { path: '/', ...cookieDomainOpts() });
+  const toLogin = m => res.redirect('/login?m=' + encodeURIComponent(m) + (next ? '&next=' + encodeURIComponent(next) : ''));
   try {
     const code = req.query.code;
     const verifier = req.cookies.pkce_verifier;
@@ -178,7 +181,7 @@ router.get('/auth/callback', async (req, res) => {
       if (code) console.error('[auth] OAuth callback had a code but no pkce_verifier cookie (host ' + req.hostname + ')');
       const why = req.query.error_description ? 'Social sign-in failed: ' + req.query.error_description
         : 'Sign-in was canceled or expired. Please try again.';
-      return res.redirect('/login?m=' + encodeURIComponent(why));
+      return toLogin(why);
     }
     const base = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
     const r = await fetch(base + '/auth/v1/token?grant_type=pkce', {
@@ -190,10 +193,8 @@ router.get('/auth/callback', async (req, res) => {
     if (!r.ok) console.error('[auth] PKCE exchange failed:', r.status, j.error_code || j.error || '', j.msg || j.error_description || '');
     res.clearCookie('pkce_verifier', { path: '/', ...cookieDomainOpts() });
     res.clearCookie('pkce_verifier', { path: '/', domain: '.nobossly.com' });
-    const next = nextOf(req.cookies.login_next);
-    res.clearCookie('login_next', { path: '/', ...cookieDomainOpts() });
     if (!r.ok || !j.access_token) {
-      return res.redirect('/login?m=' + encodeURIComponent('Social sign-in failed: ' + (j.error_description || j.msg || 'unknown error')));
+      return toLogin('Social sign-in failed: ' + (j.error_description || j.msg || 'unknown error'));
     }
     setSessionCookies(res, j);
 
@@ -245,7 +246,7 @@ router.get('/auth/callback', async (req, res) => {
 
     res.redirect(next || '/app');
   } catch (e) {
-    res.redirect('/login?m=' + encodeURIComponent('Social sign-in failed.'));
+    toLogin('Social sign-in failed.');
   }
 });
 

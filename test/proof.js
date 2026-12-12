@@ -640,6 +640,9 @@ ok('signed out, the header offers Start free', render('proof/confirmed.ejs', pag
   ok('...and a signed-out link into it comes back after login', deep.status === 302 && deep.loc === '/login?next=' + encodeURIComponent('/app/p/abc/overview?tab=goal'), deep.loc);
   const lp = await get('/login?next=' + encodeURIComponent('/app/p/abc'));
   ok('...the login form and social buttons carry it', lp.body.includes('name="next" value="/app/p/abc"') && lp.body.includes('href="/auth/oauth/google?next=%2Fapp%2Fp%2Fabc"'));
+  ok('...without analytics, so a query string in it is not reported', !lp.body.includes('googletagmanager') && (await get('/login')).body.includes('googletagmanager'));
+  const cancel = await new Promise(res => http.get({ port, path: '/auth/callback?error=access_denied', headers: { cookie: 'login_next=' + encodeURIComponent('/app/p/abc') } }, r => { r.resume(); res(r.headers.location); }));
+  ok('...and a canceled social sign-in keeps it', /^\/login\?m=.*&next=%2Fapp%2Fp%2Fabc$/.test(cancel || ''), cancel);
   const evil = await get('/login?next=' + encodeURIComponent('//evil.example/x'));
   ok('...but never to another site', !evil.body.includes('name="next"') && !evil.body.includes('evil.example'));
   const oa = await new Promise(res => http.get({ port, path: '/auth/oauth/google?next=' + encodeURIComponent('/app/p/abc') }, r => { r.resume(); res(r.headers['set-cookie'] || []); }));
