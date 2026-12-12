@@ -49,6 +49,7 @@ console.log('\nhow far back a snapshot goes');
   const m = (first, taken = '2026-12-20T12:00:00.000Z') => ({ taken, income: { firstVerified: first } });
   ok('verified income from 7 months back covers 6', (c => c.months === 7 && c.meets)(R.coverage(m('2026-05-15'), 6)));
   ok('...but not 12', !R.coverage(m('2026-05-15'), 12).meets);
+  ok('whole calendar months count, even short ones', R.coverage(m('2026-02-12', '2026-05-12T09:00:00.000Z'), 3).meets && !R.coverage(m('2026-02-12', '2026-05-11T09:00:00.000Z'), 3).meets);
   ok('no verified income, or no income shown, covers nothing', !R.coverage(m(null), 3).meets && !R.coverage({ taken: NOW.toISOString(), income: null }, 3).has);
   ok('the reader is told plainly', R.coverageText(R.coverage(m('2026-05-15'), 6), 6) === 'Verified income goes back 7 months (you asked for 6).' && /does not show income/.test(R.coverageText({ has: false }, 3)));
 }
