@@ -1,0 +1,39 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div><h1>Requests for proof</h1><p class="muted">Landlords, lenders, sponsors and clients who asked you for proof. Answer with a dated snapshot of a proof page.</p></div>
+</div>
+<% if (msg) { %><p class="notice"><%= msg %></p><% } %>
+<% if (notReady) { %>
+  <div class="card"><p>Requests need a database update first.</p></div>
+<% } else { %>
+  <% if (!open.length) { %>
+    <div class="card"><p>No open requests.</p><p class="small muted" style="margin-top:.4rem">To get one, send a reader <a href="/request" target="_blank" rel="noopener">the request form</a>. Published proof pages also have an "Ask for a dated snapshot" link.</p></div>
+  <% } %>
+  <% open.forEach(function (r) { %>
+    <section class="card">
+      <h2 style="font-size:1.1rem"><%= r.reader_name %><%= r.reader_org ? ', ' + r.reader_org : '' %></h2>
+      <p class="small muted"><%= r.reader_email %> · asked <%= dayOf(r.confirmed_at) %> · closes <%= dayOf(new Date(new Date(r.confirmed_at).getTime() + R.OPEN_DAYS * 86400000)) %></p>
+      <p style="margin-top:.5rem"><strong><%= R.PURPOSES[r.purpose] %></strong>: <%= r.months %> months of income<% if (r.to_project) { var tp = projects.find(function (p) { return p.id === r.to_project; }); if (tp) { %>, from your <%= tp.name %> page<% } } %>.</p>
+      <% if (r.note) { %><p class="small" style="margin-top:.4rem;white-space:pre-line"><%= r.note %></p><% } %>
+      <% if (projects.length) { %>
+        <form method="post" action="/app/requests/<%= r.id %>/answer" style="margin-top:.8rem">
+          <label>Send<select name="snapshot">
+            <% projects.forEach(function (p) { %><option value="new:<%= p.id %>" <%= r.to_project === p.id ? 'selected' : '' %>>A new snapshot of <%= p.name %>, taken now</option><% }) %>
+            <% snapshots.forEach(function (s) { var c = R.coverage(s.model, r.months); %><option value="<%= s.id %>"><%= s.project %> snapshot from <%= dayOf(s.taken) %> (<%= !c.has ? 'no income' : c.months + ' months verified' %>)</option><% }) %>
+          </select><span class="hint">They get the link and PDF. Check what your page shows first on each project's Proof page tab.</span></label>
+          <div class="row" style="margin-top:.6rem;gap:.5rem">
+            <button class="btn btn-primary">Send the snapshot</button>
+            <button class="btn" formaction="/app/requests/<%= r.id %>/decline">Decline</button>
+          </div>
+        </form>
+      <% } else { %>
+        <p class="small" style="margin-top:.6rem"><a href="/app/new">Start a project</a> and connect where your income comes from, then come back to answer.</p>
+      <% } %>
+    </section>
+  <% }) %>
+  <% if (answered.length) { %>
+    <h2 style="font-size:1.05rem;margin-top:1.5rem">Answered</h2>
+    <ul class="list"><% answered.forEach(function (r) { %><li class="row"><span><%= r.reader_name %><%= r.reader_org ? ', ' + r.reader_org : '' %>: <%= R.PURPOSES[r.purpose] %></span><span class="small muted"><%= r.status === 'fulfilled' ? 'Sent' : 'Declined' %> <%= dayOf(r.answered_at) %></span></li><% }) %></ul>
+  <% } %>
+<% } %>
+<%- include('../partials/foot') %>

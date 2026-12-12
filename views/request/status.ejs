@@ -1,0 +1,26 @@
+<%- include('../partials/head') %>
+<p class="small muted">Request for proof from <%= r.reader_name %><%= r.reader_org ? ', ' + r.reader_org : '' %>, sent <%= dayOf(r.confirmed_at || r.created_at) %></p>
+<h1 style="margin-top:.2rem"><%= R.PURPOSES[r.purpose] %>: <%= r.months %> months of income</h1>
+<div class="card" style="margin-top:1rem">
+  <% if (st === 'fulfilled' && snap) { %>
+    <h2 style="font-size:1.1rem">Answered <%= dayOf(r.answered_at) %></h2>
+    <p style="margin-top:.4rem"><strong><%= snap.name %></strong>, snapshot taken <%= snap.taken %>. Fingerprint <code><%= snap.short %></code>.</p>
+    <p class="<%= snap.cov.meets ? '' : 'muted' %>" style="margin-top:.4rem"><%= snap.coverage %></p>
+    <p style="margin-top:.8rem"><a class="btn btn-primary" href="<%= snap.url %>">Open the snapshot</a> <a class="btn" href="<%= snap.pdf %>">Download PDF</a></p>
+    <p class="tiny muted" style="margin-top:.6rem">Every number on it is labeled by where it came from. Verified numbers were read from the source and can't be edited by the owner. <a href="/proof-labels">What the labels mean</a>.</p>
+  <% } else if (st === 'fulfilled') { %>
+    <h2 style="font-size:1.1rem">The snapshot was deleted</h2>
+    <p class="muted" style="margin-top:.4rem">They answered on <%= dayOf(r.answered_at) %>, then deleted the snapshot. Ask them for a new one.</p>
+  <% } else if (st === 'declined') { %>
+    <h2 style="font-size:1.1rem">Declined <%= dayOf(r.answered_at) %></h2>
+    <p class="muted" style="margin-top:.4rem">They chose not to send a snapshot. You can ask them directly, or <a href="/request">send a new request</a> later.</p>
+  <% } else if (st === 'expired') { %>
+    <h2 style="font-size:1.1rem">Expired without an answer</h2>
+    <p class="muted" style="margin-top:.4rem">Requests close after <%= R.OPEN_DAYS %> days. <a href="/request">Send a new request</a>.</p>
+  <% } else { %>
+    <h2 style="font-size:1.1rem">Waiting for an answer</h2>
+    <p class="muted" style="margin-top:.4rem">We emailed them. You'll get an email when they answer. The request closes <%= dayOf(new Date(new Date(r.confirmed_at || r.created_at).getTime() + R.OPEN_DAYS * 86400000)) %>.</p>
+  <% } %>
+</div>
+<p class="tiny muted">Keep this link private. Anyone with it can see the request and its answer.</p>
+<%- include('../partials/foot') %>

@@ -141,8 +141,10 @@ if (FLAGS.premium) app.use('/', billing.router);
 
 app.use('/', require('./src/routes/auth'));
 app.use('/app/channels', requireAuth, require('./src/routes/channel_connect'));
+app.use('/app/requests', requireAuth, require('./src/routes/requests').ws);
 app.use('/app', requireAuth, require('./src/routes/app'));
 app.use('/', require('./src/routes/proof_public'));
+app.use('/', require('./src/routes/requests').pub);
 app.use('/', require('./src/routes/email_prefs'));
 app.use('/account', requireAuth, require('./src/routes/account'));
 app.use('/budget', requireAuth, require('./src/routes/budget'));

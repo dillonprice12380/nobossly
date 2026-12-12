@@ -169,6 +169,36 @@
       "revenue_entries": [
         "origin"
       ]
+    },
+    "2026-12-12_proof_requests.sql": {
+      "proof_requests": [
+        "id",
+        "code",
+        "reader_name",
+        "reader_org",
+        "reader_email",
+        "purpose",
+        "months",
+        "note",
+        "to_hash",
+        "to_project",
+        "status",
+        "user_id",
+        "project_id",
+        "snapshot_id",
+        "created_at",
+        "confirmed_at",
+        "answered_at"
+      ],
+      "_enums": {
+        "email_log": {
+          "email_type": [
+            "proof_request_confirm",
+            "proof_request",
+            "proof_request_answered"
+          ]
+        }
+      }
     }
   }
 }
