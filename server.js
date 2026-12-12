@@ -143,6 +143,7 @@ app.use('/', require('./src/routes/auth'));
 app.use('/app/channels', requireAuth, require('./src/routes/channel_connect'));
 app.use('/app', requireAuth, require('./src/routes/app'));
 app.use('/', require('./src/routes/proof_public'));
+app.use('/', require('./src/routes/email_prefs'));
 app.use('/account', requireAuth, require('./src/routes/account'));
 app.use('/budget', requireAuth, require('./src/routes/budget'));
 app.use('/app-data', requireAuth, require('./src/routes/app_data'));

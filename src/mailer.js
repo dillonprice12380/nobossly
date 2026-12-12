@@ -100,6 +100,40 @@ const TEMPLATES = {
     };
   },
 
+  // The weekly check-in (src/weekly.js). opts: { projects, week, off }; each
+  // project is a weekly.summarize() result.
+  weekly_checkin: (name, o = {}) => {
+    const projects = Array.isArray(o.projects) ? o.projects : [];
+    const small = t => `<p style="margin:0 0 6px;font-size:14px;line-height:1.5;color:#3b4756">${t}</p>`;
+    const money = n => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    const blocks = projects.map(x => {
+      const g = x.lastGoal;
+      const goalLine = !g ? 'No goal last week.'
+        : `Last week's goal, &ldquo;${esc(g.text)}&rdquo;: ` + (g.done ? '<strong style="color:#0b6b4f">done</strong>.'
+          : g.target != null && g.measure !== 'none' ? `${esc(g.def && g.def.money ? money(g.value) : g.value)} of ${esc(g.def && g.def.money ? money(g.target) : g.target)}.` : 'not done.');
+      const parts = [];
+      if (x.last.income > 0) parts.push(money(x.last.income) + ' income');
+      if (x.last.leads) parts.push(x.last.leads + ' new lead' + (x.last.leads === 1 ? '' : 's'));
+      if (x.last.testimonials) parts.push(x.last.testimonials + ' testimonial' + (x.last.testimonials === 1 ? '' : 's'));
+      if (x.last.notes) parts.push(x.last.notes + ' note' + (x.last.notes === 1 ? '' : 's'));
+      return `<div style="margin:0 0 16px;padding:14px 16px;border:1px solid #e1e7ee;border-radius:10px">
+        <p style="margin:0 0 8px;font-size:16px;font-weight:700"><a href="${esc(x.url)}" style="color:#14284b;text-decoration:none">${esc(x.name)}</a></p>
+        ${small(goalLine)}${small('Last week: ' + (parts.length ? esc(parts.join(', ')) + '.' : 'nothing logged.'))}
+        ${small(x.thisGoal ? `This week: &ldquo;${esc(x.thisGoal)}&rdquo;.` : `<strong>No goal yet this week.</strong> <a href="${esc(x.url)}" style="color:#0b6b4f">Set one</a>.`)}
+      </div>`;
+    }).join('');
+    const first = projects[0] || { name: 'your project', url: SITE + '/app' };
+    const unset = projects.find(x => !x.thisGoal);
+    return {
+      subject: unset ? 'Your week: set a goal for ' + String(unset.name).slice(0, 60) : 'Your week on NoBossly: ' + String(first.name).slice(0, 60),
+      html: shell(
+        `Your week, ${esc(name)}.`,
+        p('Here is how last week went, and what you are working on this week.') + blocks,
+        unset ? 'Set this week\'s goal' : 'Open my project', (unset || first).url,
+        `You're getting this because weekly check-in emails are on. <a href="${esc(o.off || SITE + '/account')}" style="color:#6b7684">Turn them off</a>.`)
+    };
+  },
+
   // A customer wrote a testimonial through a project's link. opts: { project, owner, link }.
   testimonial_confirm: (name, o = {}) => ({
     subject: `Confirm your testimonial for ${String(o.project || 'a NoBossly project').slice(0, 80)}`,
@@ -156,7 +190,7 @@ async function send(type, to, name, opts = {}) {
     const r = await fetch(API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.RESEND_API_KEY },
-      body: JSON.stringify({ from: FROM, to: [to], subject, html })
+      body: JSON.stringify(Object.assign({ from: FROM, to: [to], subject, html }, opts.headers ? { headers: opts.headers } : {}))
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
@@ -255,4 +289,4 @@ function status() {
   };
 }
 
-module.exports = { send, runSweep, enabled, status, emailOf, SITE };
+module.exports = { send, runSweep, enabled, status, emailOf, SITE, TEMPLATES };

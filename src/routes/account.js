@@ -53,6 +53,14 @@ router.post('/name', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+router.post('/emails', async (req, res, next) => {
+  try {
+    const on = req.body.weekly === 'on';
+    const { error } = await req.sb.from('profiles').update({ weekly_digest_enabled: on }).eq('id', req.user.id);
+    res.redirect('/account?' + (error ? 'e=' + encodeURIComponent('Could not save your email settings.') : 'm=' + encodeURIComponent(on ? 'Weekly check-in emails are on.' : 'Weekly check-in emails are off.')));
+  } catch (e) { next(e); }
+});
+
 // Deactivate (logging back in reactivates)
 router.post('/deactivate', async (req, res, next) => {
   try {
