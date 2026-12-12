@@ -115,6 +115,28 @@ function incomeLabel(inc) {
   return inc.allTime.imported > 0 ? 'imported' : 'self';
 }
 
+// Paying customers over the last 12 months, from verified payments whose source
+// reported the payer (payer_key, a per-member hash of their email). Payments
+// from the owner are left out. Null when no payer is known.
+function customers(rows, { sources = null, now = new Date() } = {}) {
+  const start = monthsBack(now, 12)[0];
+  const by = new Map();
+  let known = 0, verified = 0;
+  for (const r of rows || []) {
+    if (r.entry_type && r.entry_type !== 'revenue') continue;
+    if (!counts(r, sources) || ym(r.entry_date || '') < start) continue;
+    const amt = Number(r.amount) || 0;
+    if (!(amt > 0) || originOf(r).provenance !== 'verified') continue;
+    verified += amt;
+    if (!r.payer_key) continue;
+    known += amt;
+    by.set(r.payer_key, (by.get(r.payer_key) || 0) + amt);
+  }
+  if (!by.size) return null;
+  const top = [...by.values()].reduce((a, b) => Math.max(a, b), 0);
+  return { count: by.size, topShare: Math.round(100 * top / known), knownShare: Math.round(100 * known / verified) };
+}
+
 // A dollar range for proof pages that hide exact income.
 const BANDS = [0, 100, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000];
 function band(n) {
@@ -466,6 +488,6 @@ function firstSteps(p, { claims = 0, evidence = 0, connections = 0, incomeRows =
 module.exports = {
   GOAL_MEASURES, goalProgress,
   LABELS, PROVIDERS, originOf, providerLabel, counts, monthsBack, income, band, money, num, fmtUnit,
-  incomeLabel, VERIFIED_BADGE_MIN, metricSummary, channelResults, channelImpact, instagramSummary, IG_WINDOWS, channelCsvGuess, channelCsvPlan, CHANNEL_KINDS, CHANNEL_FIELDS, RANK_BY, leadStats, hoursText, claimCounts, byRisk, testimonialLabel, testimonialCounts,
+  incomeLabel, VERIFIED_BADGE_MIN, customers, metricSummary, channelResults, channelImpact, instagramSummary, IG_WINDOWS, channelCsvGuess, channelCsvPlan, CHANNEL_KINDS, CHANNEL_FIELDS, RANK_BY, leadStats, hoursText, claimCounts, byRisk, testimonialLabel, testimonialCounts,
   weekStart, slugify, newSlug, isSlug, firstSteps
 };

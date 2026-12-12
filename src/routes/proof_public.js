@@ -2,6 +2,7 @@
 //
 //   /proof/:slug             a published proof page
 //   /proof/:slug/badge.svg   the embeddable badge
+//   /snapshot/:code          a frozen copy of a proof page (.pdf, .json)
 //   /t/:token                a project's testimonial form
 //   /t/confirm/:code         the link in the confirmation email
 //
@@ -14,6 +15,7 @@ const P = require('../proof/numbers');
 const K = require('../proof/kinds');
 const S = require('../proof/store');
 const page = require('../proof/page');
+const SNAP = require('../proof/snapshot');
 const mailer = require('../mailer');
 const { serviceClient } = require('../supabase');
 
@@ -68,6 +70,64 @@ router.get('/proof/:slug/badge.svg', async (req, res) => {
 <rect width="220" height="40" rx="8" fill="#14284b"/><rect x="118" y="5" width="97" height="30" rx="15" fill="#dcf0e7"/>
 <text x="14" y="25" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#fff">Proof on NoBossly</text>
 <text x="166.5" y="24.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#0b6b4f">${right}</text></svg>`);
+});
+
+// ------------------------------------------------------- snapshots
+// Anyone with the link can open one, published page or not. It goes away when
+// the owner deletes it, archives the project or closes their account.
+async function snapshotOf(db, code) {
+  if (!SNAP.isCode(code)) return null;
+  const { data: s, error } = await db.from('proof_snapshots').select('project_id, user_id, code, taken_at, model, sha256').eq('code', code).maybeSingle();
+  if (error || !s) return null;
+  const [{ data: p }, { data: o }] = await Promise.all([
+    db.from('projects').select('slug, proof_published, archived_at').eq('id', s.project_id).maybeSingle(),
+    db.from('profiles').select('account_status, delete_requested_at').eq('id', s.user_id).maybeSingle()
+  ]);
+  if (!p || p.archived_at || (o && (o.account_status === 'deactivated' || o.delete_requested_at))) return null;
+  return Object.assign(s, { project: p, matches: SNAP.verify(s), url: SITE() + '/snapshot/' + s.code });
+}
+const noSnapshot = res => res.status(404).render('error', { title: 'Not found', message: 'This snapshot does not exist, or its owner deleted it.' });
+
+router.get('/snapshot/:code.pdf', async (req, res, next) => {
+  try {
+    const db = sc();
+    if (!db) return unavailable(res);
+    const s = await snapshotOf(db, req.params.code);
+    if (!s) return noSnapshot(res);
+    const buf = await SNAP.pdf(s.model, s);
+    res.set('Cache-Control', 'no-store').set('X-Robots-Tag', 'noindex')
+      .set('Content-Disposition', 'attachment; filename="nobossly-proof-' + s.project.slug + '-' + String(s.model.taken).slice(0, 10) + '.pdf"')
+      .type('application/pdf').send(buf);
+  } catch (e) { next(e); }
+});
+
+router.get('/snapshot/:code.json', async (req, res, next) => {
+  try {
+    const db = sc();
+    if (!db) return unavailable(res);
+    const s = await snapshotOf(db, req.params.code);
+    if (!s) return res.status(404).json({ error: 'not found' });
+    res.set('Cache-Control', 'no-store').set('X-Robots-Tag', 'noindex').json({
+      code: s.code, taken: s.model.taken, sha256: s.sha256, matches: s.matches, url: s.url,
+      how: 'sha256 is the SHA-256 of {"code","model","v":' + SNAP.VERSION + '} written as JSON with object keys sorted and no spaces.',
+      model: s.model
+    });
+  } catch (e) { next(e); }
+});
+
+router.get('/snapshot/:code', async (req, res, next) => {
+  try {
+    const db = sc();
+    if (!db) return unavailable(res);
+    const s = await snapshotOf(db, req.params.code);
+    if (!s) return noSnapshot(res);
+    res.set('Cache-Control', 'no-store');
+    res.render('proof/page', {
+      title: s.model.name + ' proof snapshot', m: s.model, P, bare: true, noindex: true, noAnalytics: true,
+      snap: { taken: s.model.taken, matches: s.matches, sha256: s.sha256, short: SNAP.short(s.sha256), pdf: '/snapshot/' + s.code + '.pdf', json: '/snapshot/' + s.code + '.json', live: s.project.proof_published ? '/proof/' + s.project.slug : null },
+      canonicalUrl: s.url
+    });
+  } catch (e) { next(e); }
 });
 
 // ------------------------------------------------------- tracked links

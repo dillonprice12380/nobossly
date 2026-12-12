@@ -29,7 +29,8 @@ function build(data, { now = new Date() } = {}) {
       series: income.series.map(m => ({ label: m.label, verified: m.verified, imported: m.imported, self: m.self, total: m.total })),
       max: income.max,
       hasAny: income.allTime.total > 0,
-      firstVerified: income.firstVerified
+      firstVerified: income.firstVerified,
+      customers: P.customers(data.incomeRows, { sources: p.income_sources, now })
     };
   }
 

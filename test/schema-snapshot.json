@@ -836,12 +836,13 @@
       "last_error",
       "last_synced_at",
       "meta",
+      "owner_recheck",
+      "pending",
       "provider",
       "secret_id",
       "status",
       "synced_through",
-      "user_id",
-      "pending"
+      "user_id"
     ],
     "peer_reviews": [
       "created_at",
@@ -1076,6 +1077,7 @@
       "entry_date",
       "entry_type",
       "external_id",
+      "from_owner",
       "id",
       "is_recurring",
       "source",

@@ -27,6 +27,12 @@ ok('...and is listed apart from that provider\'s other income', (inc => { const 
 const badge = (verified, imported, self) => P.incomeLabel({ allTime: { total: verified + imported + self, verified, imported }, verifiedShare: Math.round(100 * verified / (verified + imported + self || 1)) });
 ok('the income badge looks verified only from ' + P.VERIFIED_BADGE_MIN + '% verified', badge(80, 0, 20) === 'verified' && badge(79, 0, 21) === 'mixed' && badge(79.6, 0, 20.4) === 'mixed' && badge(5, 95, 0) === 'mixed');
 ok('...otherwise it is labeled by where the rest came from', badge(0, 50, 50) === 'imported' && badge(0, 0, 10) === 'self' && badge(0, 0, 0) === 'self');
+{
+  const pay = (amount, date, key, extra) => Object.assign({ entry_type: 'revenue', amount, entry_date: date, external_id: 'stripe:' + Math.random(), payer_key: key }, extra);
+  const cu = P.customers([pay(600, '2026-11-01', 'a'), pay(300, '2026-10-01', 'b'), pay(100, '2026-09-01', 'b'), pay(500, '2026-11-02', 'own', { from_owner: true }), pay(1000, '2026-11-03', null), pay(999, '2025-06-01', 'old'), { amount: 50, entry_date: '2026-11-01', payer_key: 'typed' }], { now: new Date('2026-12-01T12:00:00Z') });
+  ok('customers: counted by payer, owner, typed and older payments left out', cu.count === 2 && cu.topShare === 60 && cu.knownShare === 50, JSON.stringify(cu));
+  ok('...and nothing is claimed without a known payer', P.customers([pay(100, '2026-11-01', null)], { now: new Date('2026-12-01T12:00:00Z') }) === null);
+}
 ok('anything else is self-reported', P.originOf({}).provenance === 'self' && P.originOf({ origin: 'manual' }).provider === 'manual');
 ok('a project can count only some sources', P.counts({ external_id: 'stripe:1' }, ['stripe']) && !P.counts({ external_id: 'stripe:1' }, ['shopify']) && P.counts({}, null));
 
@@ -427,6 +433,20 @@ const draft = { id: 'p9', user_id: 'owner', slug: 'draft-abcd', proof_published:
   const other = await require('../src/proof/store').publicProof(fakeDb(draft), 'draft-abcd', { ownerId: 'someone-else' });
   ok('an unpublished proof page is hidden from visitors and other members, and open to its owner', anon === null && other === null && own && own.project.id === 'p9');
 })();
+console.log('\nSnapshots:');
+const SNAP = require('../src/proof/snapshot');
+const snapRow = SNAP.make(pm, { projectId: 'p1', userId: 'u', now: NOW });
+ok('a snapshot gets a 16-character code, a SHA-256 fingerprint and its date', SNAP.isCode(snapRow.code) && /^[0-9a-f]{64}$/.test(snapRow.sha256) && snapRow.model.taken === NOW.toISOString());
+ok('...and checks out, whatever order the database returns keys in', SNAP.verify(snapRow) && SNAP.verify(Object.assign({}, snapRow, { model: (function flip(v) { return Array.isArray(v) ? v.map(flip) : v && typeof v === 'object' ? Object.keys(v).reverse().reduce((o, k) => Object.assign(o, { [k]: flip(v[k]) }), {}) : v; })(snapRow.model) })));
+ok('...but not once anything in it changes', !SNAP.verify(Object.assign({}, snapRow, { model: Object.assign({}, snapRow.model, { name: 'Other' }) })) && !SNAP.verify(Object.assign({}, snapRow, { code: SNAP.newCode() })));
+{
+  const ranged = SNAP.freeze(Object.assign({}, pm, { income: Object.assign({}, pm.income || {}, { exact: false, paceRaw: 1234, series: [{ total: 1 }], max: 9 }) }), NOW);
+  const exact = SNAP.freeze(Object.assign({}, pm, { income: Object.assign({}, pm.income || {}, { exact: true, paceRaw: 1234, series: [{ total: 1 }], max: 9 }) }), NOW);
+  ok('a page showing income as a range keeps exact amounts out of its snapshot', !('paceRaw' in ranged.income) && !('series' in ranged.income) && !('max' in ranged.income) && !!exact.income.series && !('paceRaw' in exact.income));
+  ok('...and the builder type is just its name', JSON.stringify(ranged.kind) === JSON.stringify({ key: pm.kind.key, label: pm.kind.label }));
+}
+ok('the PDF keeps to characters its fonts have', SNAP.safe('“Hi” — it’s ✓ 😀') === '"Hi" - it\'s ? ?');
+
 console.log('\nEvery new page renders:');
 const ROOT = path.join(__dirname, '..');
 const base = {
@@ -458,6 +478,7 @@ const pages = {
   'app/proof.ejs': Object.assign({}, proj, { metrics: [{ id: 'm1', label: 'Orders', public: true }], tcounts: P.testimonialCounts(ts), s: {}, proofUrl: 'https://nobossly.com/proof/x', site: 'https://nobossly.com' }),
   'app/settings.ejs': Object.assign({}, proj, { err: null }),
   'proof/page.ejs': { m: pm, bare: true, user: null },
+  'proof/page.ejs#snapshot': { m: Object.assign({}, snapRow.model, { income: Object.assign({}, snapRow.model.income, { customers: { count: 3, topShare: 50, knownShare: 80 } }) }), bare: true, user: null, snap: { taken: snapRow.model.taken, matches: true, sha256: snapRow.sha256, short: SNAP.short(snapRow.sha256), pdf: '/snapshot/x.pdf', json: '/snapshot/x.json', live: '/proof/x' } },
   'proof/testimonial_form.ejs': { p: { name: 'Ana Bakes', owner: 'Ana', one_liner: 'x' }, err: 'Add your name.', values: {}, sent: false, user: null },
   'proof/confirmed.ejs': { ok: true, name: 'Ana Bakes', user: null },
   'site/connections.ejs': { pay: [{ provider: 'stripe', status: 'error', last_error: 'Bad key', imported_count: 3 }], data: [{ label: 'Supabase', status: 'active', last_error: 'x' }], chans: [{ id: 'k1', provider: 'custom', account_name: 'Substack', status: 'active' }, { id: 'k2', provider: 'mailchimp', account_name: 'Newsletter', status: 'error', last_error: 'Mailchimp says no' }], msg: null },
@@ -465,7 +486,7 @@ const pages = {
 };
 ok('every page gets the number helpers, even when its route forgets to pass them', /app\.locals\.P = /.test(fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')) && /render\('app\/projects', \{[^}]*\bP\b/.test(fs.readFileSync(path.join(ROOT, 'src', 'routes', 'app.js'), 'utf8')));
 for (const [f, d] of Object.entries(pages)) {
-  const html = render(f, d);
+  const html = render(f.split('#')[0], d);
   ok(f, !html.startsWith('ERR') && html.includes('</html>'), html.startsWith('ERR') ? html.slice(0, 300) : undefined);
 }
 // The channels page, plus each channel's own page, as one string to search.
@@ -541,6 +562,14 @@ const proofHtml = render('proof/page.ejs', pages['proof/page.ejs']);
 const previewHtml = render('proof/page.ejs', Object.assign({}, pages['proof/page.ejs'], { owner: { projectId: 'p1', published: false } }));
 ok('the owner sees an unpublished page as a preview, with a way to publish it', previewHtml.includes('isn\'t published yet') && previewHtml.includes('/app/p/p1/proof/publish'));
 ok('visitors never see the owner bar', !proofHtml.includes('owner-bar'));
+const snapHtml = render('proof/page.ejs', pages['proof/page.ejs#snapshot']);
+ok('a snapshot page says when it was taken, shows its fingerprint and offers the PDF', snapHtml.includes('Snapshot taken') && snapHtml.includes(snapRow.sha256) && snapHtml.includes(SNAP.short(snapRow.sha256)) && snapHtml.includes('/snapshot/x.pdf') && !snapHtml.includes('owner-bar-in">\n    <% '));
+ok('...and the customer count', snapHtml.includes('3 paying customers in the last 12 months. The largest paid 50%') && snapHtml.includes('known for 80%'));
+ok('a snapshot that fails its fingerprint says not to rely on it', render('proof/page.ejs', Object.assign({}, pages['proof/page.ejs#snapshot'], { snap: Object.assign({}, pages['proof/page.ejs#snapshot'].snap, { matches: false }) })).includes('does not match its fingerprint'));
+ok('the live page shows no snapshot bar', !proofHtml.includes('Snapshot taken'));
+ok('a snapshot page, whose link is private, is not sent to analytics', !render('proof/page.ejs', Object.assign({}, pages['proof/page.ejs#snapshot'], { noAnalytics: true })).includes('googletagmanager') && proofHtml.includes('googletagmanager'));
+const withSnaps = render('app/proof.ejs', Object.assign({}, pages['app/proof.ejs'], { snapshots: [{ id: 's1', code: snapRow.code, taken_at: '2026-12-03T15:00:00+00:00', sha256: snapRow.sha256 }] }));
+ok('the proof tab takes snapshots and lists them with open, PDF and delete', withSnaps.includes('/proof/snapshot"') && withSnaps.includes('/snapshot/' + snapRow.code + '.pdf') && withSnaps.includes('/proof/snapshot/s1/delete') && withSnaps.includes('Dec 3, 2026'));
 const appProof = render('app/proof.ejs', Object.assign({}, pages['app/proof.ejs'], { project: Object.assign({}, project, { proof_published: false }) }));
 ok('an unpublished project says its link only works for the owner, and offers preview and publish', appProof.includes('Not published yet') && appProof.includes('Preview your page') && appProof.includes('/proof/publish'));
 ok('the proof page states collected and shown counts', proofHtml.includes('4 collected, 2 shown here'));
@@ -612,6 +641,18 @@ ok('signed out, the header offers Start free', render('proof/confirmed.ejs', pag
   const home = await get('/');
   ok('the home page says what it is and what it is not', home.body.includes('Proof that your business is working') && home.body.includes('A tool, not a course'));
   ok('...and shows all five labels', ['pv-verified', 'pv-imported', 'pv-attested', 'pv-connected', 'pv-self'].every(c => home.body.includes(c)));
+  {
+    const asked = [];
+    const sb = { from: () => ({ select: cols => { asked.push(cols); const q = { eq: () => q, gte: () => q, limit: () => Promise.resolve(/payer_key/.test(cols) ? { data: null, error: { code: '42703', message: 'column revenue_entries.payer_key does not exist' } } : { data: [{ amount: 5 }], error: null }) }; return q; } }) };
+    const got = await require('../src/proof/store').incomeRows(sb, 'u', '2026-01-01');
+    ok('before the payer_key migration, income is read without it', got.length === 1 && asked.length === 2 && !/payer_key/.test(asked[1]));
+  }
+  const noSnap = await get('/snapshot/not-a-real-code');
+  const noPdf = await get('/snapshot/not-a-real-code.pdf');
+  ok('a snapshot link that does not exist is not an error page', [404, 503].includes(noSnap.status) && [404, 503].includes(noPdf.status), noSnap.status + ' ' + noPdf.status);
+  const buf = await SNAP.pdf(snapRow.model, Object.assign({ url: 'https://nobossly.com/snapshot/' + snapRow.code }, snapRow), { compress: false });
+  const txt = (buf.toString('latin1').match(/<[0-9a-f]+>/g) || []).map(h => Buffer.from(h.slice(1, -1), 'hex').toString('latin1')).join('');
+  ok('the PDF is a PDF, with the fingerprint and the check link in it', buf.toString('latin1', 0, 5) === '%PDF-' && txt.includes(snapRow.sha256.slice(0, 20)) && txt.includes(snapRow.code));
   server.close();
   console.log(fail ? `\n${fail} failed` : '\nAll good');
   process.exit(fail ? 1 : 0);

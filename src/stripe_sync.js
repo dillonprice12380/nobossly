@@ -129,7 +129,7 @@ async function syncConnection(sc, conn, { fetchImpl = fetch, now = new Date() } 
   const got = await chargesSince(fetchImpl, key, since);
   if (got.error && !got.charges.length) return fail(got.error);
 
-  const { markOwner, flagOwner, recheckFrom } = require('./connections/common');
+  const { markOwner, flagOwner, recheckFrom, upsertIncome, tagPayers } = require('./connections/common');
   const marked = await markOwner(sc, conn.user_id, got.charges.map(ch => rowOf(conn.user_id, ch)).filter(Boolean));
   const from = recheckFrom(conn);
   const rows = from ? marked.rows.filter(r => r.entry_date >= from) : marked.rows;
@@ -153,15 +153,11 @@ async function syncConnection(sc, conn, { fetchImpl = fetch, now = new Date() } 
     });
   }
 
-  let imported = 0;
-  for (let i = 0; i < fresh.length; i += 500) {
-    const batch = fresh.slice(i, i + 500).map(({ _created, ...r }) => r);
-    const { data, error } = await sc.from('revenue_entries')
-      .upsert(batch, { onConflict: 'user_id,external_id', ignoreDuplicates: true }).select('id');
-    if (error) return fail('Could not save the payments from Stripe. We will try again later.');
-    imported += (data || []).length;
-  }
+  const up = await upsertIncome(sc, fresh.map(({ _created, ...r }) => r));
+  if (up.error) return fail('Could not save the payments from Stripe. We will try again later.');
+  const imported = up.imported;
   await flagOwner(sc, conn.user_id, marked.ownIds);
+  if (conn.owner_recheck || !conn.synced_through) await tagPayers(sc, conn.user_id, marked.rows);
 
   // How far we are sure we have read. Stripe lists newest first, so a run that
   // stopped partway missed the OLDER charges: keep the old mark and re-read.

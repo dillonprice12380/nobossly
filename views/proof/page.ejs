@@ -16,6 +16,19 @@
   </div>
 </div>
 <% } %>
+<% if (typeof snap !== 'undefined' && snap) { %>
+<div class="owner-bar snap-bar<%= snap.matches ? '' : ' is-bad' %>" role="note">
+  <div class="wrap owner-bar-in">
+    <% if (snap.matches) { %>
+      <span><strong>Snapshot taken <%= fmtDay(snap.taken) %>.</strong> This copy is frozen and nothing on it can change. Its fingerprint is <code><%= snap.short %></code>. If a PDF you were sent says something different from this page, trust this page.</span>
+    <% } else { %>
+      <span><strong>This snapshot does not match its fingerprint.</strong> Don't rely on it. Ask the owner for a new one.</span>
+    <% } %>
+    <a class="btn btn-sm" href="<%= snap.pdf %>">Download PDF</a>
+    <% if (snap.live) { %><a class="btn btn-sm" href="<%= snap.live %>">See the live page</a><% } %>
+  </div>
+</div>
+<% } %>
 <% if (m.example) { %><div class="wrap"><p class="warn" style="margin-top:1rem">This is an example proof page. The business and every number on it are made up. <a href="/signup">Make your own</a>.</p></div><% } %>
 <div class="band-tight band-white">
   <div class="wrap">
@@ -45,6 +58,9 @@
           <% m.income.series.forEach(function (x) { %><div class="bar" title="<%= x.label %>: <%= P.money(x.total) %>"><span class="b-verified" style="height:<%= (100 * x.verified / m.income.max).toFixed(1) %>%"></span><span class="b-imported" style="height:<%= (100 * x.imported / m.income.max).toFixed(1) %>%"></span><span class="b-self" style="height:<%= (100 * x.self / m.income.max).toFixed(1) %>%"></span></div><% }) %>
         </div>
         <div class="bar-labels" style="max-width:720px"><% m.income.series.forEach(function (x) { %><span><%= x.label %></span><% }) %></div>
+      <% } %>
+      <% if (m.income.customers) { var cu = m.income.customers; %>
+        <p class="small" style="margin-top:1rem"><%= cu.count %> paying customer<%= cu.count === 1 ? '' : 's' %> in the last 12 months. The largest paid <%= cu.topShare %>% of that income<% if (cu.knownShare < 100) { %> (the payer is known for <%= cu.knownShare %>% of verified income)<% } %>. <span class="pv pv-verified">Verified</span></p>
       <% } %>
       <p class="small" style="margin-top:1rem">Sources: <% m.income.providers.forEach(function (x, i) { %><%= i ? ', ' : '' %><%= x.label %> <span class="pv pv-<%= x.provenance %>"><%= P.LABELS[x.provenance].text %></span><% }) %></p>
     </section>
@@ -103,6 +119,7 @@
   <section class="callout" style="margin:2rem 0">
     <p class="small"><strong>How to read this page.</strong> <span class="pv pv-verified">Verified</span> numbers were read from the source by a read-only connection and cannot be edited by the owner. <span class="pv pv-imported">Imported</span> came from a file a platform exported. <span class="pv pv-attested">Attested</span> testimonials were written by customers who confirmed their email. <span class="pv pv-connected">Connected</span> numbers were read automatically from a system the owner runs, such as their own app's database. <span class="pv pv-self">Self-reported</span> was entered by the owner, or paid from the owner's own email. <a href="/proof-labels">More about labels</a>.</p>
   </section>
+  <% if (typeof snap !== 'undefined' && snap) { %><p class="tiny muted center">Fingerprint (SHA-256): <code><%= snap.sha256 %></code>. <a href="<%= snap.json %>">The data behind it</a>.</p><% } %>
   <p class="small muted center">Made with NoBossly. <a href="/signup?ref=proof">Make your own proof page</a>, free.</p>
 </div>
 <%- include('../partials/foot') %>

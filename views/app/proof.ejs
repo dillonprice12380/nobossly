@@ -45,6 +45,26 @@
       <p class="tiny muted" style="margin-top:.5rem"><%= project.proof_published ? 'Live: this link works for anyone.' : 'Not published: this link only works for you while you\'re logged in.' %></p>
       <p class="tiny muted" style="margin-top:.5rem">Change the address in <a href="/app/p/<%= project.id %>/settings">Settings</a>.</p>
     </section>
+    <section class="card" id="snapshots">
+      <h2 style="font-size:1.05rem">Snapshots for readers</h2>
+      <p class="small">A snapshot freezes this page as it is today, as a link and a PDF. The reader can compare the PDF with the link to check it hasn't been changed. Send one to a landlord, lender, sponsor or client.</p>
+      <form method="post" action="/app/p/<%= project.id %>/proof/snapshot" style="margin-top:.4rem"><button class="btn btn-sm btn-primary">Take a snapshot</button></form>
+      <p class="tiny muted" style="margin-top:.5rem">Anyone with a snapshot link can open it, even if your page isn't published. Delete it to turn the link off.</p>
+      <% var snaps = typeof snapshots !== 'undefined' ? snapshots : []; if (snaps.length) { %>
+        <ul class="list" style="margin-top:.6rem">
+          <% snaps.forEach(function (x) { %>
+            <li class="row">
+              <span class="small"><strong><%= new Date(x.taken_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) %></strong> <span class="tiny muted"><%= x.sha256.slice(0, 8) %></span></span>
+              <span class="row-start">
+                <a class="btn btn-sm" href="/snapshot/<%= x.code %>" target="_blank" rel="noopener">Open</a>
+                <a class="btn btn-sm" href="/snapshot/<%= x.code %>.pdf">PDF</a>
+                <form method="post" action="/app/p/<%= project.id %>/proof/snapshot/<%= x.id %>/delete" class="inline"><button class="btn btn-sm" aria-label="Delete the snapshot from <%= x.taken_at.slice(0, 10) %>">Delete</button></form>
+              </span>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </section>
     <% if (!K.tabShown(project, 'evidence')) { %>
     <section class="card">
       <h2 style="font-size:1.05rem">Collect quotes</h2>

@@ -59,14 +59,11 @@ async function saveIncome(sc, conn, rows, { now = new Date(), through = now, err
       return true;
     });
   }
-  let imported = 0;
-  for (let i = 0; i < fresh.length; i += 500) {
-    const { data, error: e } = await sc.from('revenue_entries')
-      .upsert(fresh.slice(i, i + 500), { onConflict: 'user_id,external_id', ignoreDuplicates: true }).select('id');
-    if (e) return fail(sc, conn, 'Could not save the payments from ' + provider + '. We will try again later.', now);
-    imported += (data || []).length;
-  }
+  const up = await upsertIncome(sc, fresh);
+  if (up.error) return fail(sc, conn, 'Could not save the payments from ' + provider + '. We will try again later.', now);
+  const imported = up.imported;
   await flagOwner(sc, conn.user_id, marked.ownIds);
+  if (conn.owner_recheck || !conn.synced_through) await tagPayers(sc, conn.user_id, rows);
   const prev = conn.synced_through ? new Date(conn.synced_through) : null;
   const mark = error ? prev : (through && (!prev || through > prev) ? through : prev);
   await sc.from('payment_connections').update({
@@ -103,8 +100,44 @@ async function markOwner(sc, userId, rows, emailOf = require('../mailer').emailO
   const payers = rows.some(r => r._payer);
   const owner = payers ? String((await emailOf(sc, userId)) || '').toLowerCase() : '';
   const ownIds = owner ? rows.filter(r => r._payer === owner).map(r => r.external_id) : [];
-  const out = rows.map(({ _payer, ...r }) => (ownIds.length ? Object.assign(r, { from_owner: _payer === owner }) : r));
+  const out = rows.map(({ _payer, ...r }) => {
+    if (ownIds.length) r.from_owner = _payer === owner;
+    if (_payer) r.payer_key = payerKey(userId, _payer);
+    return r;
+  });
   return { rows: out, ownIds };
+}
+
+// Who paid, without storing their email: a hash salted with the member's id, so
+// the same customer can be counted once but not matched across members.
+const payerKey = (userId, email) => crypto.createHash('sha256').update(userId + ':' + String(email).trim().toLowerCase()).digest('hex').slice(0, 24);
+
+// Saves new income rows, 500 at a time. Before the payer_key migration runs,
+// a batch is saved again without it.
+async function upsertIncome(sc, rows) {
+  let imported = 0;
+  for (let i = 0; i < rows.length; i += 500) {
+    const batch = rows.slice(i, i + 500);
+    const save = b => sc.from('revenue_entries').upsert(b, { onConflict: 'user_id,external_id', ignoreDuplicates: true }).select('id');
+    let { data, error } = await save(batch);
+    if (error && /payer_key/.test(error.message || '')) ({ data, error } = await save(batch.map(({ payer_key, ...r }) => r)));
+    if (error) return { imported, error };
+    imported += (data || []).length;
+  }
+  return { imported, error: null };
+}
+
+// On a recheck or a first sync (a reconnection), payments saved before
+// payer_key existed get theirs.
+async function tagPayers(sc, userId, rows) {
+  const by = new Map();
+  for (const r of rows) if (r.payer_key) by.set(r.payer_key, (by.get(r.payer_key) || []).concat(r.external_id));
+  for (const [key, ids] of by) {
+    for (let i = 0; i < ids.length; i += 200) {
+      const { error } = await sc.from('revenue_entries').update({ payer_key: key }).eq('user_id', userId).in('external_id', ids.slice(i, i + 200));
+      if (error) { console.error('[income] payer_key:', error.message); return; }
+    }
+  }
 }
 
 // Rows read again (already saved) can turn out to be the owner's.
@@ -154,4 +187,4 @@ const redirectUri = provider => SITE + '/budget/connect/' + provider + '/callbac
 // Connections that feed Channels & leads come back to the channels area.
 const channelRedirectUri = provider => SITE + '/app/channels/connect/' + provider + '/callback';
 
-module.exports = { call, form, secretOf, store, fail, saveIncome, incomeRow, sinceOf, newState, checkState, redirectUri, channelRedirectUri, SITE, FIRST_DAYS, markOwner, flagOwner, recheckFrom };
+module.exports = { call, form, secretOf, store, fail, saveIncome, incomeRow, sinceOf, newState, checkState, redirectUri, channelRedirectUri, SITE, FIRST_DAYS, markOwner, flagOwner, recheckFrom, payerKey, upsertIncome, tagPayers };
