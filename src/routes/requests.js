@@ -226,8 +226,8 @@ ws.get('/', async (req, res, next) => {
       db.from('proof_requests').select('id, code, reader_name, reader_org, purpose, months, status, answered_at').eq('user_id', req.user.id).in('status', ['fulfilled', 'declined']).order('answered_at', { ascending: false }).limit(20),
       db.from('proof_snapshots').select('id, project_id, code, taken_at, model').eq('user_id', req.user.id).order('taken_at', { ascending: false }).limit(20)
     ]);
-    const names = Object.fromEntries(projects.map(p => [p.id, p.name]));
-    const snapshots = (snaps || []).map(s => ({ id: s.id, project: names[s.project_id] || 'A project', taken: s.taken_at, model: s.model }));
+    const names = Object.fromEntries(projects.filter(p => !p.archived_at).map(p => [p.id, p.name]));
+    const snapshots = (snaps || []).filter(s => names[s.project_id]).map(s => ({ id: s.id, project: names[s.project_id] || 'A project', taken: s.taken_at, model: s.model }));
     res.render('request/member', { title: 'Requests', notReady: false, open, answered: answered || [], projects: projects.filter(p => !p.archived_at), snapshots, R, dayOf, msg: req.query.msg || null });
   } catch (e) { next(e); }
 });
@@ -265,8 +265,8 @@ ws.post('/:id/answer', async (req, res, next) => {
       if (t.gone) return back(res, 'That snapshot could not be taken. Please try again.');
       snap = t.snapshot; projectId = p.id;
     } else if (S.isId(pick)) {
-      const { data: s } = await db.from('proof_snapshots').select('id, project_id, code, taken_at, model, sha256').eq('id', pick).eq('user_id', req.user.id).maybeSingle();
-      if (!s) return back(res, 'That snapshot was deleted. Choose another.');
+      const s = await liveSnapshot(db, pick);
+      if (!s || s.user_id !== req.user.id) return back(res, 'That snapshot was deleted or its project is archived. Choose another.');
       snap = s; projectId = s.project_id;
     } else return back(res, 'Choose a snapshot to send.');
     if (!(await close(db, m.r, req.user.id, { status: 'fulfilled', snapshot_id: snap.id, project_id: projectId }))) return back(res, 'That request was already answered.');
