@@ -14,7 +14,7 @@ const LABELS = {
 const PROVIDERS = {
   stripe: 'Stripe', shopify: 'Shopify', gumroad: 'Gumroad', square: 'Square', paypal: 'PayPal',
   impact: 'impact.com', cj: 'CJ', awin: 'Awin', rakuten: 'Rakuten', partnerstack: 'PartnerStack',
-  clickbank: 'ClickBank', travelpayouts: 'Travelpayouts', admitad: 'Admitad', plaid: 'Bank'
+  clickbank: 'ClickBank', travelpayouts: 'Travelpayouts', admitad: 'Admitad', plaid: 'Bank deposits'
 };
 
 // Where an income row came from: { provenance, provider }.
@@ -106,13 +106,50 @@ function income(rows, { sources = null, goal = null, now = new Date() } = {}) {
   };
 }
 
+/**
+ * An income statement for a landlord or lender: the last 12 complete months,
+ * their averages, the lowest and highest month and how many had any income.
+ * `bank` says whether bank deposits (marked income by the owner) are in it.
+ */
+function statement(rows, { sources = null, now = new Date() } = {}) {
+  const keys = monthsBack(now, 13).slice(0, 12);
+  const by = {};
+  keys.forEach(k => { by[k] = { verified: 0, imported: 0, self: 0, total: 0 }; });
+  let bank = false;
+  for (const r of rows || []) {
+    if (r.entry_type && r.entry_type !== 'revenue') continue;
+    if (!counts(r, sources)) continue;
+    const amt = Number(r.amount) || 0;
+    if (!(amt > 0)) continue;
+    const m = by[ym(r.entry_date || '')];
+    if (!m) continue;
+    const o = originOf(r);
+    m[o.provenance] += amt; m.total += amt;
+    if (o.provider === 'plaid' && o.provenance === 'verified') bank = true;
+  }
+  const months = keys.map(k => ({ key: k, label: monthShort(k) + ' ' + k.slice(0, 4), verified: round2(by[k].verified), imported: round2(by[k].imported), self: round2(by[k].self), total: round2(by[k].total) }));
+  const avg = n => round2(months.slice(-n).reduce((s, m) => s + m.total, 0) / n);
+  const total = months.reduce((s, m) => s + m.total, 0), verified = months.reduce((s, m) => s + m.verified, 0);
+  const low = months.reduce((a, m) => (m.total < a.total ? m : a), months[0]);
+  const high = months.reduce((a, m) => (m.total > a.total ? m : a), months[0]);
+  return {
+    months, avg3: avg(3), avg6: avg(6), avg12: avg(12), total: round2(total),
+    verifiedShare: total > 0 ? Math.floor(100 * verified / total) : 0,
+    withIncome: months.filter(m => m.total > 0).length, low, high, bank
+  };
+}
+
 // The label on a proof page's income: 'verified' only when most of it is,
 // 'mixed' when some is, otherwise where the rest came from.
 function incomeLabel(inc) {
-  if (!inc || !(inc.allTime.total > 0)) return 'self';
-  if (100 * inc.allTime.verified >= VERIFIED_BADGE_MIN * inc.allTime.total) return 'verified';
-  if (inc.allTime.verified > 0) return 'mixed';
-  return inc.allTime.imported > 0 ? 'imported' : 'self';
+  return inc ? shareLabel(inc.allTime) : 'self';
+}
+// The same rule for any { verified, imported, self, total }, such as one month.
+function shareLabel(t) {
+  if (!t || !(t.total > 0)) return 'self';
+  if (100 * t.verified >= VERIFIED_BADGE_MIN * t.total) return 'verified';
+  if (t.verified > 0) return 'mixed';
+  return t.imported > 0 ? 'imported' : 'self';
 }
 
 // Paying customers over the last 12 months, from verified payments whose source
@@ -489,5 +526,5 @@ module.exports = {
   GOAL_MEASURES, goalProgress,
   LABELS, PROVIDERS, originOf, providerLabel, counts, monthsBack, income, band, money, num, fmtUnit,
   incomeLabel, VERIFIED_BADGE_MIN, customers, metricSummary, channelResults, channelImpact, instagramSummary, IG_WINDOWS, channelCsvGuess, channelCsvPlan, CHANNEL_KINDS, CHANNEL_FIELDS, RANK_BY, leadStats, hoursText, claimCounts, byRisk, testimonialLabel, testimonialCounts,
-  weekStart, slugify, newSlug, isSlug, firstSteps
+  weekStart, statement, shareLabel, slugify, newSlug, isSlug, firstSteps
 };

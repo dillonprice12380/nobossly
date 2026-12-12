@@ -67,7 +67,7 @@ router.post('/new', async (req, res, next) => {
         one_liner: str(req.body.one_liner, 160) || null,
         goal_monthly: goal && goal > 0 ? goal : null,
         goal_label: goal && goal > 0 ? 'Monthly income goal' : null,
-        proof_settings: { show_income: true, income_exact: false, show_tests: true, show_testimonials: true }
+        proof_settings: { show_income: true, income_exact: kind === 'income', show_tests: true, show_testimonials: true }
       }).select('id').maybeSingle());
       if (error && !/duplicate|unique/i.test(error.message || '')) break;
     }

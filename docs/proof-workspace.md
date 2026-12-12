@@ -92,12 +92,36 @@ service key, and the confirm link carries it sealed (AES-GCM) so the member
 can be emailed once. Limits: 5 requests a reader a day, 3 confirmed requests a
 member a day, 10 form posts an address an hour.
 
+## Self-employed income
+
+A builder type, `income` ("Self-employed income"), for freelancers, gig
+workers and creators proving personal income to landlords and lenders.
+
+- Its proof page, snapshots and PDF use the income statement layout
+  (`P.statement`, `statementView` in `src/proof/page.js`): the last 12 full
+  months with a label for each, 12, 6 and 3-month averages, months with
+  income, the lowest and highest month, customers and sources.
+- New projects of this type show exact amounts by default. Only then does the
+  page carry raw averages for the reader's rent check, which runs in the
+  browser and sends nothing.
+- Bank income: deposits read through Plaid that the member marked as income in
+  the bank inbox (`/budget/review`). They are Verified (read from the source)
+  and the statement says the owner chose them. The inbox already warns when a
+  deposit looks like a payout from a payment app, so it isn't counted twice.
+- The bank connection shows as coming soon until `PLAID_CLIENT_ID` and
+  `PLAID_SECRET` are set; a CSV export works meanwhile.
+- `/for/income` is the page for renters and borrowers, `/landlords-and-lenders`
+  the page for readers. Rental and loan requests point members without an
+  income project to one.
+- Needs `migrations/2026-12-13_income_kind.sql`, which adds `income` to
+  `projects.kind`.
+
 ## Code map
 
 | Area | Files |
 |---|---|
 | Arithmetic (pure) | `src/proof/numbers.js`: provenance, income and goal pace, metric summaries, channel tests, lead stats, slugs, first steps |
-| Builder types | `src/proof/kinds.js`: startup, creator, freelance, local, ecommerce, publisher, other |
+| Builder types | `src/proof/kinds.js`: startup, creator, freelance, local, ecommerce, publisher, income, other |
 | Proof page model (pure) | `src/proof/page.js` |
 | Database reads | `src/proof/store.js` |
 | Workspace pages | `src/routes/app.js`, `views/app/*` (mounted at `/app`) |

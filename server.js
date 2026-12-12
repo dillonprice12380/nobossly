@@ -171,7 +171,7 @@ app.get('/sitemap.xml', async (req, res, next) => {
     const kinds = require('./src/proof/kinds').LIST.filter(k => k.key !== 'other');
     const urls = [
       { loc: base + '/', pri: '1.0' },
-      ...['/how-it-works', '/for', '/proof-labels', '/pricing', '/calculators', '/blog', '/about', '/what-we-dont-do', '/security', '/help', '/proof-example'].map(p => ({ loc: base + p, pri: '0.8' })),
+      ...['/how-it-works', '/for', '/proof-labels', '/pricing', '/calculators', '/blog', '/about', '/what-we-dont-do', '/security', '/help', '/proof-example', '/landlords-and-lenders'].map(p => ({ loc: base + p, pri: '0.8' })),
       ...kinds.map(k => ({ loc: base + '/for/' + k.key, pri: '0.8' })),
       ...Object.keys(site.CALCS).map(k => ({ loc: base + '/calculators/' + k, pri: '0.7' })),
       ...site.posts().map(p => ({ loc: base + '/blog/' + p.slug, mod: p.updated, pri: '0.7' })),

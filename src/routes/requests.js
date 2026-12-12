@@ -65,7 +65,8 @@ pub.get('/request', async (req, res, next) => {
       if (!db) return unavailable(res);
       project = await pageFor(db, String(req.query.to).toLowerCase());
     }
-    form(res, { project });
+    const purpose = Object.prototype.hasOwnProperty.call(R.PURPOSES, req.query.purpose) ? req.query.purpose : undefined;
+    form(res, { project, values: { purpose } });
   } catch (e) { next(e); }
 });
 
@@ -199,7 +200,7 @@ async function visible(db, user, projectIds) {
 }
 
 async function memberProjects(db, userId) {
-  const { data, error } = await db.from('projects').select('id, name, slug, archived_at').eq('user_id', userId);
+  const { data, error } = await db.from('projects').select('id, name, slug, kind, archived_at').eq('user_id', userId);
   if (error) throw error;
   return data || [];
 }

@@ -16,10 +16,10 @@
 </section>
 <section class="band-tight">
   <div class="wrap">
-    <h2 class="tp-all">All six, side by side</h2>
+    <h2 class="tp-all">Every type, side by side</h2>
     <div class="types">
       <% K.LIST.filter(function (k) { return k.key !== 'other'; }).forEach(function (k) { %>
-        <a href="/for/<%= k.key %>"><strong><%= k.label %></strong><span><%= k.blurb %> Starts with: <%= k.metrics.map(function (m) { return m.label.toLowerCase(); }).join(', ') %>.</span></a>
+        <a href="/for/<%= k.key %>"><strong><%= k.label %></strong><span><%= k.blurb %> Starts with: <%= k.metrics.length ? k.metrics.map(function (m) { return m.label.toLowerCase(); }).join(', ') : 'income, month by month' %>.</span></a>
       <% }) %>
     </div>
     <p class="muted" style="margin-top:1.4rem">Something else? Start a blank project and add your own numbers.</p>
