@@ -220,6 +220,8 @@ const back = (res, msg) => res.redirect('/app/requests' + (msg ? '?msg=' + enc(m
 
 ws.get('/', async (req, res, next) => {
   try {
+    // Readers' emails and their private /r links appear on this page and in its notices.
+    noRef(res);
     const db = sc();
     if (!db) return unavailable(res);
     const projects = await memberProjects(db, req.user.id);
@@ -227,7 +229,7 @@ ws.get('/', async (req, res, next) => {
     let open = [];
     if (ors) {
       const { data, error } = await db.from('proof_requests').select('*').eq('status', 'open').or(ors).order('confirmed_at', { ascending: false }).limit(50);
-      if (error) return res.render('request/member', { title: 'Requests', notReady: S.missing(error), open: [], answered: [], projects: [], snapshots: [], R, dayOf, msg: S.missing(error) ? null : 'Requests could not be loaded. Please try again.' });
+      if (error) return res.render('request/member', { title: 'Requests', noAnalytics: true, notReady: S.missing(error), open: [], answered: [], projects: [], snapshots: [], R, dayOf, msg: S.missing(error) ? null : 'Requests could not be loaded. Please try again.' });
       open = (data || []).filter(r => R.state(r) === 'open');
     }
     const [{ data: answered }, { data: snaps }] = await Promise.all([
@@ -236,7 +238,7 @@ ws.get('/', async (req, res, next) => {
     ]);
     const names = Object.fromEntries(projects.filter(p => !p.archived_at).map(p => [p.id, p.name]));
     const snapshots = (snaps || []).filter(s => names[s.project_id]).map(s => ({ id: s.id, project: names[s.project_id] || 'A project', taken: s.taken_at, model: s.model }));
-    res.render('request/member', { title: 'Requests', notReady: false, open, answered: answered || [], projects: projects.filter(p => !p.archived_at), snapshots, R, dayOf, msg: req.query.msg || null });
+    res.render('request/member', { title: 'Requests', noAnalytics: true, notReady: false, open, answered: answered || [], projects: projects.filter(p => !p.archived_at), snapshots, R, dayOf, msg: req.query.msg || null });
   } catch (e) { next(e); }
 });
 

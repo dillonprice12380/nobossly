@@ -245,6 +245,7 @@ const linkOf = type => { const m = sent.filter(x => x.type === type).pop(); retu
     ok('declining closes it and tells the reader', own.status === 'declined' && sent.filter(x => x.type === 'proof_request_answered').pop().o.template.declined === true);
     r = await call(server, 'GET', '/app/requests');
     ok('answered requests are listed', /Answered/.test(r.body) && /Declined/.test(r.body));
+    ok('...on a page with no analytics and no referrer, since it shows readers\' emails and links', !r.body.includes('googletagmanager') && r.headers['referrer-policy'] === 'no-referrer');
     db.projects[0].archived_at = '2026-12-02T00:00:00Z';
     r = await call(server, 'GET', '/r/' + req1.code);
     ok('archiving the project hides the snapshot from the reader too', /no longer available/.test(r.body) && !r.body.includes('snapsnapsnapsnap'));
