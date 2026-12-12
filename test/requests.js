@@ -172,6 +172,7 @@ const linkOf = type => { const m = sent.filter(x => x.type === type).pop(); retu
     ok('confirming twice emails once', sent.length === n);
     r = await call(server, 'GET', '/r/' + req1.code);
     ok('the status page says it is waiting', r.status === 200 && /Waiting for an answer/.test(r.body) && r.headers['cache-control'] === 'private, no-store' && !r.body.includes('googletagmanager'));
+    ok('...and never sends its link on as a referrer', r.headers['referrer-policy'] === 'no-referrer');
 
     console.log('\nfrom a proof page');
     r = await call(server, 'GET', '/request?to=ana-bakes');
@@ -244,9 +245,15 @@ const linkOf = type => { const m = sent.filter(x => x.type === type).pop(); retu
     ok('declining closes it and tells the reader', own.status === 'declined' && sent.filter(x => x.type === 'proof_request_answered').pop().o.template.declined === true);
     r = await call(server, 'GET', '/app/requests');
     ok('answered requests are listed', /Answered/.test(r.body) && /Declined/.test(r.body));
+    db.projects[0].archived_at = '2026-12-02T00:00:00Z';
+    r = await call(server, 'GET', '/r/' + req1.code);
+    ok('archiving the project hides the snapshot from the reader too', /no longer available/.test(r.body) && !r.body.includes('snapsnapsnapsnap'));
+    r = await call(server, 'GET', '/app/requests');
+    ok('...and its snapshots can\'t be sent', !r.body.includes('value="' + SID + '"'));
+    db.projects[0].archived_at = null;
     db.proof_snapshots = db.proof_snapshots.filter(s => s.id !== SID);
     r = await call(server, 'GET', '/r/' + req1.code);
-    ok('a deleted snapshot is reported to the reader', /snapshot was deleted/.test(r.body));
+    ok('a deleted snapshot is reported to the reader', /no longer available/.test(r.body));
     db.proof_requests.push({ id: '55555555-5555-4555-8555-555555555555', code: 'oldoldoldoldold1', reader_name: 'Old', reader_email: 'o@o.test', purpose: 'other', months: 3, to_hash: R.toHash('ana@bakes.test'), status: 'open', confirmed_at: '2026-01-01T00:00:00Z', created_at: '2026-01-01T00:00:00Z' });
     r = await call(server, 'POST', '/app/requests/55555555-5555-4555-8555-555555555555/answer', { snapshot: 'new:' + P1 });
     ok('an expired request can\'t be answered', /expired/.test(decodeURIComponent(r.headers.location)));
