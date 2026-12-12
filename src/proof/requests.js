@@ -87,6 +87,8 @@ function fromForm(b, { project = null } = {}) {
 
 /** open | fulfilled | declined | expired | unconfirmed */
 function state(r, now = new Date()) {
+  // Its page was deleted and it had no email: nobody can answer it.
+  if ((r.status === 'open' || r.status === 'unconfirmed') && !r.to_hash && !r.to_project) return 'expired';
   if (r.status === 'open' && now - new Date(r.confirmed_at || r.created_at) > OPEN_DAYS * DAY) return 'expired';
   if (r.status === 'unconfirmed' && now - new Date(r.created_at) > DAY) return 'expired';
   return r.status;

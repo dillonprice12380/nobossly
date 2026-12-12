@@ -40,8 +40,9 @@ console.log('\nthe confirm link');
 
 console.log('\nexpiry');
 const NOW = new Date('2026-12-20T12:00:00Z');
-ok('an open request closes after ' + R.OPEN_DAYS + ' days', R.state({ status: 'open', confirmed_at: '2026-11-21T13:00:00Z' }, NOW) === 'open' && R.state({ status: 'open', confirmed_at: '2026-11-19T12:00:00Z' }, NOW) === 'expired');
-ok('an unconfirmed one after a day', R.state({ status: 'unconfirmed', created_at: '2026-12-19T13:00:00Z' }, NOW) === 'unconfirmed' && R.state({ status: 'unconfirmed', created_at: '2026-12-19T11:00:00Z' }, NOW) === 'expired');
+ok('an open request closes after ' + R.OPEN_DAYS + ' days', R.state({ status: 'open', to_hash: 'h', confirmed_at: '2026-11-21T13:00:00Z' }, NOW) === 'open' && R.state({ status: 'open', to_hash: 'h', confirmed_at: '2026-11-19T12:00:00Z' }, NOW) === 'expired');
+ok('an unconfirmed one after a day', R.state({ status: 'unconfirmed', to_project: 'p', created_at: '2026-12-19T13:00:00Z' }, NOW) === 'unconfirmed' && R.state({ status: 'unconfirmed', to_project: 'p', created_at: '2026-12-19T11:00:00Z' }, NOW) === 'expired');
+ok('an open request whose page was deleted is closed', R.state({ status: 'open', confirmed_at: '2026-12-19T13:00:00Z', to_hash: null, to_project: null }, NOW) === 'expired');
 ok('answered ones stay answered', R.state({ status: 'fulfilled', confirmed_at: '2026-01-01' }, NOW) === 'fulfilled');
 
 console.log('\nhow far back a snapshot goes');
