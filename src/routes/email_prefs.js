@@ -12,7 +12,7 @@ const bad = res => res.status(400).render('error', { title: 'Link not valid', me
 router.get('/email/weekly-off', (req, res) => {
   const { u, t } = req.query;
   if (!weekly.checkToken(u, t)) return bad(res);
-  res.set('Cache-Control', 'no-store').render('email_off', { title: 'Weekly emails', u, t, done: false, noindex: true });
+  res.set('Cache-Control', 'no-store').render('email_off', { title: 'Weekly emails', u, t, done: false, noindex: true, noAnalytics: true });
 });
 
 router.post('/email/weekly-off', async (req, res, next) => {
@@ -23,7 +23,7 @@ router.post('/email/weekly-off', async (req, res, next) => {
     try { db = serviceClient(); } catch (_) { return res.status(503).render('error', { title: 'Unavailable', message: 'Please try again later, or turn weekly emails off in your account settings.' }); }
     const { error } = await db.from('profiles').update({ weekly_digest_enabled: false }).eq('id', u);
     if (error) return next(error);
-    res.set('Cache-Control', 'no-store').render('email_off', { title: 'Weekly emails', u, t, done: true, noindex: true });
+    res.set('Cache-Control', 'no-store').render('email_off', { title: 'Weekly emails', u, t, done: true, noindex: true, noAnalytics: true });
   } catch (e) { next(e); }
 });
 
