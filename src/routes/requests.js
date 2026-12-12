@@ -27,6 +27,8 @@ const DAY = 86400000;
 const dayOf = d => (d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '');
 const unavailable = res => res.status(503).render('error', { title: 'Unavailable', message: 'Requests are not available right now. Please try again later.' });
 const PRIVATE = { noindex: true, noAnalytics: true, narrow: true };
+// Request links grant access, so they never leave as a referrer (analytics on the next page would log them).
+const noRef = res => res.set({ 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' });
 
 // A small in-memory limit per address, on top of the per-reader and per-member limits.
 const hits = new Map();
@@ -103,7 +105,7 @@ pub.get('/request/confirm/:id', async (req, res, next) => {
     const r = await requestById(db, req.params.id);
     const c = R.checkConfirm(req.params.id, req.query.t);
     const st = r && c.ok ? R.state(r) : 'bad';
-    res.set('Cache-Control', 'private, no-store');
+    noRef(res);
     res.render('request/confirm', Object.assign({ title: 'Confirm your request', r, st, t: req.query.t || '', R, done: false }, PRIVATE));
   } catch (e) { next(e); }
 });
@@ -114,6 +116,7 @@ pub.post('/request/confirm/:id', async (req, res, next) => {
     if (!db) return unavailable(res);
     const r = await requestById(db, req.params.id);
     const c = R.checkConfirm(req.params.id, req.body.t);
+    noRef(res);
     const view = (st, extra) => res.render('request/confirm', Object.assign({ title: 'Confirm your request', r, st, t: req.body.t || '', R, done: false }, PRIVATE, extra || {}));
     if (!r || !c.ok) return view('bad');
     if (R.state(r) !== 'unconfirmed') return view(R.state(r));
@@ -158,7 +161,7 @@ pub.get('/r/:code', async (req, res, next) => {
         snap = { url: '/snapshot/' + s.code, pdf: '/snapshot/' + s.code + '.pdf', name: s.model && s.model.name, taken: dayOf(s.taken_at), short: SNAP.short(s.sha256), cov, coverage: R.coverageText(cov, r.months) };
       }
     }
-    res.set('Cache-Control', 'private, no-store');
+    noRef(res);
     res.render('request/status', Object.assign({ title: 'Your request for proof', r, st: R.state(r), snap, R, dayOf }, PRIVATE));
   } catch (e) { next(e); }
 });
