@@ -14,15 +14,14 @@ create table if not exists public.proof_requests (
   months        smallint not null check (months in (3, 6, 12)),
   note          text check (note is null or char_length(note) <= 600),
   to_hash       text check (to_hash is null or to_hash ~ '^[0-9a-f]{64}$'),
-  to_project    uuid references public.projects (id) on delete cascade,
+  to_project    uuid references public.projects (id) on delete set null,
   status        text not null default 'unconfirmed' check (status in ('unconfirmed', 'open', 'fulfilled', 'declined')),
   user_id       uuid references public.profiles (id) on delete set null,
   project_id    uuid references public.projects (id) on delete set null,
   snapshot_id   uuid references public.proof_snapshots (id) on delete set null,
   created_at    timestamptz not null default now(),
   confirmed_at  timestamptz,
-  answered_at   timestamptz,
-  check (to_hash is not null or to_project is not null)
+  answered_at   timestamptz
 );
 create index if not exists proof_requests_to_hash on public.proof_requests (to_hash, status);
 create index if not exists proof_requests_to_project on public.proof_requests (to_project, status);
