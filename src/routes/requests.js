@@ -91,6 +91,19 @@ pub.post('/request', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// A snapshot as the public snapshot page would show it: gone once deleted, its
+// project archived or its owner's account closed (snapshotOf in proof_public.js).
+async function liveSnapshot(db, id, cols = 'id, project_id, user_id, code, taken_at, model, sha256') {
+  const { data: s } = await db.from('proof_snapshots').select(cols).eq('id', id).maybeSingle();
+  if (!s) return null;
+  const [{ data: p }, { data: o }] = await Promise.all([
+    db.from('projects').select('archived_at').eq('id', s.project_id).maybeSingle(),
+    db.from('profiles').select('account_status, delete_requested_at').eq('id', s.user_id).maybeSingle()
+  ]);
+  if (!p || p.archived_at || (o && (o.account_status === 'deactivated' || o.delete_requested_at))) return null;
+  return s;
+}
+
 async function requestById(db, id) {
   if (!S.isId(id)) return null;
   const { data, error } = await db.from('proof_requests').select('*').eq('id', id).maybeSingle();
@@ -155,7 +168,7 @@ pub.get('/r/:code', async (req, res, next) => {
     if (!r || r.status === 'unconfirmed') return next();
     let snap = null;
     if (r.snapshot_id) {
-      const { data: s } = await db.from('proof_snapshots').select('code, taken_at, model, sha256').eq('id', r.snapshot_id).maybeSingle();
+      const s = await liveSnapshot(db, r.snapshot_id);
       if (s) {
         const cov = R.coverage(s.model, r.months);
         snap = { url: '/snapshot/' + s.code, pdf: '/snapshot/' + s.code + '.pdf', name: s.model && s.model.name, taken: dayOf(s.taken_at), short: SNAP.short(s.sha256), cov, coverage: R.coverageText(cov, r.months) };
