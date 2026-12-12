@@ -45,6 +45,20 @@ function make(m, { projectId, userId, now = new Date(), code = newCode() }) {
   return { project_id: projectId, user_id: userId, code, taken_at: model.taken, model, sha256: fingerprint(code, model) };
 }
 
+// Takes a snapshot of a project's page now, read with the service key exactly
+// as the public page reads it. Returns { snapshot } or { limit | gone | error }.
+async function take(db, p, userId, { now = new Date() } = {}) {
+  const S = require('./store'), page = require('./page');
+  const { count, error: ce } = await db.from('proof_snapshots').select('id', { count: 'exact', head: true }).eq('project_id', p.id).gte('taken_at', new Date(now.getTime() - 86400000).toISOString());
+  if (ce) return { error: ce };
+  if (count >= PER_DAY) return { limit: true };
+  const data = await S.publicProof(db, p.slug, { now, ownerId: userId });
+  if (!data) return { gone: true };
+  const row = Object.assign({ id: crypto.randomUUID() }, make(page.build(data, { now }), { projectId: p.id, userId, now }));
+  const { error } = await db.from('proof_snapshots').insert(row);
+  return error ? { error } : { snapshot: row };
+}
+
 // ---------------------------------------------------------------- the PDF
 // The built-in PDF fonts only cover Latin-1, so other characters become '?'.
 const safe = v => String(v == null ? '' : v)
@@ -131,4 +145,4 @@ function pdf(m, s, { compress = true } = {}) {
   return done;
 }
 
-module.exports = { VERSION, PER_DAY, isCode, newCode, canonical, fingerprint, short, verify, freeze, make, pdf, safe };
+module.exports = { VERSION, PER_DAY, isCode, newCode, canonical, fingerprint, short, verify, freeze, make, take, pdf, safe };

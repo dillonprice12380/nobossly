@@ -145,6 +145,43 @@ const TEMPLATES = {
       'You are getting this because this address was entered on a NoBossly testimonial form. Nothing else will be sent.')
   }),
 
+  // Proof requests (src/routes/requests.js). To the reader: confirm the request.
+  proof_request_confirm: (name, o = {}) => ({
+    subject: 'Confirm your request for proof',
+    html: shell(
+      `Confirm your request, ${esc(name)}.`,
+      p(`You asked ${o.to ? '<strong>' + esc(o.to) + '</strong>' : 'a NoBossly member'} for a dated snapshot of their income and proof. Confirm it's you and we'll send the request.`)
+      + p('If you did not ask for this, ignore this email and nothing is sent.'),
+      'Confirm and send', o.link || SITE,
+      'You are getting this because this address was entered on the NoBossly proof request form. Nothing else will be sent unless you confirm.')
+  }),
+
+  // To the member: someone asked for proof. They may not have an account yet.
+  proof_request: (name, o = {}) => ({
+    subject: `${String(o.reader || 'Someone').slice(0, 60)} asked you for proof of income`,
+    html: shell(
+      `${esc(o.reader || 'Someone')}${o.org ? ' at ' + esc(o.org) : ''} asked you for proof.`,
+      p(`<strong>What for:</strong> ${esc(o.purpose || 'Not given')}<br><strong>How far back:</strong> ${esc(String(o.months || ''))} months of income${o.project ? '<br><strong>Which page:</strong> ' + esc(o.project) : ''}`)
+      + (o.note ? p(`<strong>Their note:</strong> ${esc(o.note)}`) : '')
+      + p('Answer with a dated snapshot of your proof page: a link and a PDF they can check, with every number labeled by where it came from. You choose what the page shows. The request stays open for 30 days.')
+      + p(`No NoBossly account yet? Sign up free with this email address, connect where your income comes from, and the request will be waiting under Requests.`),
+      'See the request', o.link || SITE,
+      `You are getting this because ${esc(o.reader || 'someone')} (${esc(o.readerEmail || 'email confirmed')}) entered this address to ask you for proof. If you don't know them, ignore it.`)
+  }),
+
+  // To the reader: the member answered.
+  proof_request_answered: (name, o = {}) => ({
+    subject: o.declined ? `${String(o.from || 'They').slice(0, 60)} declined your request for proof` : `${String(o.from || 'They').slice(0, 60)} sent you a proof snapshot`,
+    html: shell(
+      o.declined ? `${esc(o.from || 'They')} declined your request.` : `${esc(o.from || 'They')} sent you a dated snapshot.`,
+      (o.declined
+        ? p('They chose not to send a snapshot this time. You can ask them directly, or send a new request later.')
+        : p(`The snapshot was taken ${esc(o.taken || '')} and can't be changed. Every number is labeled by where it came from. ${esc(o.coverage || '')}`)
+          + p('Download the PDF from the page if you need a copy. If a PDF you are sent says something different from the page, trust the page.')),
+      o.declined ? 'See the request' : 'Open the snapshot', o.link || SITE,
+      'You are getting this because you asked for proof on NoBossly.')
+  }),
+
   // A worksheet shared by email. opts: { from, title, label, note, link }.
   doc_share: (name, o = {}) => ({
     subject: `${String(o.from || 'Someone').slice(0, 60)} shared "${String(o.title || 'a worksheet').slice(0, 80)}" with you`,
