@@ -87,9 +87,16 @@ async function run(sc, { now = new Date(), mailer = require('./mailer'), perPass
   if (!due(now)) return { skipped: 'not due' };
   if (!mailer.enabled()) return { skipped: 'RESEND_API_KEY unset' };
   const week = P.weekStart(now), site = mailer.SITE;
+  // Active means a project opened in the last ACTIVE_DAYS: opening one stamps
+  // projects.opened_at (src/routes/app.js); profiles.last_active_at is no longer kept up to date.
+  const { data: recent, error: e0 } = await sc.from('projects').select('user_id')
+    .is('archived_at', null).gt('opened_at', new Date(now.getTime() - ACTIVE_DAYS * 24 * H).toISOString()).limit(20000);
+  if (e0) return { skipped: e0.message };
+  const active = new Set((recent || []).map(r => r.user_id));
+  if (!active.size) return { sent: 0 };
   const { data: profs, error } = await sc.from('profiles')
     .select('id, username, display_name, weekly_digest_enabled, unsubscribed_all, account_status, delete_requested_at')
-    .eq('onboarding_completed', true).gt('last_active_at', new Date(now.getTime() - ACTIVE_DAYS * 24 * H).toISOString()).limit(2000);
+    .eq('onboarding_completed', true).in('id', [...active].slice(0, 2000));
   if (error) return { skipped: error.message };
   const { data: done, error: e2 } = await sc.from('email_log').select('user_id').eq('email_type', TYPE).gte('created_at', week + 'T00:00:00Z').limit(10000);
   if (e2) return { skipped: e2.message };

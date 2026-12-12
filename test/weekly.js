@@ -91,10 +91,10 @@ ok('...and says nothing was logged when nothing was', mail.html.includes('Last w
   const recent = '2026-12-10T00:00:00Z';
   const prof = (id, extra) => Object.assign({ id, username: id, onboarding_completed: true, last_active_at: recent }, extra);
   const db = {
-    profiles: [prof('a'), prof('off', { weekly_digest_enabled: false }), prof('unsub', { unsubscribed_all: true }), prof('gone', { account_status: 'deactivated' }),
+    profiles: [prof('a', { last_active_at: null }), prof('off', { weekly_digest_enabled: false }), prof('unsub', { unsubscribed_all: true }), prof('gone', { account_status: 'deactivated' }),
       prof('deleting', { delete_requested_at: recent }), prof('idle', { last_active_at: '2026-09-01T00:00:00Z' }), prof('new', { onboarding_completed: false }),
       prof('noproj'), prof('done'), prof('b')],
-    projects: ['a', 'off', 'unsub', 'gone', 'deleting', 'idle', 'new', 'done', 'b'].map(u => ({ id: 'p-' + u, user_id: u, name: 'P ' + u, archived_at: null, opened_at: recent }))
+    projects: ['a', 'off', 'unsub', 'gone', 'deleting', 'idle', 'new', 'done', 'b'].map(u => ({ id: 'p-' + u, user_id: u, name: 'P ' + u, archived_at: null, opened_at: u === 'idle' ? '2026-09-01T00:00:00Z' : recent }))
       .concat([{ id: 'p-noproj', user_id: 'noproj', name: 'Archived', archived_at: recent }]),
     email_log: [{ user_id: 'done', email_type: 'weekly_checkin', created_at: '2026-12-14T13:30:00Z' }, { user_id: 'b', email_type: 'weekly_checkin', created_at: '2026-12-08T13:30:00Z' }],
     checkins: [], leads: [], evidence: [], testimonials: [], experiments: [], revenue_entries: []
@@ -106,13 +106,13 @@ ok('...and says nothing was logged when nothing was', mail.html.includes('Last w
   };
   const sc = fakeSc(db);
   const r = await W.run(sc, { now: NOW, mailer });
-  ok('sent to active, opted-in members with a project who have not had it this week', r.sent === 2 && sent.map(s => s.opts.userId).sort().join(',') === 'a,b', JSON.stringify(sent.map(s => s.opts.userId)));
+  ok('sent to opted-in members who opened a project in 60 days with a project who have not had it this week', r.sent === 2 && sent.map(s => s.opts.userId).sort().join(',') === 'a,b', JSON.stringify(sent.map(s => s.opts.userId)));
   ok('...with a one-click unsubscribe header', /^<https:\/\/nobossly\.com\/email\/weekly-off\?u=a&t=[0-9a-f]{32}>$/.test(sent.find(s => s.opts.userId === 'a').opts.headers['List-Unsubscribe']) && sent[0].opts.headers['List-Unsubscribe-Post'] === 'List-Unsubscribe=One-Click');
   const again = await W.run(sc, { now: new Date('2026-12-14T14:30:00Z'), mailer });
   ok('the next pass sends nothing more', again.sent === 0 && sent.length === 2);
   ok('not due, nothing is read', (await W.run({ from: () => { throw new Error('read'); } }, { now: at('2026-12-17T14:00:00Z'), mailer })).skipped === 'not due');
   ok('without the Resend key, nothing is sent', (await W.run(sc, { now: NOW, mailer: Object.assign({}, mailer, { enabled: () => false }) })).skipped === 'RESEND_API_KEY unset');
-  const capped = { profiles: ['x1', 'x2', 'x3'].map(id => prof(id)), projects: ['x1', 'x2', 'x3'].map(u => ({ id: 'p-' + u, user_id: u, name: u, archived_at: null })), email_log: [] };
+  const capped = { profiles: ['x1', 'x2', 'x3'].map(id => prof(id)), projects: ['x1', 'x2', 'x3'].map(u => ({ id: 'p-' + u, user_id: u, name: u, archived_at: null, opened_at: recent })), email_log: [] };
   const c = await W.run(fakeSc(capped), { now: NOW, mailer: Object.assign({}, mailer, { send: async (t, to, n, o) => { capped.email_log.push({ user_id: o.userId, email_type: t, created_at: NOW.toISOString() }); return true; } }), perPass: 2 });
   ok('a pass sends at most perPass, the rest go next pass', c.sent === 2);
 
@@ -129,7 +129,7 @@ ok('...and says nothing was logged when nothing was', mail.html.includes('Last w
   const bad = await fetch(base + '/email/weekly-off?u=' + U + '&t=nope');
   const good = await fetch(base + '/email/weekly-off?u=' + U + '&t=' + W.token(U));
   const badPost = await fetch(base + '/email/weekly-off?u=' + U + '&t=nope', { method: 'POST' });
-  ok('a link with a wrong signature is refused, a right one asks to confirm', bad.status === 400 && badPost.status === 400 && good.status === 200 && (await good.text()).includes('Turn off weekly emails'), bad.status + ' ' + badPost.status + ' ' + good.status);
+  ok('a link with a wrong signature is refused, a right one asks to confirm, without analytics', bad.status === 400 && badPost.status === 400 && good.status === 200 && (h => h.includes('Turn off weekly emails') && !h.includes('googletagmanager'))(await good.text()), bad.status + ' ' + badPost.status + ' ' + good.status);
   server.close();
 
   console.log(fail ? `\n${fail} failed` : '\nAll good');

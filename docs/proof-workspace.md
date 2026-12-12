@@ -32,7 +32,7 @@ verified style when at least `VERIFIED_BADGE_MIN` (80%) of income is verified.
 the end of Tuesday, from the connector-sync cron pass (`src/sync_runner.js`).
 For up to 3 active projects it shows last week's goal and how far it got,
 last week's income, new leads, testimonials and notes, and this week's goal
-or a link to set one. It skips members inactive for 60 days, deactivated or
+or a link to set one. It skips members who haven't opened a project in 60 days, deactivated or
 deleting accounts, `unsubscribed_all`, and `weekly_digest_enabled = false`
 (the switch in account settings and the signed link in the email,
 `/email/weekly-off`). Any `email_log` row of type `weekly_checkin` this week,
