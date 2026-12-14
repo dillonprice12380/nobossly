@@ -1,0 +1,22 @@
+<%- include('../partials/head') %>
+<section class="hero" style="padding-bottom:2rem">
+  <div class="wrap">
+    <h1 style="max-width:20ch">Contact NoBossly</h1>
+    <p class="lead">Questions, ideas or a connection you need. NoBossly is built by Dillon, a solo founder in Western Massachusetts, and is a product of EnRoute Jobs, LLC.</p>
+  </div>
+</section>
+<section class="band band-white">
+  <div class="wrap prose">
+    <h2>Email</h2>
+    <p><a href="mailto:<%= C.email %>"><%= C.email %></a></p>
+    <h2>Phone</h2>
+    <p><a href="tel:<%= C.phone %>"><%= C.phoneDisplay %></a></p>
+    <h2>Mail</h2>
+    <p>EnRoute Jobs, LLC (NoBossly)<br><%= C.address.streetAddress %><br><%= C.address.addressLocality %>, <%= C.address.addressRegion %> <%= C.address.postalCode %><br>USA</p>
+    <h2>Elsewhere</h2>
+    <p><a href="<%= sameAs[0] %>" rel="me">Instagram</a> and <a href="<%= sameAs[1] %>" rel="me">Facebook</a>.</p>
+    <h2>Before you write</h2>
+    <p>Most questions about accounts, connections, proof pages and deleting your data are answered in <a href="/help">Help</a>. NoBossly never asks for your password by email or phone.</p>
+  </div>
+</section>
+<%- include('../partials/foot') %>

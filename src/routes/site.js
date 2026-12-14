@@ -123,6 +123,7 @@ router.get('/proof-labels', (req, res) => render(res, 'site/labels', 'Proof labe
 router.get('/landlords-and-lenders', (req, res) => render(res, 'site/readers', 'For landlords and lenders', 'How to read a NoBossly income statement from a self-employed applicant, check that it has not changed, and ask an applicant for one.', { bare: true }));
 router.get('/pricing', (req, res) => render(res, 'site/pricing', 'Pricing', 'NoBossly is free. A paid plan for extras will come later, and anything free today stays free.', { bare: true }));
 router.get('/about', (req, res) => render(res, 'site/about', 'About', 'Why NoBossly exists and who builds it.', { bare: true }));
+router.get('/contact', (req, res) => render(res, 'site/contact', 'Contact', 'How to reach NoBossly: email, phone and postal address.', { bare: true, C: require('../agent').CONTACT, sameAs: require('../agent').SAME_AS }));
 router.get('/what-we-dont-do', (req, res) => render(res, 'site/dont', 'What we don\'t do', 'NoBossly is a tool. It does not teach, coach, run courses or host a community.', { bare: true }));
 router.get('/security', (req, res) => render(res, 'site/security', 'Security', 'How NoBossly connects to your accounts read-only, stores keys encrypted, and keeps each member\'s data private.', { bare: true }));
 router.get('/help', (req, res) => render(res, 'site/help', 'Help', 'Answers about accounts, projects, connections, proof pages and deleting your data.', { bare: true }));
@@ -297,6 +298,7 @@ router.get('/blog.rss', (req, res) => {
 // A plain-text map of the site for AI assistants and answer engines (llmstxt.org).
 router.get('/llms.txt', (req, res) => {
   const b = SITE();
+  const C = require('../agent').CONTACT;
   const lines = [
     '# NoBossly', '',
     '> NoBossly is a free proof workspace for people building their own income: founders, creators, freelancers, local businesses, online stores and publishers. Members write down what they need to prove, collect testimonials customers confirm by email, connect real numbers read-only from Stripe, Shopify, affiliate networks or their own app, and share one proof page where every number and quote is labeled Verified, Imported, Attested or Self-reported. NoBossly is a product of EnRoute Jobs, LLC (Massachusetts). It does not teach, coach or move money.', '',
@@ -310,9 +312,18 @@ router.get('/llms.txt', (req, res) => {
     '## Free calculators',
     ...Object.keys(CALCS).map(k => `- [${CALCS[k].title}](${b}/calculators/${k}): ${CALCS[k].blurb}`), '',
     '## Blog',
-    ...posts().map(p => `- [${p.title}](${b}/blog/${p.slug}): ${p.answer || p.description}`)
+    ...posts().map(p => `- [${p.title}](${b}/blog/${p.slug}): ${p.answer || p.description}`), '',
+    '## Company',
+    `- [About](${b}/about): who builds NoBossly and why`,
+    `- [Contact](${b}/contact): ${C.email}, ${C.phoneDisplay}, ${C.addressLine}`,
+    `- [Help](${b}/help)`,
+    `- [Terms](${b}/terms) and [Privacy](${b}/privacy)`, '',
+    '## For AI agents',
+    `- [MCP server](${b}/mcp): streamable HTTP, read-only, no key. Tools: about_nobossly, list_blog_posts, get_blog_post, list_calculators, get_contact_info`,
+    `- [MCP server card](${b}/.well-known/mcp/server-card.json)`,
+    '- Markdown: send `Accept: text/markdown` to /, /about, /contact, /pricing, /calculators, /blog or any /blog/<slug> for a Markdown version'
   ];
-  res.type('text/plain').send(lines.join('\n') + '\n');
+  res.type('text/markdown; charset=utf-8').send(lines.join('\n') + '\n');
 });
 
 // --------------------------------------------------------------- legal pages

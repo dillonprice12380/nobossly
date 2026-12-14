@@ -8,6 +8,7 @@ const cookieParser = require('cookie-parser');
 const { attachUser, requireAuth, requireAdmin } = require('./src/middleware/auth');
 const { serviceClient } = require('./src/supabase');
 const { FLAGS } = require('./src/features');
+const agent = require('./src/agent');
 
 // NoBossly: the proof workspace (docs/proof-workspace.md).
 //
@@ -118,10 +119,16 @@ app.use((req, res, next) => {
   res.locals.canonicalUrl = 'https://nobossly.com' + (req.path.length > 1 ? req.path.replace(/\/+$/, '') : '');
   res.locals.flags = FLAGS;
   res.locals.flashErr = typeof req.query.err === 'string' ? req.query.err.slice(0, 300) : null;
+  res.locals.siteJsonLd = agent.siteJsonLd(req.path);
   next();
 });
 
 app.use(express.static(path.join(__dirname, 'public'), { etag: true, lastModified: true, maxAge: '5m' }));
+// For AI agents (src/agent.js): robots.txt with Content-Signal, the MCP server
+// at /mcp and its server card, and Markdown answers for Accept: text/markdown.
+// Before attachUser, so none of it waits on a session lookup.
+app.use(agent.router);
+app.use(agent.negotiate);
 app.use(attachUser);
 app.use(require('./src/settings').attachSettings);
 app.use(require('./src/premium').attach);
@@ -155,10 +162,6 @@ app.use('/upload', requireAuth, require('./src/routes/uploads'));
 app.use('/admin', requireAdmin, require('./src/routes/admin'));
 app.use('/', require('./src/routes/site'));
 
-app.get('/robots.txt', (req, res) => {
-  res.type('text/plain').send('User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /app\nDisallow: /budget\nDisallow: /account\nDisallow: /t/\nDisallow: /go/\nSitemap: https://nobossly.com/sitemap.xml\n');
-});
-
 app.get('/sitemap.xml', async (req, res, next) => {
   try {
     const site = require('./src/routes/site');
@@ -171,7 +174,7 @@ app.get('/sitemap.xml', async (req, res, next) => {
     const kinds = require('./src/proof/kinds').LIST.filter(k => k.key !== 'other');
     const urls = [
       { loc: base + '/', pri: '1.0' },
-      ...['/how-it-works', '/for', '/proof-labels', '/pricing', '/calculators', '/blog', '/about', '/what-we-dont-do', '/security', '/help', '/proof-example', '/landlords-and-lenders'].map(p => ({ loc: base + p, pri: '0.8' })),
+      ...['/how-it-works', '/for', '/proof-labels', '/pricing', '/calculators', '/blog', '/about', '/contact', '/what-we-dont-do', '/security', '/help', '/proof-example', '/landlords-and-lenders'].map(p => ({ loc: base + p, pri: '0.8' })),
       ...kinds.map(k => ({ loc: base + '/for/' + k.key, pri: '0.8' })),
       ...Object.keys(site.CALCS).map(k => ({ loc: base + '/calculators/' + k, pri: '0.7' })),
       ...site.posts().map(p => ({ loc: base + '/blog/' + p.slug, mod: p.updated, pri: '0.7' })),
