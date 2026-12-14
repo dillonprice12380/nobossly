@@ -611,7 +611,8 @@ const appProof = render('app/proof.ejs', Object.assign({}, pages['app/proof.ejs'
 ok('an unpublished project says its link only works for the owner, and offers preview and publish', appProof.includes('Not published yet') && appProof.includes('Preview your page') && appProof.includes('/proof/publish'));
 ok('the proof page states collected and shown counts', proofHtml.includes('4 collected, 2 shown here'));
 ok('...and labels each testimonial', proofHtml.includes('pv-attested') && proofHtml.includes('pv-self'));
-ok('...and never prints a customer email', !proofHtml.includes('@') || !/[\w.-]+@[\w-]+\.\w+/.test(proofHtml.replace(/https?:\/\/\S+/g, '')));
+// NoBossly's own contact address is in the site footer on every page; any other address would be a customer's.
+ok('...and never prints a customer email', !/[\w.-]+@[\w-]+\.\w+/.test(proofHtml.replace(/https?:\/\/\S+/g, '').split('hello@nobossly.com').join('')));
 ok('the project bar shows on project pages', render('app/overview.ejs', pages['app/overview.ejs']).includes('aria-label="Project"'));
 {
   const F = require('../src/features');

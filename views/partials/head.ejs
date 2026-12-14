@@ -19,7 +19,10 @@
 <meta property="og:image" content="<%= _img %>">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="<%= _img %>">
+<% if (typeof siteJsonLd !== 'undefined' && siteJsonLd) { %><%- siteJsonLd %><% } %>
 <% if (typeof headExtra !== 'undefined' && headExtra) { %><%- headExtra %><% } %>
+<link rel="alternate" type="text/markdown" href="/llms.txt" title="NoBossly for language models">
+<script src="/js/webmcp.js?v=1" defer></script>
 <meta name="theme-color" content="#14284b">
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/site.css?v=31">
