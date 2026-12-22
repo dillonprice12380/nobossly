@@ -88,14 +88,15 @@ async function publicProof(sc, slug, { now = new Date(), ownerId = null } = {}) 
   if (error || !p) return null;
   if (!p.proof_published && !(ownerId && p.user_id === ownerId)) return null;
   const s = p.proof_settings || {};
-  const [owner, inc, metrics, claims, experiments, testimonials, conns] = await Promise.all([
+  const [owner, inc, metrics, claims, experiments, testimonials, conns, work] = await Promise.all([
     sc.from('profiles').select('display_name, username, avatar_url, account_status, delete_requested_at').eq('id', p.user_id).maybeSingle().then(r => r.data || {}),
     s.show_income === false ? [] : incomeRowsSafe(sc, p.user_id, yearAgo(now)),
     rows(sc.from('metrics').select('*').eq('project_id', p.id).eq('public', true).order('sort').limit(30)),
     s.show_tests === false ? [] : rows(sc.from('claims').select('id, statement, kind, status, created_at').eq('project_id', p.id).limit(200)),
     s.show_tests === false ? [] : rows(sc.from('experiments').select('id, claim_id, title, status, outcome, learned, finished_at, created_at').eq('project_id', p.id).order('finished_at', { ascending: false, nullsFirst: false }).limit(200)),
     rows(sc.from('testimonials').select('id, source, author_name, author_email, author_context, relationship, quote, result, consent_public, email_confirmed_at, displayed, created_at').eq('project_id', p.id).order('created_at', { ascending: false }).limit(500)),
-    connections(sc, p.user_id)
+    connections(sc, p.user_id),
+    s.show_work === false ? [] : rows(sc.from('work_items').select('*').eq('project_id', p.id).eq('displayed', true).limit(100))
   ]);
   // A deactivated account, or one being deleted, has no public pages.
   if (owner.account_status === 'deactivated' || owner.delete_requested_at) return null;
@@ -106,7 +107,7 @@ async function publicProof(sc, slug, { now = new Date(), ownerId = null } = {}) 
   }
   const values = metrics.length ? await rows(sc.from('metric_values').select('metric_id, day, value').in('metric_id', metrics.map(m => m.id)).order('day').limit(5000)) : [];
   const tracked = await trackerValues(sc, metrics);
-  return { project: p, owner, incomeRows: inc, metrics, values, tracked, claims, experiments, testimonials, connections: conns };
+  return { project: p, owner, incomeRows: inc, metrics, values, tracked, claims, experiments, testimonials, connections: conns, work };
 }
 
 module.exports = { PROJECT_COLS, isId, missing, projects, project, rows, incomeRows: incomeRowsSafe, connections, trackerValues, yearAgo, publicProof };

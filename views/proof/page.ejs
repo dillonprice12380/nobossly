@@ -135,6 +135,10 @@
     </section>
   <% } %>
 
+  <% if (m.work && m.work.length) { %>
+    <section aria-labelledby="w-h" style="margin:2rem 0"><h2 id="w-h">Work</h2><%- include('../partials/work_cards', { list: m.work }) %></section>
+  <% } %>
+
   <% if (m.testimonials.length || m.tcounts.collected) { %>
     <section aria-labelledby="q-h" style="margin:2rem 0">
       <div class="row"><h2 id="q-h" style="margin:0">What customers say</h2><span class="small muted"><%= m.tcounts.collected %> collected, <%= m.testimonials.length %> shown here, <%= m.tcounts.attested %> attested</span></div>

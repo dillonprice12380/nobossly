@@ -1,0 +1,41 @@
+<%- include('../partials/head') %>
+<% if (step === 'form') { %>
+  <p class="small muted" style="margin-top:1rem"><%= w.owner %> says they did this work with you</p>
+  <h1 style="margin-top:.2rem">Is this right?</h1>
+  <p class="lead" style="margin-top:.4rem">If it is, confirm it below. <%= w.owner %>'s portfolio will then show that a real client stands behind it.</p>
+<% } else if (step === 'sent') { %>
+  <div class="card" style="margin-top:1rem"><h1>Check your email</h1><p class="lead" style="margin-top:.6rem">We sent you a link. Open it to confirm this work. Until you do, nothing is labeled.</p></div>
+<% } else if (step === 'button') { %>
+  <h1 style="margin-top:1rem">Confirm this work</h1><p class="lead" style="margin-top:.4rem">You're confirming that <%= w.owner %> did this work and that it's described correctly.</p>
+<% } else if (step === 'changed') { %>
+  <div class="card" style="margin-top:1rem"><h1>This work has changed</h1><p class="lead" style="margin-top:.6rem"><%= w.owner %> edited it after you filled in the form, so your confirmation wasn't recorded. Ask for the link again to confirm the new version.</p></div>
+<% } else { %>
+  <div class="card" style="margin-top:1rem"><h1>Confirmed</h1><p class="lead" style="margin-top:.6rem">Thank you. This work is now labeled <span class="pv pv-attested">Attested</span> in <%= w.owner %>'s portfolio.</p><p style="margin-top:1rem"><a href="/">What is NoBossly?</a></p></div>
+<% } %>
+<% if (err) { %><p class="error"><%= err %></p><% } %>
+<% if (step === 'form' || step === 'button') { %>
+  <section class="card" style="margin-top:1.2rem">
+    <% if (v.image) { %><img src="<%= v.image %>" alt="" style="max-height:260px;border-radius:8px;margin-bottom:.9rem"><% } %>
+    <p class="small muted"><%= v.kind %><%= v.client ? ' for ' + v.client : '' %></p>
+    <h2 style="font-size:1.25rem"><%= v.title %></h2>
+    <% if (v.description) { %><p style="margin-top:.4rem;white-space:pre-line"><%= v.description %></p><% } %>
+    <% if (v.result) { %><p style="margin-top:.5rem"><strong>Result:</strong> <%= v.result %></p><% } %>
+    <% if (v.url) { %><p style="margin-top:.5rem"><a href="<%= v.url %>" target="_blank" rel="noopener nofollow">Open the work</a></p><% } %>
+  </section>
+<% } %>
+<% if (step === 'button') { %><form method="post"><button class="btn btn-primary btn-lg">Yes, confirm it</button></form><% } %>
+<% if (step === 'form') { %>
+  <form method="post" class="card">
+    <input type="hidden" name="seen" value="<%= seen %>">
+    <div class="form-grid">
+      <label>Your name<input name="name" maxlength="80" required value="<%= values.name || '' %>"></label>
+      <label>Your role and company<input name="role" maxlength="120" value="<%= values.role || '' %>" placeholder="Optional"></label>
+    </div>
+    <label>Your email <span class="hint">A work address carries the most weight. We never show the address itself. If it's a company address, we show the part after the @.</span><input type="email" name="email" maxlength="254" required value="<%= values.email || '' %>"></label>
+    <label class="check"><input type="checkbox" name="agree" value="1" required> <span>This work is described correctly, and <%= w.owner %> may show my name and role as the person who confirmed it.</span></label>
+    <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <button class="btn btn-primary btn-lg">Confirm this work</button>
+  </form>
+  <p class="tiny muted">Something wrong with it? Don't confirm it. Tell <%= w.owner %> what to fix first.</p>
+<% } %>
+<%- include('../partials/foot') %>

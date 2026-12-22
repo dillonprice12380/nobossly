@@ -1,0 +1,16 @@
+<% /* list: work items as KIT.workView returns them */ var fmtWhen = function (d) { return d ? new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; }; %>
+<div class="work-grid">
+  <% list.forEach(function (w) { %>
+    <article class="work-card">
+      <% if (w.image) { %><img class="work-img" src="<%= w.image %>" alt="" loading="lazy"><% } else { %><div class="work-img work-blank" aria-hidden="true"><span><%= w.kind %></span></div><% } %>
+      <div class="work-body">
+        <p class="tiny muted"><%= w.kind %><%= w.client ? ' for ' + w.client : '' %><%= w.when ? ', ' + fmtWhen(w.when) : '' %></p>
+        <h3><%= w.title %></h3>
+        <% if (w.description) { %><p class="small"><%= w.description %></p><% } %>
+        <% if (w.result) { %><p class="work-result"><%= w.result %></p><% } %>
+        <p class="work-foot"><span class="pv pv-<%= w.provenance %>"><%= P.LABELS[w.provenance].text %></span><% if (w.url) { %><a class="small" href="<%= w.url %>" rel="noopener nofollow" target="_blank">See it<span class="sr-only">: <%= w.title %></span></a><% } %></p>
+        <% if (w.by) { %><p class="tiny muted">Confirmed by <%= w.by.name %><%= w.by.role ? ', ' + w.by.role : '' %><%= w.by.domain ? ', from a ' + w.by.domain + ' email' : '' %></p><% } %>
+      </div>
+    </article>
+  <% }) %>
+</div>

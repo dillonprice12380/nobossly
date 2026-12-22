@@ -145,6 +145,17 @@ const TEMPLATES = {
       'You are getting this because this address was entered on a NoBossly testimonial form. Nothing else will be sent.')
   }),
 
+  // A client confirms a piece of work (src/routes/kits.js). opts: { work, owner, link }.
+  work_confirm: (name, o = {}) => ({
+    subject: `Confirm the work ${String(o.owner || 'a NoBossly member').slice(0, 60)} did with you`,
+    html: shell(
+      `One more step, ${esc(name)}.`,
+      p(`You said <strong>${esc(o.owner || 'a NoBossly member')}</strong> did this work with you: <strong>${esc(o.work || 'a piece of work')}</strong>. Confirm it's you and it will be labeled <strong>Attested</strong> in their portfolio.`)
+      + p('If you did not fill in that form, ignore this email and nothing is confirmed.'),
+      'Confirm this work', o.link || SITE,
+      'You are getting this because this address was entered on a NoBossly work confirmation form. Nothing else will be sent.')
+  }),
+
   // Proof requests (src/routes/requests.js). To the reader: confirm the request.
   proof_request_confirm: (name, o = {}) => ({
     subject: 'Confirm your request for proof',

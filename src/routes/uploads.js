@@ -24,20 +24,31 @@ const TYPE_BY_EXT = {
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
 };
 
+// Stores one uploaded file in the member's own folder. Returns { url, isImage }
+// or { error }. `only` limits it to matching names, such as IMG_EXT.
+async function store(req, file, only = SAFE_EXT) {
+  const orig = (file.originalname || 'file').replace(/[^a-zA-Z0-9._-]+/g, '_').slice(-80);
+  if (!SAFE_EXT.test(orig) || !only.test(orig)) return { error: 'File type not allowed', type: true };
+  const path = req.user.id + '/' + Date.now() + '-' + orig;
+  const ext = (orig.split('.').pop() || '').toLowerCase();
+  const { error } = await req.sb.storage.from('uploads').upload(path, file.buffer, {
+    contentType: TYPE_BY_EXT[ext] || 'application/octet-stream', upsert: false
+  });
+  if (error) return { error: error.message };
+  const { data } = req.sb.storage.from('uploads').getPublicUrl(path);
+  return { url: data.publicUrl, isImage: IMG_EXT.test(orig) };
+}
+
 router.post('/', upload.single('file'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'No file' });
-    const orig = (req.file.originalname || 'file').replace(/[^a-zA-Z0-9._-]+/g, '_').slice(-80);
-    if (!SAFE_EXT.test(orig)) return res.status(400).json({ error: 'File type not allowed' });
-    const path = req.user.id + '/' + Date.now() + '-' + orig;
-    const ext = (orig.split('.').pop() || '').toLowerCase();
-    const { error } = await req.sb.storage.from('uploads').upload(path, req.file.buffer, {
-      contentType: TYPE_BY_EXT[ext] || 'application/octet-stream', upsert: false
-    });
-    if (error) return res.status(500).json({ error: error.message });
-    const { data } = req.sb.storage.from('uploads').getPublicUrl(path);
-    res.json({ url: data.publicUrl, name: req.file.originalname, isImage: IMG_EXT.test(orig) });
+    const r = await store(req, req.file);
+    if (r.error) return res.status(r.type ? 400 : 500).json({ error: r.error });
+    res.json({ url: r.url, name: req.file.originalname, isImage: r.isImage });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 module.exports = router;
+module.exports.store = store;
+module.exports.upload = upload;
+module.exports.IMG_EXT = IMG_EXT;

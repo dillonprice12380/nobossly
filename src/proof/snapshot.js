@@ -141,6 +141,14 @@ function pdf(m, s, { compress = true } = {}) {
       line('- ' + t.name + (t.context ? ', ' + t.context : '') + '. ' + t.relationship + '.', t.provenance);
     });
   }
+  if (m.work && m.work.length) {
+    h2('Work');
+    m.work.forEach(w => {
+      line(w.title + ' (' + w.kind + (w.client ? ' for ' + w.client : '') + ')', w.provenance);
+      if (w.result) body().text('  Result: ' + safe(w.result));
+      if (w.by) body(9, MUTED).text('  Confirmed by ' + safe(w.by.name + (w.by.role ? ', ' + w.by.role : '') + (w.by.domain ? ' (' + w.by.domain + ' email)' : '')) + ' on ' + day(w.by.when) + '.');
+    });
+  }
   if (m.sources && m.sources.length) {
     h2('Connected sources');
     m.sources.forEach(x => body().text(safe(x.label) + ': connected ' + day(x.since) + (x.synced ? ', last read ' + day(x.synced) : '')));
@@ -148,7 +156,7 @@ function pdf(m, s, { compress = true } = {}) {
   h2('How to read this');
   [['verified', 'read from the source by a read-only connection; the owner cannot edit it.'],
     ['imported', 'from a file a platform exported.'],
-    ['attested', 'written by a customer who confirmed their email.'],
+    ['attested', 'written or confirmed by a customer or client who confirmed their email.'],
     ['connected', 'read automatically from a system the owner runs, such as their own app.'],
     ['self', 'entered by the owner, or paid from the owner\'s own email.']]
     .forEach(([k, text]) => { body(9, COLOR[k], 'Helvetica-Bold').text(P.LABELS[k].text + ': ', { continued: true }); body(9).text(text); });

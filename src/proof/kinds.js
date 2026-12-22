@@ -14,7 +14,7 @@ const KINDS = {
     ],
     connect: ['stripe', 'app_data', 'lemon'],
     claimHints: ['People with this problem will sign up from a landing page', 'Users come back in their second week', 'Customers will pay $__ a month'],
-    proofFor: 'customers, co-founders, accelerators and investors'
+    proofFor: 'customers, partners and investors'
   },
   creator: {
     key: 'creator', label: 'Content creator', short: 'Creator',
@@ -98,25 +98,25 @@ const KINDS = {
 // hidden, what a lead is called and the weekly goal it suggests. The data
 // under a tab is the same for every path; only the framing changes. A member
 // can show or hide tabs in Settings (projects.hidden_tabs).
-const TAB_KEYS = ['evidence', 'numbers', 'channels', 'proof'];
-const TAB_PATH = { evidence: '/evidence', numbers: '/numbers', channels: '/channels', proof: '/proof' };
-const TAB_DEFAULTS = { evidence: 'Feedback', numbers: 'Numbers', channels: 'Channels & leads', proof: 'Proof page' };
+const TAB_KEYS = ['evidence', 'numbers', 'channels', 'proof', 'work', 'kits'];
+const TAB_PATH = { evidence: '/evidence', numbers: '/numbers', channels: '/channels', proof: '/proof', work: '/work', kits: '/kits' };
+const TAB_DEFAULTS = { evidence: 'Feedback', numbers: 'Numbers', channels: 'Channels & leads', proof: 'Proof page', work: 'Portfolio', kits: 'Kits' };
 const PATHS = {
-  startup:   { order: ['numbers', 'channels', 'evidence', 'proof'], labels: { proof: 'Traction page' }, hidden: [], lead: ['lead', 'leads'], goal: 'leads',
-               proofFor: 'investors and accelerators' },
-  creator:   { order: ['channels', 'numbers', 'proof', 'evidence'], labels: { channels: 'Audience & deals', proof: 'Media kit' }, hidden: ['evidence'], lead: ['brand deal', 'brand deals'], goal: 'leads',
+  startup:   { order: ['numbers', 'evidence', 'channels', 'work', 'proof', 'kits'], labels: { proof: 'Traction page', work: 'Case studies' }, hidden: ['work'], lead: ['lead', 'leads'], goal: 'leads',
+               proofFor: 'customers and investors' },
+  creator:   { order: ['work', 'channels', 'numbers', 'kits', 'proof', 'evidence'], labels: { channels: 'Audience & deals' }, hidden: ['evidence'], lead: ['brand deal', 'brand deals'], goal: 'leads',
                proofFor: 'sponsors and brands' },
-  freelance: { order: ['channels', 'evidence', 'numbers', 'proof'], labels: { channels: 'Clients & channels', evidence: 'Testimonials', proof: 'Track record' }, hidden: [], lead: ['client lead', 'client leads'], goal: 'customers',
+  freelance: { order: ['work', 'channels', 'evidence', 'numbers', 'proof', 'kits'], labels: { channels: 'Clients & channels', evidence: 'Testimonials', proof: 'Track record' }, hidden: [], lead: ['client lead', 'client leads'], goal: 'customers',
                proofFor: 'new clients' },
-  local:     { order: ['numbers', 'evidence', 'channels', 'proof'], labels: { evidence: 'Reviews', channels: 'Channels & inquiries', proof: 'Business snapshot' }, hidden: [], lead: ['inquiry', 'inquiries'], goal: 'income',
+  local:     { order: ['numbers', 'evidence', 'channels', 'work', 'proof', 'kits'], labels: { evidence: 'Reviews', channels: 'Channels & inquiries', proof: 'Business snapshot' }, hidden: ['work'], lead: ['inquiry', 'inquiries'], goal: 'income',
                proofFor: 'lenders, landlords and partners' },
-  ecommerce: { order: ['numbers', 'channels', 'proof', 'evidence'], labels: { proof: 'Store snapshot' }, hidden: ['evidence'], lead: ['wholesale lead', 'wholesale leads'], goal: 'income',
+  ecommerce: { order: ['numbers', 'channels', 'proof', 'kits', 'evidence', 'work'], labels: { proof: 'Store snapshot' }, hidden: ['evidence', 'work'], lead: ['wholesale lead', 'wholesale leads'], goal: 'income',
                proofFor: 'wholesale buyers and investors' },
-  publisher: { order: ['channels', 'numbers', 'proof', 'evidence'], labels: { channels: 'Traffic & advertisers', proof: 'Media kit' }, hidden: ['evidence'], lead: ['advertiser', 'advertisers'], goal: 'income',
+  publisher: { order: ['channels', 'numbers', 'kits', 'proof', 'evidence', 'work'], labels: { channels: 'Traffic & advertisers' }, hidden: ['evidence', 'work'], lead: ['advertiser', 'advertisers'], goal: 'income',
                proofFor: 'advertisers and affiliate partners' },
-  income:    { order: ['numbers', 'proof', 'evidence', 'channels'], labels: { numbers: 'Income', proof: 'Income statement', evidence: 'References' }, hidden: ['channels', 'evidence'], lead: ['lead', 'leads'], goal: 'income',
+  income:    { order: ['numbers', 'proof', 'evidence', 'channels', 'work', 'kits'], labels: { numbers: 'Income', proof: 'Income statement', evidence: 'References' }, hidden: ['channels', 'evidence', 'work', 'kits'], lead: ['lead', 'leads'], goal: 'income',
                proofFor: 'landlords, lenders and brokers' },
-  other:     { order: ['numbers', 'channels', 'evidence', 'proof'], labels: {}, hidden: [], lead: ['lead', 'leads'], goal: 'leads', proofFor: 'anyone who needs to see it working' }
+  other:     { order: ['numbers', 'channels', 'evidence', 'work', 'proof', 'kits'], labels: {}, hidden: [], lead: ['lead', 'leads'], goal: 'leads', proofFor: 'anyone who needs to see it working' }
 };
 const pathOf = p => PATHS[isKind(p && p.kind) ? p.kind : 'other'];
 const hiddenTabs = p => (p && Array.isArray(p.hidden_tabs) ? p.hidden_tabs : pathOf(p).hidden).filter(k => TAB_KEYS.includes(k));

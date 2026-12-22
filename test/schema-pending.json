@@ -215,6 +215,58 @@
           ]
         }
       }
+    },
+    "2026-12-22_work_and_kits.sql": {
+      "work_items": [
+        "id",
+        "project_id",
+        "user_id",
+        "title",
+        "kind",
+        "client_name",
+        "description",
+        "result",
+        "url",
+        "image_url",
+        "done_on",
+        "displayed",
+        "sort",
+        "confirm_token",
+        "confirmed_at",
+        "confirmed_name",
+        "confirmed_role",
+        "confirmed_domain",
+        "created_at",
+        "updated_at"
+      ],
+      "work_confirmations": [
+        "id",
+        "work_id",
+        "code",
+        "name",
+        "role",
+        "email",
+        "seen",
+        "used_at",
+        "created_at"
+      ],
+      "kits": [
+        "id",
+        "project_id",
+        "user_id",
+        "kind",
+        "published",
+        "content",
+        "created_at",
+        "updated_at"
+      ],
+      "_enums": {
+        "email_log": {
+          "email_type": [
+            "work_confirm"
+          ]
+        }
+      }
     }
   }
 }
