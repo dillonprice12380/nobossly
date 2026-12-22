@@ -1,0 +1,81 @@
+<%- include('../partials/head') %>
+<% var act = '/app/p/' + project.id + '/kits', press = kind === 'press', live = !!(kit && kit.published), T = KIT.KITS[kind], shownWork = work.filter(function (w) { return w.displayed; }).length;
+   var has = function (list, id) { return (list || []).indexOf(id) >= 0; };
+   var pad = function (list, min, max) { var l = (list || []).slice(); while (l.length < min || (l.length < max && l[l.length - 1] && Object.values(l[l.length - 1]).some(Boolean))) l.push({}); return l; }; %>
+<% if (msg) { %><p class="notice"><%= msg %></p><% } %>
+<div class="page-head">
+  <div><h1>Kits</h1><p class="muted">Pages you send to people. The numbers, work and quotes come from your project, so you only write them once.</p></div>
+  <% if (kit) { %><div class="row-start"><a class="btn" href="<%= T.path + project.slug %>" target="_blank" rel="noopener"><%= live ? 'Open your kit' : 'Preview' %></a><a class="btn" href="<%= T.path + project.slug %>.pdf">Download PDF</a></div><% } %>
+</div>
+<nav class="kit-tabs" aria-label="Kits">
+  <% ['media', 'press'].forEach(function (k) { var x = kits.find(function (y) { return y.kind === k; }); %><a href="?kit=<%= k %>"<%- kind === k ? ' aria-current="page"' : '' %>><strong><%= KIT.KITS[k].label %></strong><span class="small">For <%= KIT.KITS[k].reader %></span><span class="tiny"><%= x ? (x.published ? 'Live' : 'Draft') : 'Not started' %></span></a><% }) %>
+</nav>
+<div class="app-grid">
+  <form method="post" action="<%= act %>/<%= kind %>">
+    <section class="card">
+      <h2 style="font-size:1.15rem">The words</h2>
+      <label>One line about <%= press ? 'the company' : 'you' %><input name="headline" maxlength="140" value="<%= c.headline || '' %>" placeholder="<%= project.one_liner || (press ? 'What it is and who it helps' : 'What you make and who watches') %>"></label>
+      <label>About <span class="hint"><%= press ? 'A paragraph a journalist can copy into a story.' : 'A few sentences in your own voice.' %></span><textarea name="about" maxlength="2000" rows="5"><%= c.about || '' %></textarea></label>
+      <% if (press) { %>
+        <div class="form-grid"><label>Founded<input name="founded" maxlength="40" value="<%= c.founded || '' %>" placeholder="e.g. 2025"></label><label>Based in<input name="location" maxlength="100" value="<%= c.location || '' %>"></label></div>
+      <% } else { %>
+        <label>Topics <span class="hint">Separate them with commas</span><input name="topics" maxlength="200" value="<%= c.topics || '' %>" placeholder="Skincare, travel, small kitchens"></label>
+      <% } %>
+    </section>
+    <% if (!press) { %>
+    <section class="card">
+      <h2 style="font-size:1.15rem">Audience</h2>
+      <% if (accounts.length) { %><fieldset><legend>Connected accounts to show</legend><% accounts.forEach(function (a) { %><label class="check"><input type="checkbox" name="channel" value="<%= a.id %>"<%= has(c.channels, a.id) ? ' checked' : '' %>> <span><%= a.name %><%= a.account && a.account !== a.name ? ' (' + a.account + ')' : '' %></span></label><% }) %><p class="small muted">Follower counts and views from the last 30 days, kept up to date and labeled Verified.</p></fieldset>
+      <% } else { %><p class="small">Connect Instagram, TikTok, YouTube or another account under <a href="/app/p/<%= project.id %>/channels"><%= K.tabLabel(project, 'channels') %></a> and its numbers can show here as <span class="pv pv-verified">Verified</span>.</p><% } %>
+      <label>Who they are <span class="hint">Ages, places, interests. Shows as self-reported.</span><textarea name="audience" maxlength="800" rows="3"><%= c.audience || '' %></textarea></label>
+    </section>
+    <% } %>
+    <section class="card">
+      <h2 style="font-size:1.15rem">From your project</h2>
+      <label class="check"><input type="checkbox" name="show_work" value="1"<%= c.show_work ? ' checked' : '' %>> <span>Your work <span class="muted small">(<%= shownWork %> showing, <a href="/app/p/<%= project.id %>/work">edit</a>)</span></span></label>
+      <label class="check"><input type="checkbox" name="show_quotes" value="1"<%= c.show_quotes ? ' checked' : '' %>> <span>Testimonials <span class="muted small">(<%= tcounts.displayed %> showing of <%= tcounts.collected %>, <a href="/app/p/<%= project.id %>/evidence">edit</a>)</span></span></label>
+      <% if (metrics.length) { %><fieldset><legend>Numbers</legend><% metrics.forEach(function (x) { %><label class="check"><input type="checkbox" name="metric" value="<%= x.id %>"<%= has(c.metrics, x.id) ? ' checked' : '' %>> <span><%= x.label %></span></label><% }) %></fieldset><% } %>
+      <p class="small muted">Your income never shows in a kit.</p>
+    </section>
+    <% if (!press) { %>
+    <section class="card">
+      <h2 style="font-size:1.15rem">Rates</h2>
+      <label class="check"><input type="checkbox" name="show_rates" value="1"<%= c.show_rates ? ' checked' : '' %>> <span>Show my rates <span class="muted small">(otherwise the kit says they're available on request)</span></span></label>
+      <% pad(c.rates, 3, 8).forEach(function (r, i) { %><fieldset class="kit-row"><legend class="sr-only">Rate <%= i + 1 %></legend><div class="form-grid"><label>What they get<input name="rate_name" maxlength="80" value="<%= r.name || '' %>" placeholder="<%= i ? '' : 'e.g. One 30-second UGC video' %>"></label><label>Price<input name="rate_price" maxlength="40" value="<%= r.price || '' %>" placeholder="<%= i ? '' : 'e.g. From $250' %>"></label></div><label>What's included<input name="rate_detail" maxlength="200" value="<%= r.detail || '' %>"></label></fieldset><% }) %>
+    </section>
+    <% } else { %>
+    <section class="card">
+      <h2 style="font-size:1.15rem">People</h2>
+      <% pad(c.people, 1, 4).forEach(function (r, i) { %><fieldset class="kit-row"><legend class="sr-only">Person <%= i + 1 %></legend><div class="form-grid"><label>Name<input name="person_name" maxlength="80" value="<%= r.name || '' %>"></label><label>Role<input name="person_role" maxlength="80" value="<%= r.role || '' %>"></label></div><label>Short bio<textarea name="person_bio" maxlength="400" rows="2"><%= r.bio || '' %></textarea></label></fieldset><% }) %>
+    </section>
+    <section class="card">
+      <h2 style="font-size:1.15rem">Key facts</h2><p class="small muted">Anything you type here shows as self-reported.</p>
+      <% pad(c.facts, 3, 8).forEach(function (r, i) { %><div class="form-grid"><label>Fact<input name="fact_label" maxlength="80" value="<%= r.label || '' %>" placeholder="<%= i ? '' : 'e.g. Team size' %>"></label><label>Value<input name="fact_value" maxlength="120" value="<%= r.value || '' %>"></label></div><% }) %>
+    </section>
+    <section class="card">
+      <h2 style="font-size:1.15rem">In the news</h2>
+      <% pad(c.mentions, 1, 8).forEach(function (r, i) { %><fieldset class="kit-row"><legend class="sr-only">Mention <%= i + 1 %></legend><div class="form-grid"><label>Headline<input name="mention_title" maxlength="140" value="<%= r.title || '' %>"></label><label>Outlet<input name="mention_outlet" maxlength="80" value="<%= r.outlet || '' %>"></label></div><label>Link<input type="url" name="mention_url" maxlength="400" value="<%= r.url || '' %>" placeholder="https://"></label></fieldset><% }) %>
+    </section>
+    <% } %>
+    <section class="card">
+      <h2 style="font-size:1.15rem">Contact</h2><p class="small muted">Everything you fill in here is public once the kit is live.</p>
+      <div class="form-grid"><label>Name<input name="contact_name" maxlength="80" value="<%= c.contact_name || '' %>"></label><label>Email<input type="email" name="contact_email" maxlength="200" value="<%= c.contact_email || '' %>"></label><label>Phone<input name="contact_phone" maxlength="40" value="<%= c.contact_phone || '' %>" placeholder="Optional"></label><label>Website<input type="url" name="website" maxlength="300" value="<%= c.website || '' %>" placeholder="https://"></label></div>
+    </section>
+    <div class="kit-save"><button class="btn btn-primary" name="save" value="<%= live ? 'keep' : 'draft' %>"><%= live ? 'Save changes' : 'Save draft' %></button><% if (live) { %><button class="btn" name="save" value="unpublish">Unpublish</button><% } else { %><button class="btn" name="save" value="publish">Save and publish</button><% } %></div>
+  </form>
+  <aside>
+    <section class="card">
+      <h2 style="font-size:1.05rem">Your link</h2>
+      <div class="row-start"><input id="kit-url" aria-label="Kit link" value="<%= kitUrl %>" readonly style="flex:1;margin:0"><button type="button" class="btn btn-sm" data-copy="#kit-url">Copy</button></div>
+      <p class="tiny muted" style="margin-top:.5rem"><%= live ? 'Live: this link works for anyone.' : 'Not published: this link only works for you.' %></p>
+    </section>
+    <section class="card" id="files">
+      <h2 style="font-size:1.05rem"><%= press ? 'Logos and photos' : 'Photos and files' %></h2>
+      <% var files = c.assets || []; if (files.length) { %><ul class="list"><% files.forEach(function (a) { %><li class="row"><a class="small" href="<%= a.url %>" target="_blank" rel="noopener"><%= a.caption %></a><form method="post" action="<%= act %>/<%= kind %>/files" enctype="multipart/form-data" data-confirm="Remove this file?"><input type="hidden" name="remove" value="<%= a.url %>"><button class="btn btn-sm">Remove</button></form></li><% }) %></ul><% } %>
+      <% if (kit) { %><form method="post" action="<%= act %>/<%= kind %>/files" enctype="multipart/form-data" style="margin-top:.6rem"><label>File <span class="hint">PNG, JPG, GIF, WebP, PDF or ZIP, up to 8 MB</span><input type="file" name="file" required accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.zip"></label><label>Caption<input name="caption" maxlength="80" placeholder="e.g. Logo, dark background"></label><button class="btn btn-sm">Add file</button></form><p class="tiny muted" style="margin-top:.5rem">Save the form first: adding a file reloads the page.</p>
+      <% } else { %><p class="small muted">Save the kit once, then add up to <%= KIT.MAX_ASSETS %> files.</p><% } %>
+    </section>
+    <section class="card"><h2 style="font-size:1.05rem">See a finished one</h2><p class="small"><a href="/<%= kind %>-kit-example" target="_blank" rel="noopener">Open the example <%= T.label.toLowerCase() %></a></p></section>
+  </aside>
+</div>
+<%- include('../partials/foot') %>

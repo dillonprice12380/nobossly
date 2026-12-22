@@ -34,7 +34,7 @@ const CONTACT = {
 };
 const SAME_AS = ['https://www.instagram.com/nobossly', 'https://www.facebook.com/nobossly'];
 
-const DESCRIPTION = 'NoBossly is a free proof workspace for people building their own income: founders, creators, freelancers, local businesses, online stores and publishers. Members set a weekly goal, collect testimonials customers confirm by email, connect real numbers read-only from Stripe, Shopify, affiliate networks or their own app, and share one proof page where every number and quote is labeled by where it came from.';
+const DESCRIPTION = 'NoBossly is a free proof builder for founders, content creators, freelancers, local businesses, online stores and publishers: log your work, collect testimonials clients confirm, connect your real numbers, and share a proof page, portfolio, media kit or press kit where everything says where it came from.';
 
 // ------------------------------------------------------------------ JSON-LD
 function orgNode() {
@@ -66,7 +66,7 @@ function siteJsonLd(reqPath) {
         description: DESCRIPTION, isAccessibleForFree: true, publisher: { '@id': b + '/#org' },
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', url: b + '/pricing' }
       },
-      { '@type': 'WebPage', '@id': b + '/#webpage', url: b + '/', name: 'NoBossly: proof for people building their own income', isPartOf: { '@id': b + '/#website' }, about: { '@id': b + '/#app' } },
+      { '@type': 'WebPage', '@id': b + '/#webpage', url: b + '/', name: 'NoBossly: proof pages, portfolios, media kits and press kits', isPartOf: { '@id': b + '/#website' }, about: { '@id': b + '/#app' } },
       {
         '@type': 'FAQPage', '@id': b + '/#faq',
         mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } }))
@@ -182,19 +182,21 @@ function markdownFor(reqPath) {
   if (p === '/') {
     return [
       '# NoBossly', '',
-      '> Proof that your business is working. A free workspace for people building their own income.', '',
+      '> Turn your work into proof people can check. A free proof builder for founders and creators.', '',
       DESCRIPTION, '',
       'NoBossly is a tool. It does not teach, coach, run courses or move money. It is free, and anything free today stays free. It is a product of EnRoute Jobs, LLC (Massachusetts, USA).', '',
       '## How it works', '',
       '1. Pick what you are building (startup, content creator, freelancer, local business, online store, publisher) and set a goal.',
-      '2. Log the week: what you tested, what customers said, what happened.',
+      '2. Add your work and send clients a link to confirm it. Collect testimonials the same way.',
       '3. Connect your real numbers read-only, import a CSV, or log them by hand.',
-      '4. Share one proof page. Every number and quote is labeled Verified, Imported, Attested, Connected or Self-reported.', '',
+      '4. Share a proof page, portfolio, media kit or press kit. Every number and quote is labeled Verified, Imported, Attested, Connected or Self-reported.', '',
       '## Pages', '',
       `- [How it works](${b}/how-it-works)`,
       `- [Who it's for](${b}/for)`,
       `- [Proof labels](${b}/proof-labels)`,
       `- [Example proof page](${b}/proof-example)`,
+      `- [Example media kit](${b}/media-kit-example)`,
+      `- [Example press kit](${b}/press-kit-example)`,
       `- [For landlords and lenders](${b}/landlords-and-lenders)`,
       `- [Pricing](${b}/pricing): free`,
       `- [Security](${b}/security)`,

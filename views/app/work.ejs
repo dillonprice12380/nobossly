@@ -1,0 +1,48 @@
+<%- include('../partials/head') %>
+<% var act = '/app/p/' + project.id + '/work', confirmed = work.filter(function (w) { return w.confirmed_at; }).length;
+   var fields = function (w) { w = w || {}; %>
+    <label>Title<input name="title" maxlength="120" required value="<%= w.title || '' %>" placeholder="e.g. Unboxing video for a coffee brand"></label>
+    <div class="form-grid">
+      <label>Kind<select name="kind"><% Object.keys(KIT.WORK_KINDS).forEach(function (k) { %><option value="<%= k %>"<%= (w.kind || (project.kind === 'creator' ? 'ugc_video' : 'other')) === k ? ' selected' : '' %>><%= KIT.WORK_KINDS[k] %></option><% }) %></select></label>
+      <label>Date<input type="date" name="done_on" value="<%= w.done_on || '' %>"></label>
+    </div>
+    <label>Client or brand<input name="client_name" maxlength="100" value="<%= w.client_name || '' %>" placeholder="Optional"></label>
+    <label>What you did<textarea name="description" maxlength="600" rows="3"><%= w.description || '' %></textarea></label>
+    <label>Result <span class="hint">One line, with a number if you have one</span><input name="result" maxlength="200" value="<%= w.result || '' %>" placeholder="e.g. 212,000 views in the first week"></label>
+    <label>Link<input type="url" name="url" maxlength="500" value="<%= w.url || '' %>" placeholder="https://"></label>
+    <label>Picture <span class="hint"><%= w.image_url ? 'Choose a file to replace the current one.' : 'A still, screenshot or photo. PNG, JPG, GIF or WebP, up to 8 MB.' %></span><input type="file" name="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+<% }; %>
+<% if (msg) { %><p class="notice"><%= msg %></p><% } %>
+<div class="page-head">
+  <div><h1><%= K.tabLabel(project, 'work') %></h1><p class="muted">The work you want people to see. It shows on your proof page and in your kits, labeled by whether the client confirmed it.</p></div>
+  <a class="btn" href="/app/p/<%= project.id %>/kits">Open your kits</a>
+</div>
+<div class="app-grid">
+  <div>
+    <% if (work.length) { %><p class="small muted" style="margin-bottom:.8rem"><%= work.length %> piece<%= work.length === 1 ? '' : 's' %> of work, <%= confirmed %> confirmed by a client</p><% } else { %><div class="empty">Nothing here yet. Add the piece of work you'd show first.</div><% } %>
+    <% work.forEach(function (w) { %>
+      <section class="card work-item" id="w-<%= w.id %>">
+        <% if (w.image_url) { %><img src="<%= w.image_url %>" alt="" loading="lazy"><% } %>
+        <div>
+          <div class="row"><h2><%= w.title %></h2><span class="pv pv-<%= w.confirmed_at ? 'attested' : 'self' %>"><%= w.confirmed_at ? 'Attested' : 'Self-reported' %></span></div>
+          <p class="small muted"><%= KIT.WORK_KINDS[w.kind] %><%= w.client_name ? ' for ' + w.client_name : '' %><%= w.displayed ? '' : '. Hidden from your public pages' %></p>
+          <% if (w.result) { %><p class="small" style="margin-top:.3rem"><%= w.result %></p><% } %>
+          <% if (w.confirmed_at) { %><p class="small" style="margin-top:.4rem">Confirmed by <%= w.confirmed_name %><%= w.confirmed_role ? ', ' + w.confirmed_role : '' %>.</p>
+          <% } else { %>
+            <label class="small" for="cl-<%= w.id %>" style="margin-top:.6rem">Send this link to the client to confirm it</label>
+            <div class="row-start"><input id="cl-<%= w.id %>" value="<%= site %>/w/<%= w.confirm_token %>" readonly style="flex:1;min-width:12rem;margin:0"><button type="button" class="btn btn-sm btn-primary" data-copy="#cl-<%= w.id %>">Copy</button></div>
+          <% } %>
+          <details style="margin-top:.7rem"><summary class="small">Edit</summary>
+            <form method="post" action="<%= act %>/<%= w.id %>" enctype="multipart/form-data" style="margin-top:.6rem"><% if (w.confirmed_at) { %><p class="small warn">Editing removes the client's confirmation, because they confirmed this version.</p><% } %><% fields(w); %><button class="btn btn-sm btn-primary">Save</button></form>
+          </details>
+          <div class="row-start" style="margin-top:.6rem">
+            <form method="post" action="<%= act %>/<%= w.id %>" enctype="multipart/form-data"><input type="hidden" name="action" value="<%= w.displayed ? 'hide' : 'show' %>"><button class="btn btn-sm"><%= w.displayed ? 'Hide' : 'Show' %></button></form>
+            <form method="post" action="<%= act %>/<%= w.id %>" enctype="multipart/form-data" data-confirm="Delete this work? Its picture and any confirmation go with it."><input type="hidden" name="action" value="delete"><button class="btn btn-sm btn-ghost btn-danger">Delete</button></form>
+          </div>
+        </div>
+      </section>
+    <% }) %>
+  </div>
+  <aside><section class="card"><h2 style="font-size:1.05rem">Add work</h2><form method="post" action="<%= act %>" enctype="multipart/form-data"><% fields(); %><button class="btn btn-primary">Add it</button></form></section></aside>
+</div>
+<%- include('../partials/foot') %>

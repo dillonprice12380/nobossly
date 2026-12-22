@@ -88,7 +88,8 @@ function build(data, { now = new Date() } = {}) {
     headline: s.headline || p.one_liner || null,
     owner: { name: owner.display_name || owner.username || null, avatar: owner.avatar_url || null },
     contact: s.contact_url ? { url: s.contact_url, label: s.contact_label || 'Get in touch' } : null,
-    income: incomeView, metrics, tests, testimonials, tcounts: counts, sources,
+    income: incomeView, metrics, tests, testimonials,
+    work: s.show_work === false ? [] : require('./kits').workList(data.work, 24), tcounts: counts, sources,
     verifiedSince: firstDates[0] || null,
     started: p.created_at,
     updated: now.toISOString()

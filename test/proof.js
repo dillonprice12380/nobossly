@@ -631,14 +631,14 @@ ok('the project bar shows on project pages', render('app/overview.ejs', pages['a
   const creatorProj = Object.assign({}, ov.project, { kind: 'creator', hidden_tabs: null });
   const cr = render('app/overview.ejs', Object.assign({}, ov, { project: creatorProj, kind: K.get('creator'), checkin: null, goal: null }));
   const navOrder = (cr.match(/aria-label="Project">([\s\S]*?)<\/nav>/) || [])[1] || '';
-  ok('a creator project starts with Audience & deals and a Media kit, with Feedback hidden', /Overview[\s\S]*Audience &amp; deals[\s\S]*Numbers[\s\S]*Media kit[\s\S]*Settings/.test(navOrder) && !navOrder.includes('Feedback') && cr.includes('glance-k">Media kit') && !cr.includes('glance-k">Feedback') && /<option value="leads" selected>New brand deals/.test(cr) && cr.includes('Pitch 5 brands'));
+  ok('a creator project starts with a Portfolio, Audience & deals and Kits, with Feedback hidden', /Overview[\s\S]*Portfolio[\s\S]*Audience &amp; deals[\s\S]*Numbers[\s\S]*Kits[\s\S]*Settings/.test(navOrder) && !navOrder.includes('Feedback') && cr.includes('glance-k">Media and press kits') && cr.includes('glance-k">Portfolio') && !cr.includes('glance-k">Feedback') && /<option value="leads" selected>New brand deals/.test(cr) && cr.includes('Pitch 5 brands'));
   const shown = render('app/overview.ejs', Object.assign({}, ov, { project: Object.assign({}, creatorProj, { hidden_tabs: ['proof'] }), kind: K.get('creator'), checkin: null, goal: null }));
   const navShown = (shown.match(/aria-label="Project">([\s\S]*?)<\/nav>/) || [])[1] || '';
-  ok('a member can show a tab their path hides and hide one it shows', navShown.includes('Feedback') && !navShown.includes('Media kit') && !shown.includes('glance-k">Media kit'));
+  ok('a member can show a tab their path hides and hide one it shows', navShown.includes('Feedback') && !navShown.includes('Proof page') && !shown.includes('glance-k">Proof page'));
   const st = render('app/settings.ejs', Object.assign({}, ov, { project: creatorProj, kind: K.get('creator') }));
-  ok('Settings lists the tabs with the path defaults marked', st.includes('name="action" value="tabs"') && /value="evidence"> Feedback <span class="small muted">\(hidden by default for content creator\)/.test(st) && /value="proof" checked> Media kit/.test(st));
-  ok('first steps follow the path: the publish step names the media kit, and hidden tabs drop their step', P.firstSteps(creatorProj).some(x => x.text === 'Publish your media kit') && !P.firstSteps(creatorProj).some(x => x.key === 'evidence') && P.firstSteps(Object.assign({}, creatorProj, { hidden_tabs: [] })).some(x => x.key === 'evidence'));
-  ok('every path names its tabs, its leads and a weekly goal', K.LIST.every(k => { const t = K.tabsFor({ id: 'x', kind: k.key }); return t.length === 4 && t.every(x => x.label) && K.leadWord({ kind: k.key }) && P.GOAL_MEASURES[K.goalDefault({ kind: k.key })]; }));
+  ok('Settings lists the tabs with the path defaults marked', st.includes('name="action" value="tabs"') && /value="evidence"> Feedback <span class="small muted">\(hidden by default for content creator\)/.test(st) && /value="proof" checked> Proof page/.test(st));
+  ok('first steps follow the path: the publish step names the page, and hidden tabs drop their step', P.firstSteps(creatorProj).some(x => x.text === 'Publish your proof page') && !P.firstSteps(creatorProj).some(x => x.key === 'evidence') && P.firstSteps(Object.assign({}, creatorProj, { hidden_tabs: [] })).some(x => x.key === 'evidence'));
+  ok('every path names its tabs, its leads and a weekly goal', K.LIST.every(k => { const t = K.tabsFor({ id: 'x', kind: k.key }); return t.length === K.TAB_KEYS.length && t.every(x => x.label) && K.leadWord({ kind: k.key }) && P.GOAL_MEASURES[K.goalDefault({ kind: k.key })]; }));
   ok('with no goal yet, Overview asks what goal to set for the week', blank.includes('What goal would you like to set for this week?') && blank.includes('name="goal_measure"') && blank.includes('name="goal_target"') && !blank.includes('What did you learn this week?</label>') && blank.includes('Look back on the week'));
   const own = P.goalProgress({ goal: 'Write 3 posts', goal_measure: 'count', goal_target: 3, goal_progress: 3, week_start: '2026-12-07' });
   const tick = P.goalProgress({ goal: 'Launch the page', goal_measure: 'none', goal_done: true, week_start: '2026-12-07' });
@@ -658,7 +658,7 @@ ok('signed out, the header offers Start free', render('proof/confirmed.ejs', pag
   const port = server.address().port;
   const get = u => new Promise(res => http.get({ port, path: u }, r => { let b = ''; r.on('data', c => { b += c; }); r.on('end', () => res({ status: r.statusCode, loc: r.headers.location, body: b })); }));
   const site = require('../src/routes/site');
-  const urls = ['/', '/how-it-works', '/for', '/proof-labels', '/pricing', '/about', '/what-we-dont-do', '/security', '/help', '/calculators', '/blog', '/proof-example', '/landlords-and-lenders', '/login', '/signup', '/sitemap.xml', '/blog.rss', '/robots.txt']
+  const urls = ['/', '/how-it-works', '/for', '/proof-labels', '/pricing', '/about', '/what-we-dont-do', '/security', '/help', '/calculators', '/blog', '/proof-example', '/media-kit-example', '/press-kit-example', '/landlords-and-lenders', '/login', '/signup', '/sitemap.xml', '/blog.rss', '/robots.txt']
     .concat(K.LIST.filter(k => k.key !== 'other').map(k => '/for/' + k.key))
     .concat(Object.keys(site.CALCS).map(k => '/calculators/' + k))
     .concat(site.posts().map(p => '/blog/' + p.slug));
@@ -688,7 +688,7 @@ ok('signed out, the header offers Start free', render('proof/confirmed.ejs', pag
   const go = await get('/go/old-link');
   ok('old /go/ links send people home', go.status === 301 && go.loc === '/');
   const home = await get('/');
-  ok('the home page says what it is and what it is not', home.body.includes('Proof that your business is working') && home.body.includes('A tool, not a course'));
+  ok('the home page says what it is and what it is not', home.body.includes('Turn your work into proof people can check') && home.body.includes('A tool, not a course'));
   ok('...and shows all five labels', ['pv-verified', 'pv-imported', 'pv-attested', 'pv-connected', 'pv-self'].every(c => home.body.includes(c)));
   {
     const asked = [];

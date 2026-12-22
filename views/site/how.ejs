@@ -5,7 +5,7 @@
     <h1 style="max-width:18ch">How NoBossly works</h1>
     <p class="lead">Each business or idea is a project. A project has a goal<%= F.on('claims') ? ', the claims you need to prove' : '' %>, the evidence you collect, the numbers you track and a proof page that shows them. Here's every part, and you can try most of them right on this page.</p>
     <nav class="how-jump" aria-label="On this page">
-      <a href="#goal">Goal</a><% if (F.on('claims')) { %><a href="#claims">Claims and tests</a><% } %><a href="#evidence">Testimonials</a><a href="#numbers">Numbers</a><a href="#channels">Channels</a><a href="#checkin">Weekly goal</a><a href="#page">Proof page</a>
+      <a href="#goal">Goal</a><% if (F.on('claims')) { %><a href="#claims">Claims and tests</a><% } %><a href="#evidence">Testimonials</a><a href="#numbers">Numbers</a><a href="#channels">Channels</a><a href="#checkin">Weekly goal</a><a href="#page">Proof page</a><a href="#kits">Portfolio and kits</a>
     </nav>
   </div>
 </section>
@@ -178,7 +178,7 @@
   <div class="wrap split">
     <div>
       <h2>The proof page</h2>
-      <p style="color:var(--ink-2)">A public page with your goal, income, numbers, tests and testimonials. You choose every section, and income can show as a range. Add the badge to your site or link it anywhere: a pitch, a sponsor email, a rental application, an accelerator form.</p>
+      <p style="color:var(--ink-2)">A public page with your goal, income, numbers, work and testimonials. You choose every section, and income can show as a range. Add the badge to your site or link it anywhere: a sponsor email, a rental application, an investor update.</p>
       <p style="margin-top:.8rem"><a href="/proof-example">See a full example page</a></p>
       <div class="try" data-try-controls hidden>
         <p class="try-title">Try the settings</p>
@@ -208,6 +208,17 @@
           <footer><span>Priya S., office manager. Paying customer.</span><span class="pv pv-attested">Attested</span></footer>
         </div>
       </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="kits">
+  <div class="wrap">
+    <div class="section-head"><h2>Portfolio, media kit and press kit</h2><p>Add a piece of work once. It can show on your proof page, in the media kit you send brands and in the press kit you send journalists.</p></div>
+    <div class="grid-3">
+      <div><h3>Portfolio</h3><p style="color:var(--ink-2)">Each piece has a picture, a link, the client and the result. Send the client a link, and once they confirm it by email it shows as <span class="pv pv-attested">Attested</span>. Change it later and they need to confirm it again.</p></div>
+      <div><h3>Media kit</h3><p style="color:var(--ink-2)">Followers and views read from your connected accounts, plus your work, rates and quotes. You choose which accounts show.</p><p style="margin-top:.6rem"><a href="/media-kit-example">See an example media kit</a></p></div>
+      <div><h3>Press kit</h3><p style="color:var(--ink-2)">Your story, facts, people, logos and press contact, ready before anyone asks.</p><p style="margin-top:.6rem"><a href="/press-kit-example">See an example press kit</a></p></div>
     </div>
   </div>
 </section>

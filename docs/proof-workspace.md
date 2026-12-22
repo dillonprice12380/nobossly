@@ -12,7 +12,7 @@ community. It links to no coaching partner; old `/go/` links redirect home.
 |---|---|---|
 | Verified | Read from a third-party source by a read-only connection | `revenue_entries.external_id` set (connectors) and `from_owner` not true |
 | Imported | From a file a platform exported | `revenue_entries.origin = 'csv'` |
-| Attested | A customer wrote it and confirmed their email | `testimonials.source = 'form'`, `email_confirmed_at` set, and not from the owner's email |
+| Attested | A customer wrote it, or a client confirmed the work, and confirmed their email | `testimonials.source = 'form'`, `email_confirmed_at` set, and not from the owner's email; `work_items.confirmed_at` |
 | Connected | Read automatically from a system the owner runs | `metrics.source = 'app_tracker'`, channels fed by a `custom` connection |
 | Self-reported | Typed by the owner, or paid from the owner's own email | everything else, including `revenue_entries.from_owner = true` |
 
@@ -91,6 +91,31 @@ The member's email is never stored: `to_hash` is an HMAC of it keyed with the
 service key, and the confirm link carries it sealed (AES-GCM) so the member
 can be emailed once. Limits: 5 requests a reader a day, 3 confirmed requests a
 member a day, 10 form posts an address an hour.
+
+## Portfolio and kits
+
+`src/proof/kits.js`, `src/routes/kits.js`, `views/app/work.ejs`,
+`views/app/kits.ejs`, `views/proof/kit.ejs`; tables `work_items`,
+`work_confirmations` and `kits` (`migrations/2026-12-22_work_and_kits.sql`).
+
+- A piece of work is Self-reported until the client confirms it. The owner
+  sends `/w/<token>`; the client fills in a form, then confirms from an email.
+  The code is in `work_confirmations`, which only the service key can read,
+  and members have no write access to the `confirmed_*` columns.
+- A confirmation is for the version the client read. Editing the work clears
+  it (a database trigger), and a confirmation started on an older version is
+  refused (`seenHash`).
+- Each project has one media kit (`/media-kit/<slug>`) and one press kit
+  (`/press-kit/<slug>`), published apart from the proof page, each with a PDF.
+  They reuse the project's numbers, work and testimonials. Income never shows.
+- Connected accounts show in a media kit only when the owner ticks them.
+  Private rates are never sent to the page; it says they are on request.
+
+## Where the line is
+
+NoBossly documents results. It does not develop founders: no courses, coaching,
+cohorts, competitions, leaderboards, readiness scores, or investor and mentor
+matching. Copy says "show investors your numbers", never "get funded".
 
 ## Self-employed income
 
@@ -177,5 +202,4 @@ later once nothing needs the data. Their URLs redirect (`GONE` in
 - Gumroad, Square, PayPal, YouTube, Google Analytics and Search Console
   connections (keys and app reviews).
 - A weekly check-in email.
-- A cohort view for programs and accelerators (the future paid tier), built on
-  opted-in proof pages, never on curriculum.
+- Private investor links with view tracking (a likely paid feature).

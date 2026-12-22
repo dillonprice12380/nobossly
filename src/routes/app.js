@@ -8,6 +8,8 @@
 //   /app/p/:id/numbers      income goal, income by source, tracked numbers
 //   /app/p/:id/channels     channels (as many as you like) and leads
 //   /app/p/:id/proof        what the public proof page shows
+//   /app/p/:id/work         the portfolio (src/routes/kits.js)
+//   /app/p/:id/kits         the media kit and press kit (src/routes/kits.js)
 //   /app/p/:id/settings     name, type, link, archive, delete
 //
 // Every page reads with the member's own client, so row security keeps each
@@ -105,7 +107,7 @@ router.get('/p/:id', async (req, res, next) => {
     const p = req.project, sb = req.sb, uid = req.user.id;
     const week = P.weekStart();
     const since = new Date(Date.parse(week + 'T00:00:00Z') - 35 * 86400000).toISOString();
-    const [claims, experiments, evidenceCount, testimonials, inc, conns, checkin, recentCheckins, metrics, leads, recentEvidence, channels] = await Promise.all([
+    const [claims, experiments, evidenceCount, testimonials, inc, conns, checkin, recentCheckins, metrics, leads, recentEvidence, channels, work, kits] = await Promise.all([
       S.rows(sb.from('claims').select('id, statement, kind, risk, status, created_at').eq('project_id', p.id)),
       S.rows(sb.from('experiments').select('id, title, status, deadline, outcome, finished_at, claim_id').eq('project_id', p.id).order('deadline', { ascending: true, nullsFirst: false })),
       sb.from('evidence').select('id', { count: 'exact', head: true }).eq('project_id', p.id).then(r => r.count || 0, () => 0),
@@ -117,7 +119,9 @@ router.get('/p/:id', async (req, res, next) => {
       S.rows(sb.from('metrics').select('id').eq('project_id', p.id)),
       S.rows(sb.from('leads').select('id, stage, value, came_in_at, created_at, closed_at, updated_at').eq('project_id', p.id).limit(5000)),
       S.rows(sb.from('evidence').select('id, created_at').eq('project_id', p.id).gte('created_at', since)),
-      S.rows(sb.from('channels').select('id, archived_at').eq('project_id', p.id))
+      S.rows(sb.from('channels').select('id, archived_at').eq('project_id', p.id)),
+      S.rows(sb.from('work_items').select('id, confirmed_at').eq('project_id', p.id)),
+      S.rows(sb.from('kits').select('kind, published').eq('project_id', p.id))
     ]);
     const income = P.income(inc, { sources: p.income_sources, goal: p.goal_monthly });
     const nConn = conns.pay.length + conns.data.length;
@@ -131,7 +135,8 @@ router.get('/p/:id', async (req, res, next) => {
     const glance = {
       income: income.current.total, goal: income.goal, claims: claims.length, held: P.claimCounts(claims).supported,
       openTests: experiments.filter(x => x.status !== 'done').length, evidence: evidenceCount, testimonials: P.testimonialCounts(testimonials).collected,
-      metrics: metrics.length, channels: channels.filter(c => !c.archived_at).length, openLeads, leads: leads.length, published: !!p.proof_published
+      metrics: metrics.length, channels: channels.filter(c => !c.archived_at).length, openLeads, leads: leads.length, published: !!p.proof_published,
+      work: work.length, workConfirmed: work.filter(w => w.confirmed_at).length, kitsLive: kits.filter(k => k.published).length, kits: kits.length
     };
     res.render('app/overview', {
       title: p.name, tab: 'overview', income, steps, claims: P.byRisk(claims).slice(0, 5), counts: P.claimCounts(claims),
@@ -759,6 +764,9 @@ router.post('/p/:id/leads/:lid', async (req, res) => {
   back(res, url, 'Lead updated.');
 });
 
+// ------------------------------------------------------- portfolio and kits
+require('./kits').workspace(router);
+
 // ------------------------------------------------------------- proof page
 router.get('/p/:id/proof', async (req, res, next) => {
   try {
@@ -778,7 +786,7 @@ router.post('/p/:id/proof', async (req, res) => {
   const on = k => req.body[k] === '1';
   const settings = {
     show_income: on('show_income'), income_exact: on('income_exact'), show_tests: on('show_tests'),
-    show_testimonials: on('show_testimonials'), show_connections: on('show_connections'),
+    show_testimonials: on('show_testimonials'), show_work: on('show_work'), show_connections: on('show_connections'),
     headline: str(req.body.headline, 120) || null, contact_url: (u => (/^https?:\/\/\S+$/i.test(u) ? u : (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u) ? 'mailto:' + u : null)))(str(req.body.contact_url, 300)),
     contact_label: str(req.body.contact_label, 40) || null
   };
@@ -831,11 +839,11 @@ router.get('/p/:id/export.json', async (req, res, next) => {
     const t = name => S.rows(sb.from(name).select('*').eq('project_id', p.id));
     const [claims, experiments, evidence, testimonials, metrics, channel_tests, leads, checkins] = await Promise.all(
       ['claims', 'experiments', 'evidence', 'testimonials', 'metrics', 'channel_tests', 'leads', 'checkins'].map(t));
-    const [channels, channel_entries, channel_links] = await Promise.all(['channels', 'channel_entries', 'channel_links'].map(t));
+    const [channels, channel_entries, channel_links, work_items, kits] = await Promise.all(['channels', 'channel_entries', 'channel_links', 'work_items', 'kits'].map(t));
     const metric_values = metrics.length ? await S.rows(sb.from('metric_values').select('*').in('metric_id', metrics.map(m => m.id))) : [];
     const project = Object.assign({}, p); delete project.collect_token;
     res.set('Content-Disposition', 'attachment; filename="' + p.slug + '.json"');
-    res.json({ exported_at: new Date().toISOString(), project, claims, experiments, evidence, testimonials, metrics, metric_values, channel_tests, channels, channel_entries, channel_links, leads, checkins });
+    res.json({ exported_at: new Date().toISOString(), project, claims, experiments, evidence, testimonials, metrics, metric_values, channel_tests, channels, channel_entries, channel_links, leads, checkins, work_items, kits });
   } catch (e) { next(e); }
 });
 

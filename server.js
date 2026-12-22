@@ -27,6 +27,7 @@ app.set('view engine', 'ejs');
 // depends on its route remembering to pass them.
 app.locals.P = require('./src/proof/numbers');
 app.locals.K = require('./src/proof/kinds');
+app.locals.KIT = require('./src/proof/kits');
 app.locals.F = require('./src/features');
 app.set('views', path.join(__dirname, 'views'));
 app.set('trust proxy', 1);   // Hostinger sits in front; req.ip is the visitor
@@ -151,6 +152,7 @@ app.use('/app/channels', requireAuth, require('./src/routes/channel_connect'));
 app.use('/app/requests', requireAuth, require('./src/routes/requests').ws);
 app.use('/app', requireAuth, require('./src/routes/app'));
 app.use('/', require('./src/routes/proof_public'));
+app.use('/', require('./src/routes/kits').pub);
 app.use('/', require('./src/routes/requests').pub);
 app.use('/', require('./src/routes/email_prefs'));
 app.use('/account', requireAuth, require('./src/routes/account'));
@@ -166,19 +168,22 @@ app.get('/sitemap.xml', async (req, res, next) => {
   try {
     const site = require('./src/routes/site');
     const base = 'https://nobossly.com';
-    let proofs = [];
+    let proofs = [], kits = [];
     try {
       const { data } = await serviceClient().from('projects').select('slug, updated_at').eq('proof_published', true).is('archived_at', null).limit(5000);
       proofs = data || [];
+      const { data: ks } = await serviceClient().from('kits').select('kind, updated_at, projects!inner(slug, archived_at)').eq('published', true).is('projects.archived_at', null).limit(5000);
+      kits = ks || [];
     } catch (_) { /* no service key or no table yet */ }
     const kinds = require('./src/proof/kinds').LIST.filter(k => k.key !== 'other');
     const urls = [
       { loc: base + '/', pri: '1.0' },
-      ...['/how-it-works', '/for', '/proof-labels', '/pricing', '/calculators', '/blog', '/about', '/contact', '/what-we-dont-do', '/security', '/help', '/proof-example', '/landlords-and-lenders'].map(p => ({ loc: base + p, pri: '0.8' })),
+      ...['/how-it-works', '/for', '/proof-labels', '/pricing', '/calculators', '/blog', '/about', '/contact', '/what-we-dont-do', '/security', '/help', '/proof-example', '/media-kit-example', '/press-kit-example', '/landlords-and-lenders'].map(p => ({ loc: base + p, pri: '0.8' })),
       ...kinds.map(k => ({ loc: base + '/for/' + k.key, pri: '0.8' })),
       ...Object.keys(site.CALCS).map(k => ({ loc: base + '/calculators/' + k, pri: '0.7' })),
       ...site.posts().map(p => ({ loc: base + '/blog/' + p.slug, mod: p.updated, pri: '0.7' })),
       ...proofs.map(p => ({ loc: base + '/proof/' + p.slug, mod: p.updated_at, pri: '0.5' })),
+      ...kits.map(k => ({ loc: base + '/' + k.kind + '-kit/' + k.projects.slug, mod: k.updated_at, pri: '0.5' })),
       { loc: base + '/terms', pri: '0.3' }, { loc: base + '/privacy', pri: '0.3' }
     ];
     res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

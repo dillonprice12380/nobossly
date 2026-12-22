@@ -1,0 +1,80 @@
+<%- include('../partials/head') %>
+<% var num = function (n) { return Number(n).toLocaleString('en-US'); }, press = m.kit === 'press', c = m.contact, mail = c.email ? 'mailto:' + c.email : null;
+   var pv = function (k) { return '<span class="pv pv-' + k + '">' + P.LABELS[k].text + '</span>'; }; %>
+<% if (owner) { %>
+<div class="owner-bar<%= owner.published ? '' : ' is-preview' %>" role="status"><div class="wrap owner-bar-in">
+  <span><strong><%= owner.published ? 'This is your live ' + m.label.toLowerCase() + '.' : 'Preview: this kit isn\'t published yet.' %></strong> Only you see this bar.</span>
+  <a class="btn btn-sm" href="<%= owner.href %>">Edit this kit</a>
+</div></div>
+<% } %>
+<% if (m.example) { %><div class="wrap"><p class="warn" style="margin-top:1rem">This is an example <%= m.label.toLowerCase() %>. The name and every number on it are made up. <a href="/signup?kind=<%= press ? 'startup' : 'creator' %>">Make your own</a>.</p></div><% } %>
+<header class="kit-head">
+  <div class="wrap kit-head-in">
+    <div>
+      <p class="kit-label"><%= m.label %></p>
+      <h1><%= m.name %></h1>
+      <% if (m.headline) { %><p class="lead"><%= m.headline %></p><% } %>
+      <% if (m.topics && m.topics.length) { %><ul class="kit-topics" aria-label="Topics"><% m.topics.forEach(function (t) { %><li><%= t %></li><% }) %></ul><% } %>
+      <div class="cta-row">
+        <% if (mail) { %><a class="btn btn-primary btn-lg" href="<%= mail %>"><%= press ? 'Email the press contact' : 'Work with me' %></a><% } else if (c.website) { %><a class="btn btn-primary btn-lg" href="<%= c.website %>" rel="noopener nofollow" target="_blank">Visit the website</a><% } %>
+        <% if (typeof pdf !== 'undefined' && pdf) { %><a class="btn btn-lg" href="<%= pdf %>">Download PDF</a><% } %>
+      </div>
+    </div>
+    <% if (m.avatar) { %><img class="kit-avatar" src="<%= m.avatar %>" alt=""><% } %>
+  </div>
+</header>
+
+<% if (!press && m.audience.length) { %>
+<section class="kit-band" aria-labelledby="k-aud"><div class="wrap">
+  <h2 id="k-aud">Audience</h2>
+  <div class="kit-stats">
+    <% m.audience.forEach(function (a) { %>
+      <div class="kit-stat">
+        <div class="row"><strong><%= a.source %></strong><%- pv(a.provenance) %></div>
+        <% if (a.followers != null) { %><p class="kit-num"><%= num(a.followers) %> <small><%= a.followersWord %></small></p><% } %>
+        <% if (a.views != null) { %><p class="<%= a.followers == null ? 'kit-num' : '' %>"><%= num(a.views) %> <small><%= a.viewsWord %> in 30 days</small></p><% } %>
+        <p class="tiny muted"><%= a.account ? a.account + ', ' : '' %>read <%= new Date(a.day + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) %></p>
+      </div>
+    <% }) %>
+  </div>
+  <% if (m.audienceNote) { %><p style="margin-top:1rem;white-space:pre-line;max-width:70ch"><%= m.audienceNote %> <%- pv('self') %></p><% } %>
+</div></section>
+<% } %>
+
+<div class="wrap kit-main">
+  <% if (m.about) { %><section aria-labelledby="k-about"><h2 id="k-about">About</h2><p id="about-text" class="kit-about"><%= m.about %></p><% if (press) { %><button type="button" class="btn btn-sm" data-copy="#about-text" style="margin-top:.7rem">Copy this text</button><% } %></section><% } %>
+  <% if (!press && !m.audience.length && m.audienceNote) { %><section aria-labelledby="k-aud2"><h2 id="k-aud2">Audience</h2><p class="kit-about"><%= m.audienceNote %> <%- pv('self') %></p></section><% } %>
+  <% if (m.metrics.length || (press && (m.facts.length || m.location || m.founded))) { %>
+    <section aria-labelledby="k-num"><h2 id="k-num"><%= press ? 'Key facts' : 'Numbers' %></h2>
+      <div class="card kit-facts"><div class="proof-rows">
+        <% if (press && m.founded) { %><div class="proof-row"><span>Founded</span><b><%= m.founded %></b><%- pv('self') %></div><% } %>
+        <% if (press && m.location) { %><div class="proof-row"><span>Based in</span><b><%= m.location %></b><%- pv('self') %></div><% } %>
+        <% m.metrics.forEach(function (x) { %><div class="proof-row"><span><%= x.label %></span><b><%= x.value %></b><%- pv(x.provenance) %></div><% }) %>
+        <% if (press) m.facts.forEach(function (x) { %><div class="proof-row"><span><%= x.label %></span><b><%= x.value %></b><%- pv('self') %></div><% }) %>
+      </div></div>
+    </section>
+  <% } %>
+  <% if (press && m.people.length) { %><section aria-labelledby="k-ppl"><h2 id="k-ppl">People</h2><div class="grid-2"><% m.people.forEach(function (x) { %><div class="card" style="margin:0"><h3><%= x.name %></h3><% if (x.role) { %><p class="small muted"><%= x.role %></p><% } %><% if (x.bio) { %><p style="margin-top:.5rem"><%= x.bio %></p><% } %></div><% }) %></div></section><% } %>
+  <% if (m.work.length) { %><section aria-labelledby="k-work"><h2 id="k-work"><%= press ? 'Selected work' : 'Work' %></h2><%- include('../partials/work_cards', { list: m.work }) %></section><% } %>
+  <% if (m.quotes.length) { %>
+    <section aria-labelledby="k-q"><div class="row"><h2 id="k-q">What people say</h2><span class="small muted"><%= m.tcounts.collected %> collected, <%= m.quotes.length %> shown here</span></div>
+      <div class="grid-2"><% m.quotes.forEach(function (q) { %><figure class="proof-quote" style="margin:0;padding:1.1rem"><blockquote style="margin:0;font-size:1rem">&ldquo;<%= q.quote %>&rdquo;</blockquote><footer><span><strong><%= q.name %></strong><%= q.context ? ', ' + q.context : '' %>. <%= q.relationship %>.</span><%- pv(q.provenance) %></footer></figure><% }) %></div>
+    </section>
+  <% } %>
+  <% if (!press && (m.rates.length || m.ratesOnRequest)) { %>
+    <section aria-labelledby="k-rates"><h2 id="k-rates">Rates</h2>
+      <% if (m.rates.length) { %><div class="grid"><% m.rates.forEach(function (r) { %><div class="card kit-rate"><h3><%= r.name %></h3><% if (r.price) { %><p class="kit-num"><%= r.price %></p><% } %><% if (r.detail) { %><p class="small"><%= r.detail %></p><% } %></div><% }) %></div>
+      <% } else { %><p>Rates are available on request.<% if (mail) { %> <a href="<%= mail %>">Ask for them</a>.<% } %></p><% } %>
+    </section>
+  <% } %>
+  <% if (press && m.mentions.length) { %><section aria-labelledby="k-news"><h2 id="k-news">In the news</h2><ul class="list"><% m.mentions.forEach(function (x) { %><li><% if (x.url) { %><a href="<%= x.url %>" rel="noopener nofollow" target="_blank"><%= x.title %></a><% } else { %><strong><%= x.title %></strong><% } %><% if (x.outlet) { %> <span class="muted"><%= x.outlet %></span><% } %></li><% }) %></ul></section><% } %>
+  <% if (m.assets.length) { %><section id="files" aria-labelledby="k-files"><h2 id="k-files">Logos and photos</h2><div class="kit-files"><% m.assets.forEach(function (a) { %><a href="<%= a.url %>" target="_blank" rel="noopener"><% if (a.image) { %><img src="<%= a.url %>" alt="" loading="lazy"><% } else { %><span class="kit-file" aria-hidden="true"><%= a.url.split('.').pop().toUpperCase() %></span><% } %><span class="small"><%= a.caption %></span></a><% }) %></div></section><% } %>
+  <% if (c.name || c.email || c.phone || c.website) { %>
+    <section class="card kit-contact" aria-labelledby="k-c"><h2 id="k-c"><%= press ? 'Press contact' : 'Contact' %></h2>
+      <p><% if (c.name) { %><strong><%= c.name %></strong><br><% } %><% if (mail) { %><a href="<%= mail %>"><%= c.email %></a><br><% } %><% if (c.phone) { %><%= c.phone %><br><% } %><% if (c.website) { %><a href="<%= c.website %>" rel="noopener nofollow" target="_blank"><%= c.website.replace(/^https?:\/\//, '').replace(/\/$/, '') %></a><% } %></p>
+      <% if (m.proof) { %><p style="margin-top:.8rem"><a href="<%= m.proof %>">See the full proof page</a></p><% } %>
+    </section>
+  <% } %>
+  <p class="small muted kit-key"><%- pv('verified') %> read from the platform by a read-only connection. <%- pv('connected') %> read from a system the owner runs. <%- pv('attested') %> confirmed by a client or customer by email. <%- pv('self') %> entered by the owner. <a href="/proof-labels">How the labels work</a></p>
+</div>
+<%- include('../partials/foot') %>

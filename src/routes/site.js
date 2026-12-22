@@ -23,10 +23,10 @@ function render(res, view, title, metaDescription, extra = {}) {
 
 router.get('/', (req, res) => {
   if (req.user && !req.query.home) return res.redirect('/app');
-  render(res, 'site/home', 'NoBossly', 'NoBossly is a free proof workspace for founders, creators, freelancers and local businesses. Test what matters, log what customers say, connect your real numbers and share one page that shows it working.', { bare: true,
+  render(res, 'site/home', 'NoBossly', 'NoBossly is a free proof builder for founders and creators: log your work, collect testimonials clients confirm, connect your real numbers, and share a proof page, portfolio, media kit or press kit where everything says where it came from.', { bare: true,
     sources: ['stripe', 'shopify', 'affiliate', 'csv', 'hand', 'quotes'].map(c => ({ key: c, name: SOURCES[c][0], label: SOURCES[c][1], text: SOURCES[c][2] })) });
 });
-router.get('/how-it-works', (req, res) => render(res, 'site/how', 'How it works', 'Projects, weekly goals, evidence and testimonials, connected numbers, channels, leads and a proof page where every number is labeled by where it came from.', { bare: true,
+router.get('/how-it-works', (req, res) => render(res, 'site/how', 'How it works', 'Projects, weekly goals, testimonials, client-confirmed work, connected numbers, and the proof pages, media kits and press kits you share, where every number is labeled by where it came from.', { bare: true,
   sources: ['stripe', 'shopify', 'affiliate', 'app_data', 'csv', 'hand', 'quotes'].map(c => ({ key: c, name: SOURCES[c][0], label: SOURCES[c][1], text: SOURCES[c][2] })) }));
 router.get('/for', (req, res) => render(res, 'site/for_index', 'Who it\'s for', 'NoBossly works for startups, content creators, freelancers, local businesses, online stores, publishers and self-employed people proving their income. Each starts with the numbers that matter for that kind of business.', { bare: true,
   types: K.LIST.filter(k => k.key !== 'other' && FOR[k.key]).map(k => ({ key: k.key, label: k.label, plural: FOR_PLURAL[k.key] || k.label.toLowerCase(), h1: FOR[k.key].h1, lead: FOR[k.key].lead, metrics: k.metrics.map(m => m.label), example: { name: FOR[k.key].example.name, rows: FOR[k.key].example.rows } })) }));
@@ -471,28 +471,28 @@ const FOR = {
   },
   "startup": {
     "h1": "Proof for your startup that a deck cannot fake",
-    "lead": "Signups, active users and revenue read straight from your app and Stripe, next to the interviews and tests that show why people stay.",
+    "lead": "Signups, active users and revenue read straight from your app and Stripe, next to case studies and testimonials your customers confirm.",
     "prove": [
       "People with the problem sign up",
       "They come back",
       "They pay, and keep paying"
     ],
-    "show": "Co-founders, accelerators, early customers and investors",
+    "show": "Early customers, partners and investors",
     "problem": {
       "h": "Everyone has a chart that goes up and to the right",
       "p": [
-        "Investors and accelerators see a lot of decks, and most of them have the same screenshot of a line going up. What they can't see is where that number came from, or whether last month's jump was one big customer who already left.",
+        "Investors see a lot of decks, and most of them have the same screenshot of a line going up. What they can't see is where that number came from, or whether last month's jump was one big customer who already left.",
         "NoBossly reads your signups and revenue from the source and labels every number. The people you're asking for money or time can check it themselves instead of taking your word for it."
       ]
     },
     "uses": [
       [
-        "Write down what has to be true",
-        "List the few things your startup needs to be true, like people with the problem sign up, they come back and they pay. Rate how risky each one is so you know which to test first."
+        "Show customers it works",
+        "Write up what you did for a customer and what changed, then send them a link to confirm it. New customers see a case study with a real person behind it."
       ],
       [
-        "Run small tests and keep the results",
-        "Each test notes what you tried and what success would look like. When it's done, mark whether the claim held up. Six months from now you'll have a dated record instead of a fuzzy memory."
+        "Keep a press kit ready",
+        "Your story, key facts, founder bio, logos and press contact on one page, with a PDF. When a journalist or podcast host asks, you send a link."
       ],
       [
         "Connect Stripe and your app",
@@ -560,7 +560,7 @@ const FOR = {
   },
   "creator": {
     "h1": "Show sponsors more than a follower count",
-    "lead": "Keep your audience numbers, affiliate and product income, and what readers and viewers say in one place, then share a page brands can trust.",
+    "lead": "Build a portfolio your clients confirm, connect your real audience numbers, and send brands a media kit they can check.",
     "prove": [
       "Your audience buys what you recommend",
       "Your list keeps growing",
@@ -588,7 +588,11 @@ const FOR = {
         "Send a short survey or a testimonial link to your list. Quotes from people who confirm their email show as attested, so a brand knows a real reader wrote them."
       ],
       [
-        "Test where new followers come from",
+        "Build a portfolio clients confirm",
+        "Add each UGC video, photo set or campaign, then send the brand a link. Once they confirm it by email, it shows as attested, and your media kit picks it up on its own."
+      ],
+      [
+        "See where new followers come from",
         "Put the places you're growing next to each other, say short clips, a podcast guest spot and a newsletter swap. Log the money and time each one took, and see what each new subscriber or customer cost you."
       ]
     ],
@@ -631,7 +635,7 @@ const FOR = {
     "faq": [
       [
         "Does this replace my media kit?",
-        "It works next to it. Your media kit is what you say about your audience, and your proof page backs it up. Most creators put the link in their kit or in pitch emails."
+        "It can. NoBossly makes the media kit for you from your project: connected audience numbers, client-confirmed work, testimonials and your rates, as a link and a PDF. Already have one you like? Put your proof page link in it."
       ],
       [
         "Can I keep what one sponsor paid me private?",

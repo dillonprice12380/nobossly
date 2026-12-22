@@ -1,6 +1,6 @@
 # NoBossly
 
-The free proof workspace for people building their own income: test what matters, log what customers say, connect your real numbers and share a proof page where every number is labeled verified, imported, attested or self-reported. See [`docs/proof-workspace.md`](docs/proof-workspace.md).
+The free proof builder for founders and creators: log your work, collect testimonials clients confirm, connect your real numbers and share a proof page, portfolio, media kit or press kit where every number is labeled verified, imported, attested or self-reported. See [`docs/proof-workspace.md`](docs/proof-workspace.md).
 
 ## Stack
 Node.js (Express + EJS) · Supabase (auth + Postgres with RLS)
