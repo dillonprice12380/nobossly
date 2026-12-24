@@ -52,7 +52,7 @@
 
 <nav class="chd-tabs" data-panes data-first="<%= !account && ['referral', 'events', 'outreach', 'partners'].includes(r.kind) ? 'leads' : 'activity' %>" aria-label="<%= r.name %> sections">
   <a href="#activity"><%= account ? 'Account activity' : 'Connect an account' %></a>
-  <a href="#leads"><%= LWC %><% if (leads.length || waiting.length) { %> <span class="chd-n"><%= leads.length + waiting.length %></span><% } %></a>
+  <a href="#leads"><%= LWC %><% if (leads.length) { %> <span class="chd-n"><%= leads.length %></span><% } %></a>
   <a href="#numbers">Links and numbers</a>
   <a href="#settings">Settings</a>
 </nav>

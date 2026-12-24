@@ -4,6 +4,9 @@
 //   /l/confirm/:code    the person confirms it was them (a button, because mail
 //                       scanners open links)
 //
+// The member sees nothing but a count until then, and a message nobody confirms
+// is deleted after a week (src/lead_cleanup.js).
+//
 // Reads and writes with the service client. The code in the email is stored as
 // a hash, so the member can never confirm a lead on someone else's behalf.
 
@@ -75,7 +78,9 @@ router.post('/l/confirm/:code', async (req, res, next) => {
     const f = await pending(db, req.params.code);
     if (!f) return notFound(res);
     if (!f.lead.confirmed_at) {
-      const { data: done, error } = await db.from('leads').update({ confirmed_at: new Date().toISOString() }).eq('id', f.lead.id).is('confirmed_at', null).select('id');
+      // It reaches the member now, so their reply time starts now too.
+      const now = new Date().toISOString();
+      const { data: done, error } = await db.from('leads').update({ confirmed_at: now, came_in_at: now }).eq('id', f.lead.id).is('confirmed_at', null).select('id');
       if (error) { console.error('[lead confirm]', error.message); return down(res); }
       const to = done && done.length ? await mailer.emailOf(db, f.lead.user_id) : null;
       if (to) await mailer.send('lead_new', to, null, { sb: db, userId: f.lead.user_id, template: { lead: f.lead.name, email: f.lead.email, note: f.lead.note, channel: f.lead.channel, project: f.project.name, word: K.leadWord(f.project), link: SITE() + '/app/p/' + f.project.id + '/channels/leads' } });

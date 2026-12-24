@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests migrations/2026-12-24_lead_links.sql on a throwaway local Postgres.
+# Tests migrations/2026-12-24_lead_links.sql and 2026-12-24_hide_unconfirmed_leads.sql on a throwaway local Postgres.
 # Skips cleanly where Postgres is not installed.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -15,7 +15,7 @@ export PGOPTIONS='-c client_min_messages=warning'
 $P < test/db/stub.sql >/dev/null
 $P -c 'create schema if not exists extensions; create extension if not exists pgcrypto with schema extensions;' >/dev/null
 for m in 2026-12-03_proof_workspace 2026-12-04_channels; do $P < migrations/$m.sql >/dev/null; done
-for i in 1 2; do $P < migrations/2026-12-24_lead_links.sql >/dev/null; done   # re-runnable
+for i in 1 2; do for m in lead_links hide_unconfirmed_leads; do $P < migrations/2026-12-24_$m.sql >/dev/null; done; done   # re-runnable
 echo "lead links:"
 OUT=$($P < test/db/lead_links.sql 2>&1) || { echo "$OUT"; exit 1; }
 echo "$OUT" | grep -E '✓|✗'

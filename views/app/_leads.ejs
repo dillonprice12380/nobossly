@@ -25,11 +25,8 @@
   </details>
 <% } %>
 
-<% if (waiting.length) { %>
-  <h3 class="ld-sub">Waiting for them to confirm <span class="chd-n"><%= waiting.length %></span></h3>
-  <p class="small muted">They filled in your form but haven't clicked the link in their email. They aren't counted yet. If you know they're real, count them yourself.</p>
-  <ul class="list ld-wait"><% waiting.forEach(function (l) { %><li class="row"><span><strong><%= l.name %></strong> <a class="small" href="mailto:<%= l.email %>"><%= l.email %></a><br><span class="small muted"><%= fmtWhen(l.came_in_at) %><%= !chan && l.channel ? ', ' + l.channel : '' %></span><% if (l.note) { %><br><span class="small"><%= l.note %></span><% } %></span>
-    <span class="row-start"><form method="post" action="<%= act %>/<%= l.id %>"><input type="hidden" name="back" value="<%= here %>"><input type="hidden" name="action" value="accept"><button class="btn btn-sm">They're real, count them</button></form><form method="post" action="<%= act %>/<%= l.id %>" data-confirm="Delete this <%= LW %>?"><input type="hidden" name="back" value="<%= here %>"><input type="hidden" name="action" value="delete"><button class="btn btn-sm btn-ghost">Delete</button></form></span></li><% }) %></ul>
+<% if (waiting) { %>
+  <p class="notice"><strong><%= waiting === 1 ? '1 person' : num(waiting) + ' people' %></strong> filled in your form and <%= waiting === 1 ? "hasn't" : "haven't" %> confirmed their email yet. You'll see who they are and what they wrote once they do. Messages nobody confirms are deleted after 7 days.</p>
 <% } %>
 
 <% if (leads.length) { %>
@@ -46,7 +43,7 @@
       <td><form method="post" action="<%= act %>/<%= l.id %>" data-confirm="Delete this <%= LW %>?"><input type="hidden" name="back" value="<%= here %>"><input type="hidden" name="action" value="delete"><button class="btn-link tiny ld-del">Delete</button></form></td>
     </tr><% }) %></tbody>
   </table></div><% } %>
-<% } else if (!waiting.length && !chan) { %><div class="empty" style="margin-top:1rem">No <%= LWS %> yet.</div><% } %>
+<% } else if (!waiting && !chan) { %><div class="empty" style="margin-top:1rem">No <%= LWS %> yet.</div><% } %>
 
 <details class="ld-add"<%= !chan && !leads.length ? ' open' : '' %>><summary>Add <%= an %> <%= LW %> yourself</summary>
   <form method="post" action="<%= act %>">
@@ -64,6 +61,6 @@
   </form>
 </details>
 <details class="act-notes"><summary class="small">How <%= LWS %> are confirmed</summary>
-  <ul class="ld-key small"><li><span class="pv pv-verified">Paid</span> A payment you received came from their email address.</li><li><span class="pv pv-attested">Email confirmed</span> They filled in your form and clicked the link we sent them.</li><li><span class="pv pv-self">Added by you</span> You typed them in, or counted them without a confirmation.</li></ul>
+  <ul class="ld-key small"><li><span class="pv pv-verified">Paid</span> A payment you received came from their email address.</li><li><span class="pv pv-attested">Email confirmed</span> They filled in your form and clicked the link we sent them.</li><li><span class="pv pv-self">Added by you</span> You typed them in.</li></ul>
   <p class="small muted">Won <%= LWS %> count as customers for their channel, and their value as revenue.</p>
 </details>

@@ -5,7 +5,7 @@
   <h1 style="margin-top:1rem">Send your message to <%= p.name %>?</h1>
   <p class="lead" style="margin-top:.4rem">Confirm it was you who wrote it. They'll get your name, email address and message.</p>
   <form method="post" style="margin-top:1.2rem"><button class="btn btn-primary btn-lg">Yes, send it</button></form>
-  <p class="tiny muted" style="margin-top:1rem">If you didn't fill in the form, close this page and nothing is confirmed.</p>
+  <p class="tiny muted" style="margin-top:1rem">If you didn't fill in the form, close this page and nothing is sent.</p>
 <% } else if (step === 'done') { %>
   <div class="card" style="margin-top:1rem"><h1>Sent</h1><p class="lead" style="margin-top:.6rem"><%= p.name %> has your message and can reply to you by email.</p></div>
 <% } else { %>

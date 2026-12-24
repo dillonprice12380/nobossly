@@ -72,7 +72,7 @@ async function projectsWeek(sc, uid, { week, site }) {
   const since = last + 'T00:00:00Z';
   const [checkins, leads, evidence, testimonials, experiments, income] = await Promise.all([
     S.rows(sc.from('checkins').select('project_id, week_start, goal, goal_measure, goal_target, goal_progress, goal_done').in('project_id', ids).gte('week_start', last)),
-    S.rows(sc.from('leads').select('project_id, stage, came_in_at, created_at, closed_at, updated_at, source, confirmed_at, accepted_at').in('project_id', ids).gte('updated_at', since).limit(5000)).then(l => l.filter(P.leadCounts)),
+    S.rows(sc.from('leads').select('project_id, stage, came_in_at, created_at, closed_at, updated_at, source, confirmed_at').in('project_id', ids).gte('updated_at', since).limit(5000)).then(l => l.filter(P.leadCounts)),
     S.rows(sc.from('evidence').select('project_id, created_at').in('project_id', ids).gte('created_at', since).limit(5000)),
     S.rows(sc.from('testimonials').select('project_id, created_at').in('project_id', ids).gte('created_at', since).limit(5000)),
     S.rows(sc.from('experiments').select('project_id, status, finished_at').in('project_id', ids).gte('finished_at', since).limit(5000)),

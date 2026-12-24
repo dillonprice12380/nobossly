@@ -119,7 +119,7 @@ router.get('/p/:id', async (req, res, next) => {
       sb.from('checkins').select('*').eq('project_id', p.id).eq('week_start', week).maybeSingle().then(r => r.data || null, () => null),
       S.rows(sb.from('checkins').select('week_start, learned, next_step, goal, goal_measure, goal_target, goal_progress, goal_done').eq('project_id', p.id).order('week_start', { ascending: false }).limit(5)),
       S.rows(sb.from('metrics').select('id').eq('project_id', p.id)),
-      S.rows(sb.from('leads').select('id, stage, value, came_in_at, created_at, closed_at, updated_at, source, confirmed_at, accepted_at').eq('project_id', p.id).limit(5000)).then(l => l.filter(P.leadCounts)),
+      S.rows(sb.from('leads').select('id, stage, value, came_in_at, created_at, closed_at, updated_at, source, confirmed_at').eq('project_id', p.id).limit(5000)).then(l => l.filter(P.leadCounts)),
       S.rows(sb.from('evidence').select('id, created_at').eq('project_id', p.id).gte('created_at', since)),
       S.rows(sb.from('channels').select('id, archived_at').eq('project_id', p.id)),
       S.rows(sb.from('work_items').select('id, confirmed_at').eq('project_id', p.id)),
@@ -500,16 +500,18 @@ async function markPaid(req, leads) {
   });
 }
 
+const countWaiting = list => list.reduce((n, w) => n + (Number(w.waiting) || 0), 0);
+
 async function channelData(req, p) {
-  const [channels, entries, links, allLeads, conns] = await Promise.all([
+  const [channels, entries, links, allLeads, conns, waiting] = await Promise.all([
     S.rows(req.sb.from('channels').select('*').eq('project_id', p.id).order('created_at')),
     S.rows(req.sb.from('channel_entries').select('*').eq('project_id', p.id).order('period_start', { ascending: false }).limit(5000)),
     S.rows(req.sb.from('channel_links').select('*').eq('project_id', p.id).order('created_at')),
     S.rows(req.sb.from('leads').select('*').eq('project_id', p.id).order('came_in_at', { ascending: false }).limit(1000)),
-    S.connections(req.sb, req.user.id)
+    S.connections(req.sb, req.user.id),
+    S.rows(req.sb.rpc('leads_waiting', { p_project: p.id }))   // [{ channel, waiting }], numbers only
   ]);
   const leads = await markPaid(req, allLeads.filter(P.leadCounts));
-  const waiting = allLeads.filter(l => !P.leadCounts(l));
   const linkDays = links.length ? await S.rows(req.sb.from('channel_link_days').select('link_id, day, clicks').in('link_id', links.map(l => l.id)).limit(10000)) : [];
   const refs = [...new Set(channels.map(c => c.tracker_ref).filter(Boolean))];
   const ids = [...new Set(refs.map(r => r.split(':')[0]).filter(S.isId))];
@@ -576,7 +578,7 @@ router.get('/p/:id/channels/leads', async (req, res, next) => {
     const d = await channelData(req, p);
     const win = pick(req.query.w, WINDOWS, '90');
     res.render('app/leads', { title: 'All ' + K.leadWord(p, true), tab: 'channels', d, win, WINDOWS, rankBy: 'customers', site: (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, ''), nets: netsReady(),
-      leads: d.leads, waiting: d.waiting, stats: P.leadStats(d.leads), stage: STAGE_KEYS.includes(req.query.stage) ? req.query.stage : '' });
+      leads: d.leads, waiting: countWaiting(d.waiting), stats: P.leadStats(d.leads), stage: STAGE_KEYS.includes(req.query.stage) ? req.query.stage : '' });
   } catch (e) { next(e); }
 });
 
@@ -590,7 +592,7 @@ router.get('/p/:id/channels/:cid', async (req, res, next) => {
     const win = pick(req.query.w, WINDOWS, '90');
     const row = P.channelImpact([chan], Object.assign({}, d, { since: sinceFor(win), hourValue: p.hour_value, rankBy: 'customers' })).rows[0];
     const here = l => String(l.channel || '').trim().toLowerCase() === String(chan.name).trim().toLowerCase();
-    const leads = d.leads.filter(here), waiting = d.waiting.filter(here);
+    const leads = d.leads.filter(here), waiting = countWaiting(d.waiting.filter(here));
     res.render('app/channel', { title: chan.name + ' | Channels & leads', tab: 'channels', chan, row, d, win, WINDOWS, rankBy: 'customers', site: (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, ''), nets: netsReady(),
       leads, waiting, stats: P.leadStats(leads), stage: STAGE_KEYS.includes(req.query.stage) ? req.query.stage : '' });
   } catch (e) { next(e); }
@@ -771,12 +773,11 @@ router.post('/p/:id/leads/:lid', async (req, res) => {
   const p = req.project, url = leadBack(req, p) + '#leads';
   if (!S.isId(req.params.lid)) return back(res, url);
   const { data: l } = await req.sb.from('leads').select('*').eq('id', req.params.lid).eq('project_id', p.id).maybeSingle();
-  if (!l) return back(res, url, 'That lead was not found.');
+  if (!l || !P.leadCounts(l)) return back(res, url, 'That lead was not found.');
   const now = new Date().toISOString();
   let patch = {}, error;
   switch (req.body.action) {
     case 'delete': ({ error } = await req.sb.from('leads').delete().eq('id', l.id)); return error ? fail(res, url, error) : back(res, url, 'Lead deleted.');
-    case 'accept': patch = { accepted_at: l.accepted_at || now }; break;
     case 'won': patch = { stage: 'won', closed_at: l.closed_at || now }; if (req.body.value !== undefined) patch.value = numOrNull(req.body.value); break;
     case 'replied': patch = { first_reply_at: l.first_reply_at || now, touches: l.touches + 1, stage: l.stage === 'new' ? 'contacted' : l.stage }; break;
     case 'touch': patch = { touches: l.touches + 1, first_reply_at: l.first_reply_at || now, stage: l.stage === 'new' ? 'contacted' : l.stage }; break;
@@ -871,9 +872,10 @@ router.get('/p/:id/export.json', async (req, res, next) => {
     const [channels, channel_entries, channel_links, work_items, kits] = await Promise.all(['channels', 'channel_entries', 'channel_links', 'work_items', 'kits'].map(t));
     const metric_values = metrics.length ? await S.rows(sb.from('metric_values').select('*').in('metric_id', metrics.map(m => m.id))) : [];
     const project = Object.assign({}, p); delete project.collect_token;
-    leads.forEach(l => { delete l.confirm_hash; });
+    const shown = leads.filter(P.leadCounts);
+    shown.forEach(l => { delete l.confirm_hash; delete l.accepted_at; });
     res.set('Content-Disposition', 'attachment; filename="' + p.slug + '.json"');
-    res.json({ exported_at: new Date().toISOString(), project, claims, experiments, evidence, testimonials, metrics, metric_values, channel_tests, channels, channel_entries, channel_links, leads, checkins, work_items, kits });
+    res.json({ exported_at: new Date().toISOString(), project, claims, experiments, evidence, testimonials, metrics, metric_values, channel_tests, channels, channel_entries, channel_links, leads: shown, checkins, work_items, kits });
   } catch (e) { next(e); }
 });
 

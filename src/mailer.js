@@ -162,7 +162,7 @@ const TEMPLATES = {
     html: shell(
       `One more step, ${esc(name)}.`,
       p(`You asked to hear from <strong>${esc(o.project || 'a NoBossly member')}</strong>. Confirm it was you, and they'll get your message and can reply.`)
-      + p('If you did not fill in that form, ignore this email.'),
+      + p('If you did not fill in that form, ignore this email. Nothing is sent, and we delete the message after 7 days.'),
       'Confirm and send', o.link || SITE,
       'You are getting this because this address was entered on a contact form on NoBossly. NoBossly will not add you to any list.')
   }),
