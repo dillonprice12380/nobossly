@@ -1,0 +1,35 @@
+<%# Pick a network and connect it to this channel, or reuse an account already connected. %>
+<% var ch = chan, r = row, backTo = '/app/p/' + project.id + '/channels/' + chan.id; %>
+<p class="small muted">Let NoBossly read this channel's numbers for you. It can only read: it can't post, reply or change anything.</p>
+<% var nm = String(r.name || '').toLowerCase(); var nmd = function (n) { return [n.label].concat(n.also || []).some(function (w) { var i = nm.indexOf(w.toLowerCase()); return i === 0 || (i > 0 && !/[a-z0-9]/.test(nm.charAt(i - 1))); }); }; var byKind = { search: 'search_console', content: 'google_analytics', email: 'mailchimp' }[r.kind], firstNm = nets.find(nmd) || nets.find(function (n) { return n.key === byKind; }); var grp = firstNm ? firstNm.group : r.kind === 'email' ? 'email' : null; var order = nets.slice().sort(function (x, y) { return ((y === firstNm) - (x === firstNm)) || (nmd(y) - nmd(x)) || ((!!grp && y.group === grp) - (!!grp && x.group === grp)); }); var mine = d.accounts.filter(function (a) { return nets.some(function (n) { return n.key === a.provider; }); }); %>
+<div class="ch-connectors" data-net-picker>
+  <label class="ch-net-pick"><span class="small">Network to connect</span>
+    <select data-net-select aria-label="Network to connect for <%= r.name %>">
+      <% order.forEach(function (n, i) { %><option value="<%= n.key %>"<%= i === 0 ? ' selected' : '' %>><%= n.label %></option><% }) %>
+    </select>
+  </label>
+  <% order.forEach(function (n, i) { var list = mine.filter(function (a) { return a.provider === n.key; }); %>
+    <div class="ch-net-panel" data-net="<%= n.key %>"<%= i === 0 ? '' : ' hidden' %>>
+      <% if (n.custom) { %>
+        <a class="btn btn-primary btn-sm ch-ig-btn" href="/app/channels/custom/new?back=<%= encodeURIComponent(backTo) %>&amp;channel=<%= r.id %>"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span><%= list.length ? 'Set up another custom connection' : 'Set up a custom connection' %></a>
+      <% } else if (n.byKey && (!n.keyToo || !n.ready)) { %>
+        <form method="post" action="/app/channels/connect/<%= n.key %>/key" class="ch-key-form"><input type="hidden" name="back" value="<%= backTo %>"><input type="hidden" name="channel" value="<%= r.id %>"><input type="password" name="key" required autocomplete="off" spellcheck="false" placeholder="<%= n.label %> API key" aria-label="<%= n.label %> API key"><button class="btn btn-primary btn-sm ch-ig-btn"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span><%= list.length ? 'Connect another ' + n.label + ' key' : 'Connect ' + n.label %></button></form>
+      <% } else if (n.ready) { %>
+        <a class="btn btn-primary btn-sm ch-ig-btn" href="/app/channels/connect/<%= n.key %>/start?back=<%= encodeURIComponent(backTo) %>&amp;channel=<%= r.id %>"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span><%= list.length ? 'Connect another ' + n.label + ' account' : 'Connect ' + n.label %></a>
+      <% } else { %>
+        <span class="btn btn-sm" aria-disabled="true" style="opacity:.6;cursor:default"><span class="ch-acct-badge <%= n.badge %>" aria-hidden="true"></span>Connecting <%= n.label %> is being switched on</span>
+      <% } %>
+      <% if (n.byKey && n.keyToo && n.ready) { %>
+        <form method="post" action="/app/channels/connect/<%= n.key %>/key" class="ch-key-form" style="margin-top:.5rem"><span class="small muted">or paste an API key:</span><input type="hidden" name="back" value="<%= backTo %>"><input type="hidden" name="channel" value="<%= r.id %>"><input type="password" name="key" required autocomplete="off" spellcheck="false" placeholder="<%= n.label %> API key" aria-label="<%= n.label %> API key"><button class="btn btn-sm">Connect with key</button></form>
+      <% } %>
+      <% if (list.length) { %>
+        <form method="post" action="/app/p/<%= project.id %>/channels/<%= r.id %>" class="row-start ch-net-use"><input type="hidden" name="action" value="connection">
+          <span class="small muted">or use one you've connected:</span>
+          <select name="connection_id" aria-label="<%= n.label %> account"><% list.forEach(function (a) { %><option value="<%= a.id %>"><%= a.account_name || n.label %></option><% }) %></select>
+          <button class="btn btn-sm">Use this account</button></form>
+      <% } %>
+      <p class="tiny muted" style="margin-top:.5rem"><%= n.note %></p>
+    </div>
+  <% }) %>
+  <p class="tiny muted">Coming next: Meta Ads and Google Ads.</p>
+</div>

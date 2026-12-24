@@ -34,7 +34,8 @@ const BACK = 'nb_ch_back';
 const cookieOpts = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 15 * 60 * 1000, path: '/' };
 
 const service = () => { try { return serviceClient(); } catch (_) { return null; } };
-const go = (res, path, m) => res.redirect(path + (m ? (path.includes('?') ? '&' : '?') + 'msg=' + encodeURIComponent(m) : ''));
+// The message goes before any #section, or the browser would read it as part of the section's name.
+const go = (res, path, m) => { const [u, hash] = path.split('#'); res.redirect(u + (m ? (u.includes('?') ? '&' : '?') + 'msg=' + encodeURIComponent(m) : '') + (hash ? '#' + hash : '')); };
 const safeBack = b => (/^\/app\/p\/[0-9a-f-]{36}\/channels(\/[0-9a-f-]{36})?$/.test(String(b || '')) || String(b || '') === '/connections' ? String(b) : '/app');
 
 // Instagram's reader returns one account; the others may return several Pages.
@@ -216,7 +217,7 @@ router.post('/custom/:cid/map', async (req, res, next) => {
     await sc.from('channel_connections').update({ meta }).eq('id', conn.id).eq('user_id', req.user.id);
     if (channel) await req.sb.from('channels').update({ connection_id: conn.id }).eq('id', channel).eq('user_id', req.user.id);
     const r = await C.sync(sc, Object.assign({}, conn, { meta }));
-    go(res, customBack(back, channel), conn.account_name + ' connected, read-only. ' + (r.error ? r.error : (r.days ? r.days + (r.days === 1 ? ' day' : ' days') + ' of numbers brought in' : 'Numbers start adding up from today') + (r.followers != null ? ', with ' + r.followers + ' followers' : '') + '. NoBossly reads it again every six hours.') + (channel ? '' : ' To use it on a channel, open the channel on Channels & leads and pick it under Connected account.'));
+    go(res, customBack(back, channel), conn.account_name + ' connected, read-only. ' + (r.error ? r.error : (r.days ? r.days + (r.days === 1 ? ' day' : ' days') + ' of numbers brought in' : 'Numbers start adding up from today') + (r.followers != null ? ', with ' + r.followers + ' followers' : '') + '. NoBossly reads it again every six hours.') + (channel ? '' : ' Pick the project it belongs to below.'));
   } catch (e) { next(e); }
 });
 
@@ -247,6 +248,33 @@ router.post('/connect/:provider(' + RE + ')/pick', async (req, res, next) => {
     let note = '';
     if (conn && !conn.last_synced_at) { const r = await NETS[p].mod.sync(sc, conn); note = r.error ? ' ' + r.error : ''; }
     go(res, back, (conn && conn.account_name ? conn.account_name : NETS[p].label) + ' is now this channel\'s account.' + note);
+  } catch (e) { next(e); }
+});
+
+// Puts an account connected from the Connections page on a project: a channel
+// with that name if there is one free, or a new channel.
+const KIND_OF = { youtube: 'video', search_console: 'search', google_analytics: 'content', mailchimp: 'email', kit: 'email', beehiiv: 'email', resend: 'email', custom: 'other' };
+router.post('/use', async (req, res, next) => {
+  try {
+    const project = await ownProject(req, req.body.project), aid = String(req.body.connection_id || '');
+    if (!project || !ID.test(aid)) return go(res, '/connections', 'Pick a project.');
+    const { data: conn } = await req.sb.from('channel_connections').select('id, provider, account_name').eq('id', aid).eq('user_id', req.user.id).maybeSingle();
+    if (!conn || !NETS[conn.provider]) return go(res, '/connections', 'That account was not found.');
+    const label = conn.provider === 'custom' ? String(conn.account_name || 'Custom').slice(0, 60) : NETS[conn.provider].label;
+    const { data: list } = await req.sb.from('channels').select('id, name, connection_id, archived_at').eq('project_id', project);
+    const same = n => (list || []).find(c => c.name.toLowerCase() === n.toLowerCase());
+    const free = same(label);
+    let id = null;
+    if (free && !free.connection_id && !free.archived_at) {
+      const { error } = await req.sb.from('channels').update({ connection_id: conn.id }).eq('id', free.id).eq('user_id', req.user.id);
+      if (!error) id = free.id;
+    } else {
+      const name = (free ? label + ' ' + String(conn.account_name || '2') : label).slice(0, 60);
+      const { data, error } = await req.sb.from('channels').insert({ project_id: project, user_id: req.user.id, name, kind: KIND_OF[conn.provider] || 'social', connection_id: conn.id }).select('id').single();
+      if (!error && data) id = data.id;
+    }
+    if (!id) return go(res, '/connections', 'That did not save. Please try again.');
+    go(res, '/app/p/' + project + '/channels/' + id, (conn.account_name || label) + ' now feeds this channel.');
   } catch (e) { next(e); }
 });
 

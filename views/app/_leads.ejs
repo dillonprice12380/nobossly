@@ -1,0 +1,69 @@
+<%# Leads for one channel (chan set) or the whole project. Shows how each one is
+    known: they paid, they confirmed their email, or the member added them. %>
+<% var STAGES = { new: 'New', contacted: 'Contacted', meeting: 'Meeting', proposal: 'Proposal', won: 'Won', lost: 'Lost' };
+   var LW = K.leadWord(project), LWS = K.leadWord(project, true), LWSC = K.leadWord(project, true, true), an = /^[aeiou]/i.test(LW) ? 'an' : 'a';
+   var act = '/app/p/' + project.id + '/leads', list = stage ? leads.filter(function (l) { return l.stage === stage; }) : leads;
+   var linkOf = function (c) { return c.lead_token ? site + '/l/' + c.lead_token : null; }, live = d.channels.filter(function (c) { return !c.archived_at; }); %>
+<div class="row"><h2 id="l-h" class="chd-h"><%= chan ? LWSC + ' from ' + chan.name : 'All ' + LWS %></h2>
+  <% if (leads.length) { %><nav class="row-start small ld-filter" aria-label="Filter by stage"><a href="<%= here %>#leads"<%- !stage ? ' aria-current="page"' : '' %>>All</a><% Object.keys(STAGES).forEach(function (k) { var c = leads.filter(function (l) { return l.stage === k; }).length; if (c || stage === k) { %><a href="<%= here %>?stage=<%= k %>#leads"<%- stage === k ? ' aria-current="page"' : '' %>><%= STAGES[k] %> <%= c %></a><% } }) %></nav><% } %></div>
+
+<% if (chan && !row.known.leads) { %>
+  <p class="ld-why"><strong>NoBossly can't see <%= LWS %> from <%= chan.name %> yet.</strong> <%= chan.connection_id ? 'Its account shares views and activity, not who got in touch.' : 'Nothing on this channel counts them.' %> So this isn't a zero, it's an unknown. Share the link below to start counting.</p>
+<% } %>
+
+<% if (chan && linkOf(chan)) { %>
+  <div class="ld-link">
+    <h3>Your lead link for <%= chan.name %></h3>
+    <p class="small"><%= { social: 'Put it in your bio and posts', video: 'Put it in your video descriptions', email: 'Put it in your emails', events: 'Show it at your stall or send it after you meet', referral: 'Give it to people who refer you', outreach: 'Put it in your messages', ads: 'Point your ads at it' }[row.kind] || 'Use it wherever people find you' %>. People leave their name and email, confirm it's them, and show up here on their own.</p>
+    <div class="row-start"><input id="lead-url" value="<%= linkOf(chan) %>" readonly aria-label="Lead link for <%= chan.name %>"><button type="button" class="btn btn-sm btn-primary" data-copy="#lead-url">Copy</button><a class="btn btn-sm" href="<%= linkOf(chan) %>" target="_blank" rel="noopener">Preview</a></div>
+    <p class="tiny muted">Opened <%= num(chan.lead_views || 0) %> time<%= Number(chan.lead_views) === 1 ? '' : 's' %>. Taking sign-ups in your own app? <a href="#manage-app">Count those instead</a>.</p>
+  </div>
+<% } else if (!chan && live.some(linkOf)) { %>
+  <details class="ld-link"><summary><h3>Lead links, one per channel</h3></summary>
+    <p class="small">Share each link only on its own channel, so you know where every <%= LW %> came from.</p>
+    <ul class="list"><% live.filter(linkOf).forEach(function (c) { %><li class="row"><span><strong><%= c.name %></strong> <span class="small muted">opened <%= num(c.lead_views || 0) %> times</span></span><span class="row-start"><input id="ll-<%= c.id %>" value="<%= linkOf(c) %>" readonly aria-label="Lead link for <%= c.name %>"><button type="button" class="btn btn-sm" data-copy="#ll-<%= c.id %>">Copy</button></span></li><% }) %></ul>
+  </details>
+<% } %>
+
+<% if (waiting.length) { %>
+  <h3 class="ld-sub">Waiting for them to confirm <span class="chd-n"><%= waiting.length %></span></h3>
+  <p class="small muted">They filled in your form but haven't clicked the link in their email. They aren't counted yet. If you know they're real, count them yourself.</p>
+  <ul class="list ld-wait"><% waiting.forEach(function (l) { %><li class="row"><span><strong><%= l.name %></strong> <a class="small" href="mailto:<%= l.email %>"><%= l.email %></a><br><span class="small muted"><%= fmtWhen(l.came_in_at) %><%= !chan && l.channel ? ', ' + l.channel : '' %></span><% if (l.note) { %><br><span class="small"><%= l.note %></span><% } %></span>
+    <span class="row-start"><form method="post" action="<%= act %>/<%= l.id %>"><input type="hidden" name="back" value="<%= here %>"><input type="hidden" name="action" value="accept"><button class="btn btn-sm">They're real, count them</button></form><form method="post" action="<%= act %>/<%= l.id %>" data-confirm="Delete this <%= LW %>?"><input type="hidden" name="back" value="<%= here %>"><input type="hidden" name="action" value="delete"><button class="btn btn-sm btn-ghost">Delete</button></form></span></li><% }) %></ul>
+<% } %>
+
+<% if (leads.length) { %>
+  <dl class="act-more ld-stats"><div><dt>Open</dt><dd><%= stats.open %></dd></div><% if (stats.closeRate != null) { %><div><dt>Win rate</dt><dd><%= stats.closeRate %>%</dd></div><% } %><% if (stats.medianReplyHours != null) { %><div><dt>Typical reply</dt><dd><%= P.hoursText(stats.medianReplyHours) %></dd></div><% } %><% if (stats.wonValue) { %><div><dt>Won value</dt><dd><%= P.money(stats.wonValue) %></dd></div><% } %></dl>
+  <% if (!list.length) { %><div class="empty">No <%= LWS %> at this stage.</div><% } else { %>
+  <div class="table-wrap"><table class="ld-table">
+    <thead><tr><th><%= K.leadWord(project, false, true) %></th><th>How we know</th><th>Came in</th><th>Your reply</th><th>Stage</th><th><span class="sr-only">Delete</span></th></tr></thead>
+    <tbody><% list.forEach(function (l) { var pr = P.leadProof(l), wait = l.first_reply_at ? (new Date(l.first_reply_at) - new Date(l.came_in_at)) / 3600000 : null; %><tr>
+      <td><strong><%= l.name %></strong><% if (l.email) { %><br><a class="small" href="mailto:<%= l.email %>"><%= l.email %></a><% } %><% if ((!chan && l.channel) || l.value) { %><br><span class="tiny muted"><%= [!chan ? l.channel : null, l.value ? P.money(l.value) : null].filter(Boolean).join(', ') %></span><% } %><% if (l.note) { %><br><span class="small ld-note"><%= l.note %></span><% } %></td>
+      <td><span class="pv pv-<%= pr.key %>" title="<%= pr.why %>"><%= pr.text %></span><% if (l.paid) { %><br><span class="tiny muted"><%= l.paid.count %> payment<%= l.paid.count === 1 ? '' : 's' %> through <%= l.paid.source %><%= l.paid.total ? ', ' + P.money(l.paid.total) : '' %></span><% if (l.stage !== 'won') { %><form method="post" action="<%= act %>/<%= l.id %>"><input type="hidden" name="back" value="<%= here %>"><input type="hidden" name="action" value="won"><% if (l.paid.total) { %><input type="hidden" name="value" value="<%= l.paid.total %>"><% } %><button class="btn-link tiny">Mark as won</button></form><% } %><% } %></td>
+      <td class="small nowrap"><%= fmtWhen(l.came_in_at) %></td>
+      <td class="small"><% if (l.first_reply_at) { %>After <%= P.hoursText(wait) %><br><span class="tiny muted"><%= l.touches %> contact<%= l.touches === 1 ? '' : 's' %></span> <form method="post" action="<%= act %>/<%= l.id %>" class="inline"><input type="hidden" name="back" value="<%= here %>"><input type="hidden" name="action" value="touch"><button class="btn-link tiny">Add one</button></form><% } else { %><form method="post" action="<%= act %>/<%= l.id %>"><input type="hidden" name="back" value="<%= here %>"><input type="hidden" name="action" value="replied"><button class="btn btn-sm">I replied</button></form><% } %></td>
+      <td><form method="post" action="<%= act %>/<%= l.id %>"><input type="hidden" name="back" value="<%= here %>"><input type="hidden" name="action" value="stage"><select name="stage" onchange="this.form.submit()" aria-label="Stage for <%= l.name %>"><% Object.keys(STAGES).forEach(function (k) { %><option value="<%= k %>" <%= l.stage === k ? 'selected' : '' %>><%= STAGES[k] %></option><% }) %></select><noscript><button class="btn btn-sm">Save</button></noscript></form></td>
+      <td><form method="post" action="<%= act %>/<%= l.id %>" data-confirm="Delete this <%= LW %>?"><input type="hidden" name="back" value="<%= here %>"><input type="hidden" name="action" value="delete"><button class="btn-link tiny ld-del">Delete</button></form></td>
+    </tr><% }) %></tbody>
+  </table></div><% } %>
+<% } else if (!waiting.length && !chan) { %><div class="empty" style="margin-top:1rem">No <%= LWS %> yet.</div><% } %>
+
+<details class="ld-add"<%= !chan && !leads.length ? ' open' : '' %>><summary>Add <%= an %> <%= LW %> yourself</summary>
+  <form method="post" action="<%= act %>">
+    <input type="hidden" name="back" value="<%= here %>">
+    <div class="form-grid-3">
+      <label>Name<input name="name" maxlength="100" required autocomplete="off"></label>
+      <label>Email <span class="hint">Optional</span><input type="email" name="email" maxlength="254" autocomplete="off"></label>
+      <% if (chan) { %><input type="hidden" name="channel" value="<%= chan.name %>"><% } else { %><label>Channel<select name="channel"><option value="">Not sure</option><% live.forEach(function (c) { %><option value="<%= c.name %>"><%= c.name %></option><% }) %></select></label><% } %>
+      <label>Came in <span class="hint">Now, if blank</span><input type="datetime-local" name="came_in_at"></label>
+      <label>Possible value ($)<input name="value" inputmode="decimal"></label>
+      <label>Note<input name="note" maxlength="1000"></label>
+    </div>
+    <button class="btn btn-primary btn-sm">Add <%= LW %></button>
+    <p class="tiny muted" style="margin-top:.6rem">It shows as "Added by you". With an email, NoBossly marks it Paid when a Stripe, Gumroad or Square payment comes from that address.</p>
+  </form>
+</details>
+<details class="act-notes"><summary class="small">How <%= LWS %> are confirmed</summary>
+  <ul class="ld-key small"><li><span class="pv pv-verified">Paid</span> A payment you received came from their email address.</li><li><span class="pv pv-attested">Email confirmed</span> They filled in your form and clicked the link we sent them.</li><li><span class="pv pv-self">Added by you</span> You typed them in, or counted them without a confirmation.</li></ul>
+  <p class="small muted">Won <%= LWS %> count as customers for their channel, and their value as revenue.</p>
+</details>

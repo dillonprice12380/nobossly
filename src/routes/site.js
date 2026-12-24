@@ -348,13 +348,17 @@ router.get('/go/:target', (req, res) => res.redirect(301, '/'));
 router.get('/connections', async (req, res, next) => {
   if (!req.user) return res.redirect('/login?next=/connections');
   try {
-    const [pay, data, chans] = await Promise.all([
-      req.sb.from('payment_connections').select('provider, status, last_synced_at, last_error, imported_count').eq('user_id', req.user.id).then(r => r.data || [], () => []),
-      req.sb.from('data_connections').select('id, provider, label, host_label, status, last_synced_at, last_error').eq('user_id', req.user.id).then(r => r.data || [], () => []),
-      req.sb.from('channel_connections').select('id, provider, account_name, status, last_synced_at, last_error').eq('user_id', req.user.id).order('created_at').then(r => r.data || [], () => [])
+    const own = q => q.then(r => r.data || [], () => []);
+    const [pay, data, chans, projects, used, banks] = await Promise.all([
+      own(req.sb.from('payment_connections').select('provider, status, last_synced_at, last_error, imported_count').eq('user_id', req.user.id)),
+      own(req.sb.from('data_connections').select('id, provider, label, host_label, status, last_synced_at, last_error').eq('user_id', req.user.id)),
+      own(req.sb.from('channel_connections').select('id, provider, account_name, status, last_synced_at, last_error').eq('user_id', req.user.id).order('created_at')),
+      own(req.sb.from('projects').select('id, name').eq('user_id', req.user.id).is('archived_at', null).order('opened_at', { ascending: false })),
+      own(req.sb.from('channels').select('id, project_id, name, connection_id, archived_at').eq('user_id', req.user.id).not('connection_id', 'is', null)),
+      own(req.sb.from('bank_connections').select('id, institution, status, last_synced_at').eq('user_id', req.user.id))
     ]);
     const msg = typeof req.query.msg === 'string' ? req.query.msg.slice(0, 300) : null;
-    render(res, 'site/connections', 'Connections', 'Your connected sources.', { pay, data, chans, msg, noindex: true });
+    render(res, 'site/connections', 'Connections', 'Your connected sources.', { pay, data, chans, projects, banks, used: used.filter(c => !c.archived_at), groups: require('../connector_catalog').groups({ pay, data, chans, banks }), msg, noindex: true });
   } catch (e) { next(e); }
 });
 

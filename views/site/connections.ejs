@@ -1,30 +1,49 @@
 <%- include('../partials/head') %>
-<% var when = function (t) { return t ? new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'not yet'; }; %>
-<div class="page-head"><div><h1>Connections</h1><p class="muted">Read-only links to where your money and users are. Numbers from these show as <span class="pv pv-verified">Verified</span> on your proof pages.</p></div></div>
+<% var when = function (t) { return t ? new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'not yet'; };
+   var chs = typeof chans === 'undefined' ? [] : chans, bks = typeof banks === 'undefined' ? [] : banks, prj = typeof projects === 'undefined' ? [] : projects, inUse = typeof used === 'undefined' ? [] : used, cat = typeof groups === 'undefined' ? [] : groups;
+   var CH = { instagram: 'Instagram', facebook: 'Facebook Page', tiktok: 'TikTok', linkedin: 'LinkedIn Page', youtube: 'YouTube', threads: 'Threads', pinterest: 'Pinterest', search_console: 'Google Search Console', google_analytics: 'Google Analytics', mailchimp: 'Mailchimp', kit: 'Kit', beehiiv: 'beehiiv', resend: 'Resend', custom: 'Custom connection' };
+   var total = pay.length + data.length + chs.length + bks.length;
+   var usedBy = function (c) { return inUse.filter(function (x) { return x.connection_id === c.id; }); }; %>
+<div class="page-head"><div><h1>Connections</h1><p class="muted">Read-only links to where your money, audience and users are. NoBossly can't post, charge or change anything.</p></div>
+  <a class="btn btn-primary" href="#add">Add a connector</a></div>
 <% if (typeof msg !== 'undefined' && msg) { %><p class="notice"><%= msg %></p><% } %>
-<div class="grid-2">
-  <section class="card">
-    <h2 style="font-size:1.15rem">Payments and affiliate income</h2>
-    <% if (pay.length) { %>
-      <ul class="list"><% pay.forEach(function (c) { %><li class="row"><span><strong><%= P.providerLabel(c.provider) %></strong><br><span class="small muted">Last read <%= when(c.last_synced_at) %><%= c.imported_count ? ', ' + c.imported_count + ' payments brought in' : '' %></span></span><span class="chip <%= c.status === 'error' ? 'chip-danger' : 'chip-success' %>"><%= c.status === 'error' ? 'Needs attention' : 'Connected' %></span></li><% if (c.status === 'error' && c.last_error) { %><li class="small" style="color:var(--danger);border-top:0;padding-top:0"><%= c.last_error %></li><% } %><% }) %></ul>
-    <% } else { %><p class="muted small">Nothing connected yet.</p><% } %>
-    <div class="cta-row"><a class="btn btn-primary btn-sm" href="/budget/connect">Connect payments or affiliates</a><a class="btn btn-sm" href="/budget/import">Import a CSV</a></div>
-  </section>
-  <section class="card">
-    <h2 style="font-size:1.15rem">Your app's users</h2>
-    <% if (data.length) { %>
-      <ul class="list"><% data.forEach(function (c) { %><li class="row"><span><strong><%= c.label || c.provider %></strong> <span class="small muted"><%= c.host_label || '' %></span><br><span class="small muted">Last counted <%= when(c.last_synced_at) %></span></span><span class="chip <%= c.status === 'error' ? 'chip-danger' : c.last_error ? '' : 'chip-success' %>"><%= c.status === 'error' ? 'Needs attention' : c.last_error ? 'Partly working' : c.status === 'setup' ? 'Setup needed' : 'Connected' %></span></li><% }) %></ul>
-    <% } else { %><p class="muted small">Count signups and active users from your own app's database.</p><% } %>
-    <div class="cta-row"><a class="btn btn-sm <%= data.length ? '' : 'btn-primary' %>" href="/app-data">Manage app connections</a></div>
-  </section>
-  <% var CH = { instagram: 'Instagram', facebook: 'Facebook Page', tiktok: 'TikTok', linkedin: 'LinkedIn Page', youtube: 'YouTube', threads: 'Threads', pinterest: 'Pinterest', search_console: 'Google Search Console', google_analytics: 'Google Analytics', mailchimp: 'Mailchimp', kit: 'Kit', beehiiv: 'beehiiv', resend: 'Resend', custom: 'Custom connection' }; var chs = typeof chans === 'undefined' ? [] : chans; %>
-  <section class="card">
-    <h2 style="font-size:1.15rem">Channels: social, search, email and more</h2>
-    <% if (chs.length) { %>
-      <ul class="list"><% chs.forEach(function (c) { %><li class="row"><span><strong><%= c.account_name || CH[c.provider] || c.provider %></strong> <span class="small muted"><%= CH[c.provider] || c.provider %></span><br><span class="small muted">Last read <%= when(c.last_synced_at) %></span><% if (c.provider === 'custom') { %> <a class="small" href="/app/channels/custom/new?cid=<%= c.id %>&amp;back=%2Fconnections">Edit</a><% } %></span><span class="chip <%= c.status === 'error' ? 'chip-danger' : 'chip-success' %>"><%= c.status === 'error' ? 'Needs attention' : 'Connected' %></span></li><% if (c.status === 'error' && c.last_error) { %><li class="small" style="color:var(--danger);border-top:0;padding-top:0"><%= c.last_error %></li><% } %><% }) %></ul>
-    <% } else { %><p class="muted small">Connect social accounts, Google Search Console and Analytics, and email platforms from a project's Channels &amp; leads page, on each channel.</p><% } %>
-    <p class="small muted">Using a platform NoBossly doesn't list? If it has an API that answers in JSON, connect it yourself: add its address and key, then pick which numbers count as followers, reach, clicks and leads.</p>
-    <div class="cta-row"><a class="btn btn-primary btn-sm" href="/app/channels/custom/new?back=%2Fconnections">Set up a custom connection</a><a class="btn btn-sm" href="/app">Go to your projects</a></div>
-  </section>
-</div>
+
+<section aria-labelledby="have-h">
+  <h2 id="have-h" class="cn-h">Connected <span class="chd-n"><%= total %></span></h2>
+  <% if (!total) { %><div class="empty">Nothing connected yet. Pick your first one below.</div><% } %>
+  <div class="cn-have">
+  <% if (pay.length || bks.length) { %><section class="card">
+    <h3>Payments and affiliate income</h3>
+    <ul class="list"><% pay.forEach(function (c) { %><li class="row"><span><strong><%= P.providerLabel(c.provider) %></strong><br><span class="small muted">Last read <%= when(c.last_synced_at) %><%= c.imported_count ? ', ' + c.imported_count + ' payments brought in' : '' %></span></span><span class="chip <%= c.status === 'error' ? 'chip-danger' : 'chip-success' %>"><%= c.status === 'error' ? 'Needs attention' : 'Connected' %></span></li><% if (c.status === 'error' && c.last_error) { %><li class="small cn-err"><%= c.last_error %></li><% } %><% }) %>
+    <% bks.forEach(function (b) { %><li class="row"><span><strong><%= b.institution || 'Bank' %></strong><br><span class="small muted">Last read <%= when(b.last_synced_at) %></span></span><span class="chip <%= b.status === 'error' ? 'chip-danger' : 'chip-success' %>"><%= b.status === 'error' ? 'Needs attention' : 'Connected' %></span></li><% }) %></ul>
+    <p style="margin-top:.8rem"><a class="btn btn-sm" href="/budget/connect">Manage payment connections</a></p>
+  </section><% } %>
+  <% if (chs.length) { %><section class="card">
+    <h3>Channels: social, search, email and more</h3>
+    <ul class="list"><% chs.forEach(function (c) { var on = usedBy(c); %><li class="row"><span><strong><%= c.account_name || CH[c.provider] || c.provider %></strong> <span class="small muted"><%= CH[c.provider] || c.provider %></span><br><span class="small muted">Last read <%= when(c.last_synced_at) %></span><% on.forEach(function (x) { %> <a class="small" href="/app/p/<%= x.project_id %>/channels/<%= x.id %>">Open <%= x.name %></a><% }) %><% if (c.provider === 'custom') { %> <a class="small" href="/app/channels/custom/new?cid=<%= c.id %>&amp;back=%2Fconnections">Edit</a><% } %></span>
+      <span class="row-start"><% if (!on.length && prj.length) { %><form method="post" action="/app/channels/use" class="row-start cn-use"><input type="hidden" name="connection_id" value="<%= c.id %>"><% if (prj.length > 1) { %><select name="project" aria-label="Project for <%= c.account_name || c.provider %>"><% prj.forEach(function (x) { %><option value="<%= x.id %>"><%= x.name %></option><% }) %></select><% } else { %><input type="hidden" name="project" value="<%= prj[0].id %>"><% } %><button class="btn btn-sm">Add to <%= prj.length > 1 ? 'project' : prj[0].name %></button></form><% } %><span class="chip <%= c.status === 'error' ? 'chip-danger' : on.length || !prj.length ? 'chip-success' : '' %>"><%= c.status === 'error' ? 'Needs attention' : on.length || !prj.length ? 'Connected' : 'Not on a project' %></span><form method="post" action="/app/channels/connect/<%= c.provider %>/<%= c.id %>/disconnect" class="inline" data-confirm="Disconnect <%= c.account_name || CH[c.provider] %>? NoBossly deletes its access and the numbers it read."><input type="hidden" name="back" value="/connections"><button class="btn-link tiny ld-del">Disconnect</button></form></span></li><% if (c.status === 'error' && c.last_error) { %><li class="small cn-err"><%= c.last_error %></li><% } %><% }) %></ul>
+  </section><% } %>
+  <% if (data.length) { %><section class="card">
+    <h3>Your app's users</h3>
+    <ul class="list"><% data.forEach(function (c) { %><li class="row"><span><strong><%= c.label || c.provider %></strong> <span class="small muted"><%= c.host_label || '' %></span><br><span class="small muted">Last counted <%= when(c.last_synced_at) %></span></span><span class="chip <%= c.status === 'error' ? 'chip-danger' : c.last_error ? '' : 'chip-success' %>"><%= c.status === 'error' ? 'Needs attention' : c.last_error ? 'Partly working' : c.status === 'setup' ? 'Setup needed' : 'Connected' %></span></li><% }) %></ul>
+    <p style="margin-top:.8rem"><a class="btn btn-sm" href="/app-data">Manage app connections</a></p>
+  </section><% } %>
+  </div>
+</section>
+
+<section id="add" class="cn-add" aria-labelledby="add-h">
+  <div class="row"><h2 id="add-h" class="cn-h">Add a connector</h2><label class="cn-find" hidden data-find-wrap><span class="sr-only">Find a connector</span><input type="search" placeholder="Find a connector" data-find></label></div>
+  <% cat.forEach(function (g) { %><div data-group>
+    <h3 class="cn-g"><%= g.title %></h3>
+    <ul class="cn-grid"><% g.items.forEach(function (x) { %><li class="cn-item" data-name="<%= (x.label + ' ' + g.title).toLowerCase() %>">
+      <span class="cn-top"><% if (x.badge) { %><span class="ch-acct-badge <%= x.badge %>" aria-hidden="true"></span><% } else { %><span class="cn-emoji" aria-hidden="true"><%= x.emoji %></span><% } %><strong><%= x.label %></strong></span>
+      <span class="small muted cn-note"><%= x.note %></span>
+      <% if (x.how === 'soon') { %><span class="small muted">Coming soon</span>
+      <% } else if (x.how === 'key') { %><details><summary class="btn btn-sm"><%= x.count ? 'Add another' : 'Connect' %></summary><form method="post" action="<%= x.href %>" class="cn-key"><input type="hidden" name="back" value="/connections"><label class="small"><%= x.label %> API key<input type="password" name="key" required autocomplete="off" spellcheck="false"></label><button class="btn btn-primary btn-sm">Connect</button><p class="tiny muted"><%= x.help %></p></form></details>
+      <% } else { %><span class="cn-act"><% if (x.count && !x.many) { %><span class="chip chip-success">Connected</span> <a class="small" href="<%= x.manage || x.href %>">Manage</a><% } else { %><a class="btn btn-sm" href="<%= x.href %>"><%= x.count ? 'Add another' : x.verb || (x.key === 'custom' ? 'Set up a custom connection' : 'Connect') %></a><% if (x.count) { %> <span class="tiny muted"><%= x.count %> connected</span><% } %><% } %></span><% } %>
+    </li><% }) %></ul>
+  </div><% }) %>
+  <p class="empty" hidden data-find-none>No connector by that name. If it has an API, use a custom connection.</p>
+</section>
+<script src="/js/connections.js?v=1" defer></script>
 <%- include('../partials/foot') %>
