@@ -26,7 +26,7 @@ If you record details about other people, such as leads or customers, make sure 
 
 Connecting an account is optional. We use the access only to read. Depending on what you connect, we read:
 
-- **Payments and stores** (such as Stripe, Shopify, Gumroad and Square): payments or orders, amounts, currencies, dates, refunds and any description the source gives, which can include what was sold or a customer's name. When a source tells us who paid, we use the payer's email to spot payments you made to yourself, and keep a scrambled code (a hash) so we can count customers. We do not keep the email for that count.
+- **Payments and stores** (such as Stripe, Shopify, Gumroad and Square): payments or orders, amounts, currencies, dates, refunds and any description the source gives, which can include what was sold or a customer's name. When a source tells us who paid, we use the payer's email to spot payments you made to yourself, and keep a scrambled code (a hash) so we can count customers and match payments to a member's leads. We do not keep the email for either of those.
 - **Affiliate networks**: commissions, dates and report details.
 - **Banks**, where that connection is offered: transactions, including date, amount, description and merchant. The connection runs through Plaid, so your bank password never reaches us.
 - **Social accounts** (Instagram, Facebook Pages, Threads, TikTok, LinkedIn Pages, YouTube and Pinterest): account name and picture, follower counts, posts or videos with their captions and thumbnails, and their statistics.
@@ -40,11 +40,12 @@ Some services only offer permissions that are broader than reading. Where that i
 
 - **Testimonials and work confirmations:** your name, email address, role or relationship, and what you wrote. We use the email address to confirm it was you. We keep it with the record and never publish it. For a work confirmation from a company address, the page can show the part after the @.
 - **Requests for proof:** your name, company, email address, reason and note. The member you ask can see these. We keep the member's address that you typed in only as a scrambled code.
+- **Contact forms:** when you fill in a member's contact form, we collect your name, email address and anything you write, and record which of their links you used. The member can see these as soon as you send the form, including before you confirm your email address. We email you once to confirm it was you. The member may reply to you directly and keep their own notes about you, such as whether you became a customer. If they connect a payment service, NoBossly may show them that a payment came from your email address. We do not publish your details or add you to a mailing list. We also count how many times a form is opened, but not who opened it.
 - **Surveys:** your answers, and a random code in a cookie so one person does not answer twice.
 
 ### Technical data
 
-- Google Analytics records visits to most of our pages, including pages you see while signed in: pages viewed, device and browser type, and approximate location. We leave it off some private pages, such as proof snapshots and proof requests.
+- Google Analytics records visits to most of our pages, including pages you see while signed in: pages viewed, device and browser type, and approximate location. We leave it off some private pages, such as contact forms, proof snapshots and proof requests.
 - Error reports, which can include the page address, the error and your account ID.
 - A record of emails we sent you, and whether they were sent.
 - Internet addresses (IP), which we use to limit abuse and which our hosting providers may log.
@@ -52,7 +53,7 @@ Some services only offer permissions that are broader than reading. Where that i
 ## How we use it
 
 - To run your workspace, sync your connections and build the pages you publish.
-- To confirm testimonials, work and proof requests.
+- To confirm testimonials, work, proof requests and contact form messages, and pass them to the member they are for.
 - To send service emails, such as confirmations and password resets, and a weekly check-in you can turn off in account settings or from the email.
 - To keep NoBossly secure, fix errors and understand which pages are useful.
 - To meet legal obligations.
@@ -101,11 +102,12 @@ We may also share data if the law requires it, to protect people's safety or our
 ## How long we keep it, and how to delete it
 
 - **Disconnecting an account** deletes the key or token we stored. For social, analytics and email accounts and your own app, it also deletes the numbers we read from them. Payments, commissions and bank entries already in your income log stay until you delete them.
-- **Deleting a project** deletes its goals, evidence, testimonials, work, kits and snapshots.
+- **Contact form messages** stay until the member deletes them, their project or their account, or until you ask us to delete them. This includes messages you never confirmed.
+- **Deleting a project** deletes its goals, leads, evidence, testimonials, work, kits and snapshots.
 - **Deleting your account** takes seven days, so you can change your mind. Your published pages go offline right away. After seven days we delete your profile, projects, income log, connections with their stored keys, and the files you uploaded. You may still see NoBossly in the list of connected apps at a service such as Google or TikTok, and you can remove it there.
-- **What account deletion does not remove by itself:** our record of emails sent to you, and proof requests other people sent. Email us and we will delete what we are not legally required to keep.
+- **What account deletion does not remove by itself:** our record of emails we sent, and proof requests other people sent. The email record includes the address and subject line, which can include the name of someone who contacted a member. Email us and we will delete what we are not legally required to keep.
 
-To have data deleted, including a testimonial you wrote, email [hello@nobossly.com](mailto:hello@nobossly.com). We delete data from YouTube within seven days of a request. We may need to confirm it is you.
+To have data deleted, including a testimonial or contact form message you wrote, email [hello@nobossly.com](mailto:hello@nobossly.com). We delete data from YouTube within seven days of a request. We may need to confirm it is you.
 
 ## Security
 

@@ -34,6 +34,7 @@ const server = app.listen(0, '127.0.0.1', async () => {
     ok('terms keep the 60-day pricing promise', terms.body.includes('60 days'));
     ok('privacy covers YouTube API Services and the Google Privacy Policy', privacy.body.includes('YouTube API Services') && privacy.body.includes('https://policies.google.com/privacy'));
     ok('privacy has the Limited Use statement', privacy.body.includes('Limited Use requirements'));
+    ok('privacy covers people who fill in a contact form', privacy.body.includes('Contact forms:') && privacy.body.includes('Contact form messages'));
     for (const v of ['signup.ejs', 'choose-username.ejs']) {
       const s = fs.readFileSync(path.join(ROOT, 'views', v), 'utf8');
       ok(v + ' asks for 18+ and links both pages', s.includes('18 or older') && s.includes('href="/terms"') && s.includes('href="/privacy"'));
