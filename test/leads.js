@@ -28,22 +28,22 @@ console.log('\nknown or not tracked');
   ok('totals say whether any channel tracks a number', P.channelImpact([{ id: 'c', name: 'X' }], {}).totals.known.leads === false);
 }
 console.log('\nwhat counts, and how it is known');
-ok('typed leads count; form leads count once confirmed or vouched for', P.leadCounts({}) && P.leadCounts({ source: 'manual' }) && !P.leadCounts({ source: 'form' }) && P.leadCounts({ source: 'form', confirmed_at: 'x' }) && P.leadCounts({ source: 'form', accepted_at: 'x' }));
-ok('paid beats confirmed beats typed', P.leadProof({ paid: { source: 'Stripe' }, confirmed_at: 'x' }).key === 'verified' && P.leadProof({ confirmed_at: 'x' }).key === 'attested' && P.leadProof({}).key === 'self' && P.leadProof({ source: 'form', accepted_at: 'x' }).key === 'self');
+ok('typed leads count; form leads count only once confirmed', P.leadCounts({}) && P.leadCounts({ source: 'manual' }) && !P.leadCounts({ source: 'form' }) && P.leadCounts({ source: 'form', confirmed_at: 'x' }) && !P.leadCounts({ source: 'form', accepted_at: 'x' }));
+ok('paid beats confirmed beats typed', P.leadProof({ paid: { source: 'Stripe' }, confirmed_at: 'x' }).key === 'verified' && P.leadProof({ confirmed_at: 'x' }).key === 'attested' && P.leadProof({}).key === 'self');
 ok('the emails escape what people type', (h => !h.includes('<b>') && h.includes('&lt;b&gt;'))(TEMPLATES.lead_new(null, { lead: '<b>x', email: 'a@b.co', note: '<b>', channel: '<b>', project: '<b>', link: 'https://x' }).html) && !TEMPLATES.lead_confirm('<b>', { project: '<b>' }).html.includes('<b>'));
 
 // ------------------------------------------------------------- fake database
 function client(db) {
   return {
     auth: { admin: { getUserById: async id => ({ data: { user: { id, email: id === ANA ? 'ana@bakes.test' : null } } }) } },
-    rpc: async (fn, a) => { if (fn === 'lead_form_opened') db.channels.find(c => c.id === a.p_channel).lead_views++; return { data: null, error: null }; },
+    rpc: async (fn, a) => { if (fn === 'lead_form_opened') db.channels.find(c => c.id === a.p_channel).lead_views++; if (fn === 'leads_waiting') { const by = {}; db.leads.filter(l => l.project_id === a.p_project && l.source === 'form' && !l.confirmed_at).forEach(l => { by[l.channel] = (by[l.channel] || 0) + 1; }); return { data: Object.keys(by).map(channel => ({ channel, waiting: by[channel] })), error: null }; } return { data: null, error: null }; },
     from(t) {
       const f = []; let upd = null, ins = null, del = false, head = false, n = null, lo = 0, ord = null;
       const run = () => {
         db[t] = db[t] || [];
         if (ins) { const made = [].concat(ins).map(r => Object.assign({ id: crypto.randomUUID(), created_at: new Date().toISOString(), came_in_at: new Date().toISOString(), stage: 'new', touches: 0, source: 'manual' }, r)); db[t].push(...made); return { data: made, error: null }; }
         let rows = db[t].filter(r => f.every(fn => fn(r)));
-        if (del) { db[t] = db[t].filter(r => !rows.includes(r)); return { data: null, error: null }; }
+        if (del) { db[t] = db[t].filter(r => !rows.includes(r)); return { data: rows, error: null }; }
         if (upd) rows.forEach(r => Object.assign(r, upd));
         if (ord) rows = rows.slice().sort((a, b) => (String(a[ord[0]]) < String(b[ord[0]]) ? -1 : 1) * (ord[1] ? 1 : -1));
         const count = rows.length; rows = rows.slice(lo, n == null ? undefined : lo + n);
@@ -53,7 +53,7 @@ function client(db) {
       const q = {
         select: (_, o) => { if (o && o.head) head = true; return q; }, insert: v => { ins = v; return q; }, update: v => { upd = v; return q; }, delete: () => { del = true; return q; },
         eq: (c, v) => add(r => r[c] === v), neq: (c, v) => add(r => r[c] !== v), is: (c, v) => add(r => (r[c] == null ? null : r[c]) === v), not: (c, _, v) => add(r => (r[c] == null ? null : r[c]) !== v),
-        gte: (c, v) => add(r => r[c] != null && String(r[c]) >= String(v)), in: (c, vs) => add(r => vs.includes(r[c])),
+        lt: (c, v) => add(r => r[c] != null && String(r[c]) < String(v)), gte: (c, v) => add(r => r[c] != null && String(r[c]) >= String(v)), in: (c, vs) => add(r => vs.includes(r[c])),
         order: (c, o) => { ord = ord || [c, !o || o.ascending !== false]; return q; }, limit: x => { n = x; return q; }, range: (a, b) => { lo = a; n = b - a + 1; return q; },
         maybeSingle: async () => { const r = run(); return { data: (r.data && r.data[0]) || null, error: r.error }; }, single: async () => { const r = run(); return { data: r.data[0], error: r.error }; },
         then: (a, b) => Promise.resolve(run()).then(a, b)
@@ -87,7 +87,7 @@ app.use('/', require('../src/routes/site'));
 app.use((err, req, res, next) => { console.error(err); res.status(500).send('error: ' + err.message); });
 
 const server = app.listen(Number(process.env.PREVIEW) || 0, '127.0.0.1', async () => {
-  if (process.env.PREVIEW) { who = { id: ANA }; return console.log('http://127.0.0.1:' + process.env.PREVIEW + '/app/p/' + P1 + '/channels'); }
+  if (process.env.PREVIEW) { who = { id: ANA }; db.leads.push({ id: id(8), project_id: P1, user_id: ANA, name: 'Kim', email: 'kim@x.co', channel: 'Instagram', source: 'form', created_at: new Date().toISOString() }); return console.log('http://127.0.0.1:' + process.env.PREVIEW + '/app/p/' + P1 + '/channels'); }
   const call = (method, url, body, ip) => new Promise((resolve, reject) => {
     const data = body ? new URLSearchParams(body).toString() : '';
     const r = http.request({ host: '127.0.0.1', port: server.address().port, path: url, method, headers: Object.assign({ 'User-Agent': 'Mozilla/5.0' }, body ? { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(data) } : {}) }, res => { let s = ''; res.on('data', c => (s += c)); res.on('end', () => resolve({ status: res.statusCode, body: s, to: res.headers.location })); });
@@ -117,12 +117,20 @@ const server = app.listen(Number(process.env.PREVIEW) || 0, '127.0.0.1', async (
     ok('the saved row never holds the code from the email', !JSON.stringify(lead).includes(code) && /^[0-9a-f]{64}$/.test(lead.confirm_hash));
     who = { id: ANA };
     r = await call('GET', page);
-    ok('until they confirm, it waits and is not counted', r.body.includes('Waiting for them to confirm') && r.body.includes('Lee &lt;Park&gt;') && !r.body.includes('Email confirmed</span><') && r.body.includes('Nobody yet through your lead link'));
+    ok('until they confirm, the member sees that one is waiting', r.body.includes('<strong>1 person</strong> filled in your form') && !r.body.includes('Email confirmed</span><') && r.body.includes('Nobody yet through your lead link'));
+    const secret = s => !/Lee &lt;Park|Lee <Park|oak\.test|Weekly bread/.test(s);
+    const pages = await Promise.all([page, '/app/p/' + P1 + '/channels', '/app/p/' + P1 + '/channels/leads', '/app/p/' + P1 + '/export.json'].map(u => call('GET', u)));
+    ok('...but not who or what, on any page or in the export', pages.every(x => x.status === 200 && secret(x.body)), pages.map(x => x.status + ' ' + secret(x.body)).join());
+    await call('POST', '/app/p/' + P1 + '/leads/' + lead.id, { action: 'delete', back: page });
+    await call('POST', '/app/p/' + P1 + '/leads/' + lead.id, { action: 'stage', stage: 'won', back: page });
+    ok('...and cannot change or delete it', db.leads.find(l => l.id === lead.id).stage === 'new');
+    db.leads.find(l => l.id === lead.id).came_in_at = '2026-12-01T00:00:00Z';
     who = null;
     r = await call('GET', '/l/confirm/' + code);
     ok('opening the email link does not confirm by itself', r.body.includes('Yes, send it') && !db.leads.find(l => l.id === lead.id).confirmed_at);
     r = await call('POST', '/l/confirm/' + code, {});
     ok('pressing the button does, and the member hears about it once', r.body.includes('Sent') && !!db.leads.find(l => l.id === lead.id).confirmed_at && sent.filter(m => m.type === 'lead_new' && m.to === 'ana@bakes.test').length === 1);
+    ok('their reply time starts when it reaches them', db.leads.find(l => l.id === lead.id).came_in_at === db.leads.find(l => l.id === lead.id).confirmed_at);
     await call('POST', '/l/confirm/' + code, {});
     ok('...even if they press it twice', sent.filter(m => m.type === 'lead_new').length === 1);
     who = { id: ANA };
@@ -136,9 +144,11 @@ const server = app.listen(Number(process.env.PREVIEW) || 0, '127.0.0.1', async (
     r = await call('POST', '/app/p/' + P1 + '/leads/' + lead.id, { action: 'won', value: '120', back: page });
     ok('...and one click marks it won, back on the leads tab with a message', lead.stage === 'won' || db.leads.find(l => l.id === lead.id).stage === 'won', r.to);
     ok('the message comes before the #section', r.to === page + '?msg=Lead%20updated.#leads', r.to);
-    db.leads.push({ id: id(8), project_id: P1, user_id: ANA, name: 'Kim', email: 'kim@x.co', channel: 'Instagram', source: 'form', stage: 'new', touches: 0, came_in_at: new Date().toISOString() });
-    await call('POST', '/app/p/' + P1 + '/leads/' + id(8), { action: 'accept', back: page });
-    ok('the member can vouch for one who never confirmed; it stays Added by you', P.leadProof(db.leads.find(l => l.id === id(8))).key === 'self' && P.leadCounts(db.leads.find(l => l.id === id(8))));
+    const old = d => new Date(Date.now() - d * 86400000).toISOString();
+    db.leads.push({ id: id(8), source: 'form', created_at: old(8) }, { id: id(6), source: 'form', created_at: old(6) }, { id: id(5), source: 'form', confirmed_at: 'x', created_at: old(90) }, { id: id(4), source: 'manual', created_at: old(90) });
+    const swept = await require('../src/lead_cleanup').run(sb);
+    ok('only unconfirmed form messages over 7 days old are deleted', swept.deleted === 1 && !db.leads.some(l => l.id === id(8)) && [6, 5, 4].every(n => db.leads.some(l => l.id === id(n))));
+    db.leads = db.leads.filter(l => ![id(6), id(5), id(4)].includes(l.id));
     await call('POST', page, { name: 'Instagram bio', kind: 'social' });
     ok('leads follow their channel when it is renamed', db.leads.filter(l => l.channel === 'Instagram').length === 0 && db.leads.find(l => l.id === lead.id).channel === 'Instagram bio');
     r = await call('GET', '/app/p/' + P1 + '/channels/leads');

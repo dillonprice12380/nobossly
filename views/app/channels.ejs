@@ -41,7 +41,7 @@
     <span>Won value <strong><%= P.money(stats.wonValue) %></strong></span><% } else { %><span>No <%= K.leadWord(project, true) %> on your list yet.</span><% } %>
     <a class="btn btn-sm" href="/app/p/<%= project.id %>/channels/leads">All <%= K.leadWord(project, true) %> (<%= leads.length %>)</a>
   </div>
-  <% if (d.waiting && d.waiting.length) { %><p class="small" style="margin-top:.7rem"><a href="/app/p/<%= project.id %>/channels/leads"><%= d.waiting.length %> more</a> filled in a lead form and <%= d.waiting.length === 1 ? 'hasn\'t' : 'haven\'t' %> confirmed by email yet.</p><% } %>
+  <% var waitN = (d.waiting || []).reduce(function (n, w) { return n + (Number(w.waiting) || 0); }, 0); if (waitN) { %><p class="small" style="margin-top:.7rem"><%= waitN === 1 ? '1 more person' : waitN + ' more people' %> filled in a lead form and <%= waitN === 1 ? "hasn't" : "haven't" %> confirmed by email yet. You'll see them once they do.</p><% } %>
   <% if (impact.rows.some(function (r) { return !r.known.leads; })) { %><p class="small muted" style="margin-top:.7rem">A <b>?</b> means nothing on that channel counts it yet. Open a channel and share its lead link to start counting <%= K.leadWord(project, true) %>.</p><% } %>
 </section>
 

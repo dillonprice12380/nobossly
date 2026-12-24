@@ -1131,7 +1131,6 @@ a.chd-s { color: var(--green); }
 .ld-link summary h3 { display: inline; }
 .ld-link .row-start { margin: .7rem 0 .5rem; }
 .ld-link input { flex: 1; min-width: 12rem; margin: 0; }
-.ld-sub { font-size: 1rem; margin: 1.3rem 0 .2rem; }
 .ld-filter a { text-decoration: none; padding: .15rem .55rem; border-radius: 999px; color: var(--slate); }
 .ld-filter a[aria-current] { background: var(--navy); color: #fff; }
 .ld-stats { border-top: 0; padding-top: 0; margin: .4rem 0 1rem; }

@@ -411,15 +411,16 @@ function channelCsvPlan(rows, map, { dateOf, amountOf, dmy = null } = {}) {
 }
 
 // ------------------------------------------------------------------ leads
-// A lead from a lead link counts once the person confirms their email, or the
-// member vouches for it. Until then it waits, so spam never inflates a number.
-const leadCounts = l => l.source !== 'form' || !!l.confirmed_at || !!l.accepted_at;
+// A lead from a lead link exists for the member once the person confirms their
+// email. Until then only a count shows. The database enforces this too
+// (migrations/2026-12-24_hide_unconfirmed_leads.sql).
+const leadCounts = l => l.source !== 'form' || !!l.confirmed_at;
 // How sure we are a lead is real: they paid (l.paid, matched by email to a
 // verified payment), they confirmed their email, or the member says so.
 function leadProof(l) {
   if (l.paid) return { key: 'verified', text: 'Paid', why: 'A payment from this email address came in through ' + (l.paid.source || 'a connected account') + '.' };
   if (l.confirmed_at) return { key: 'attested', text: 'Email confirmed', why: 'They filled in your lead form and confirmed their email address.' };
-  return { key: 'self', text: 'Added by you', why: l.source === 'form' ? 'They filled in your lead form but did not confirm. You counted it.' : 'You typed this in.' };
+  return { key: 'self', text: 'Added by you', why: 'You typed this in.' };
 }
 function leadStats(leads) {
   const list = leads || [];

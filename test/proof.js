@@ -519,7 +519,7 @@ for (const [f, d] of Object.entries(pages)) {
   ok(f, !html.startsWith('ERR') && html.includes('</html>'), html.startsWith('ERR') ? html.slice(0, 300) : undefined);
 }
 // The channels page, plus each channel's own page, as one string to search.
-const channelPage = (cp, dd, chan) => render('app/channel.ejs', Object.assign({}, cp, { d: dd, chan, row: P.channelImpact([chan], dd).rows[0], leads: dd.leads.filter(l => String(l.channel || '').toLowerCase() === chan.name.toLowerCase()), waiting: [], stats: P.leadStats(dd.leads), stage: '' }));
+const channelPage = (cp, dd, chan) => render('app/channel.ejs', Object.assign({}, cp, { d: dd, chan, row: P.channelImpact([chan], dd).rows[0], leads: dd.leads.filter(l => String(l.channel || '').toLowerCase() === chan.name.toLowerCase()), waiting: 0, stats: P.leadStats(dd.leads), stage: '' }));
 const allChannelPages = (cp, dd) => [render('app/channels.ejs', Object.assign({}, cp, { d: dd, impact: P.channelImpact(dd.channels, dd), leads: dd.leads, stats: P.leadStats(dd.leads), stage: '' }))].concat(dd.channels.filter(c => !c.archived_at).map(c => channelPage(cp, dd, c))).join('\n');
 // The channel card speaks the connected network's language.
 {
