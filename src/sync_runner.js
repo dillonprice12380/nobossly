@@ -1,6 +1,7 @@
 // Connector syncs: Stripe (src/stripe_sync.js), the other income connections
 // and banks (src/connections), and members' app databases (src/app_data).
-// Each pass also sends the Monday check-in email when it is due (src/weekly.js).
+// Each pass also finishes account deletions that are due (src/account_deletion.js)
+// and sends the Monday check-in email when it is due (src/weekly.js).
 //
 // Each pass only touches connections not synced for six hours, so running it
 // often is cheap. It used to run only from 30-minute timers, which never fire
@@ -22,6 +23,7 @@ const connections = require('./connections');
 const appData = require('./app_data');
 const channelConnectors = require('./channel_connectors');
 const weekly = require('./weekly');
+const accountDeletion = require('./account_deletion');
 
 let running = null;
 
@@ -32,6 +34,7 @@ async function runAll(sc, { now = new Date(), log = console } = {}) {
     const step = async (name, fn) => {
       try { out[name] = await fn(); } catch (e) { out[name] = { error: e && e.message }; log.error('[sync ' + name + ']', e && e.message); }
     };
+    await step('deletions', () => accountDeletion.run(sc, { now, log }));
     await step('stripe', () => stripeSync.runAll(sc, { now }));
     await step('connections', () => connections.runAll(sc, { now }));
     await step('appData', () => appData.runAll(sc, { now }));
@@ -68,7 +71,7 @@ function handler({ service, log = console }) {
     if (running) return res.status(202).json({ ok: true, started: false, note: 'already running' });
     res.status(202).json({ ok: true, started: true });
     runAll(sc, { log }).then(r => {
-      const busy = r && ((r.stripe && r.stripe.imported) || (r.connections && (r.connections.imported || r.connections.bankAdded)) || (r.appData && r.appData.synced) || (r.weekly && r.weekly.sent));
+      const busy = r && ((r.stripe && r.stripe.imported) || (r.connections && (r.connections.imported || r.connections.bankAdded)) || (r.appData && r.appData.synced) || (r.weekly && r.weekly.sent) || (r.deletions && r.deletions.due));
       if (busy) log.log('connector syncs:', JSON.stringify(r));
     }, e => log.error('[connector syncs]', e && e.message));
   };
