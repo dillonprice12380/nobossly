@@ -6,12 +6,10 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
-const sanitizeHtml = require('sanitize-html');
 const { marked } = require('marked');
 const K = require('../proof/kinds');
 const P = require('../proof/numbers');
 const page = require('../proof/page');
-const { anonClient } = require('../supabase');
 
 const router = express.Router();
 const SITE = () => (process.env.SITE_URL || 'https://nobossly.com').replace(/\/$/, '');
@@ -327,15 +325,19 @@ router.get('/llms.txt', (req, res) => {
 });
 
 // --------------------------------------------------------------- legal pages
-const LEGAL = { terms: 'Terms & Conditions', privacy: 'Privacy Policy' };
-router.get('/:slug(terms|privacy)', async (req, res, next) => {
-  try {
-    const { data } = await anonClient().from('cms_contents').select('title, body, updated_at').eq('type', 'page').eq('slug', req.params.slug).eq('status', 'published').maybeSingle();
-    const body = sanitizeHtml((data && data.body) || '<p>This page is being updated.</p>', {
-      allowedTags: sanitizeHtml.defaults.allowedTags.concat(['h1', 'h2', 'h3', 'h4']), allowedAttributes: { a: ['href', 'name', 'target', 'rel'] }
-    });
-    render(res, 'site/legal', (data && data.title) || LEGAL[req.params.slug], LEGAL[req.params.slug] + ' for NoBossly.', { body, updated: data && data.updated_at, narrow: true });
-  } catch (e) { next(e); }
+// The text lives in content/legal/<slug>.md, so every change is reviewed in a
+// pull request and goes live on merge. Update `updated:` with each change.
+const LEGAL_DIR = path.join(__dirname, '..', '..', 'content', 'legal');
+function loadLegal(slug) {
+  const m = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(fs.readFileSync(path.join(LEGAL_DIR, slug + '.md'), 'utf8').replace(/\r\n/g, '\n'));
+  const meta = {};
+  m[1].split('\n').forEach(line => { const i = line.indexOf(':'); if (i > 0) meta[line.slice(0, i).trim()] = line.slice(i + 1).trim(); });
+  return { title: meta.title, updated: meta.updated + 'T12:00:00Z', body: marked.parse(m[2]) };
+}
+const LEGAL = { terms: loadLegal('terms'), privacy: loadLegal('privacy') };
+router.get('/:slug(terms|privacy)', (req, res) => {
+  const page = LEGAL[req.params.slug];
+  render(res, 'site/legal', page.title, page.title + ' for NoBossly.', { body: page.body, updated: page.updated, narrow: true });
 });
 
 // ------------------------------------------------------------ old outbound links
