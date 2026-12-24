@@ -106,7 +106,7 @@ function robotsTxt() {
     'User-agent: *',
     'Content-Signal: ' + CONTENT_SIGNAL,
     'Allow: /',
-    ...['/admin', '/app', '/budget', '/account', '/t/', '/go/'].map(p => 'Disallow: ' + p),
+    ...['/admin', '/app', '/budget', '/account', '/t/', '/l/', '/go/'].map(p => 'Disallow: ' + p),
     '',
     'Sitemap: ' + SITE() + '/sitemap.xml',
     ''

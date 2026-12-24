@@ -7,6 +7,7 @@
    var num = function (n) { return n == null ? '-' : Number(n).toLocaleString('en-US'); };
    var SRC = { entered: ['Entered', 'pv-self'], imported: ['Imported', 'pv-imported'], connector: ['Connected account', 'pv-verified'], links: ['Link clicks', 'pv-verified'], leads: ['Lead list', 'pv-self'], tracker: ['App data', 'pv-connected'], custom: ['Custom connection', 'pv-connected'] };
    var rankVal = function (r) {
+     if (['leads', 'clicks', 'customers', 'revenue'].includes(rankBy) && !r.known[rankBy]) return (rankBy === 'leads' ? K.leadWord(project, true, true) : rankBy.charAt(0).toUpperCase() + rankBy.slice(1)) + ' not tracked yet';
      if (rankBy === 'revenue') return P.money(r.revenue);
      if (rankBy === 'leads') return num(r.leads) + ' lead' + (r.leads === 1 ? '' : 's');
      if (rankBy === 'clicks') return num(r.clicks) + ' click' + (r.clicks === 1 ? '' : 's');
@@ -21,7 +22,7 @@
 <div class="page-head chx-head">
   <div><h1><%= K.tabLabel(project, 'channels') %></h1><p class="muted">Every place you find customers, and which ones bring in the most.</p></div>
     <form method="get" class="row-start ch-controls">
-      <label class="small">Period<select name="w" onchange="this.form.submit()"><% Object.keys(WINDOWS).forEach(function (k) { %><option value="<%= k %>" <%= k === win ? 'selected' : '' %>><%= WINDOWS[k] %></option><% }) %></select></label>
+      <label class="small">Period<select name="w" onchange="this.form.submit()"><% ['1', '7', '30', '60', '90', '182', '365', 'all'].forEach(function (k) { if (WINDOWS[k]) { %><option value="<%= k %>" <%= k === win ? 'selected' : '' %>><%= WINDOWS[k] %></option><% } }) %></select></label>
       <label class="small">Rank by<select name="rank" onchange="this.form.submit()"><% Object.keys(P.RANK_BY).forEach(function (k) { %><option value="<%= k %>" <%= k === rankBy ? 'selected' : '' %>><%= P.RANK_BY[k] %></option><% }) %></select></label>
       <noscript><button class="btn btn-sm">Show</button></noscript>
     </form>
@@ -30,21 +31,18 @@
 <section class="card chx-overview" aria-labelledby="ov-h">
   <h2 id="ov-h" class="chx-h"><%= WINDOWS[win] %> across <%= impact.rows.length %> channel<%= impact.rows.length === 1 ? '' : 's' %></h2>
   <dl class="chx-stats">
-    <div><dt>Reach</dt><dd><%= num(T.reach) %></dd></div>
-    <div><dt>Clicks</dt><dd><%= num(T.clicks) %></dd></div>
-    <div><dt><%= K.leadWord(project, true, true) %></dt><dd><%= num(T.leads) %></dd></div>
-    <div><dt>Customers</dt><dd><%= num(T.customers) %></dd></div>
-    <div><dt>Revenue</dt><dd><%= P.money(T.revenue) %></dd></div>
-    <div><dt>Spent<%= impact.rate ? ', with your time' : '' %></dt><dd><%= P.money(T.cost) %></dd></div>
-    <div><dt>Per customer</dt><dd><%= perCust == null ? '-' : P.money(perCust) %></dd></div>
+    <% [['reach', 'Reach', num(T.reach)], ['clicks', 'Clicks', num(T.clicks)], ['leads', K.leadWord(project, true, true), num(T.leads)], ['customers', 'Customers', num(T.customers)], ['revenue', 'Revenue', P.money(T.revenue)], ['spend', 'Spent' + (impact.rate ? ', with your time' : ''), P.money(T.cost)]].forEach(function (x) { %><div><dt><%= x[1] %></dt><dd<%- T.known[x[0]] ? '' : ' class="chd-none"' %>><%= T.known[x[0]] ? x[2] : 'Not tracked' %></dd></div>
+    <% }) %><% if (perCust != null) { %><div><dt>Per customer</dt><dd><%= P.money(perCust) %></dd></div><% } %>
   </dl>
   <div class="chx-leads">
-    <span><strong><%= stats.open %></strong> open <%= K.leadWord(project, stats.open !== 1) %></span>
+    <% if (leads.length) { %><span><strong><%= stats.open %></strong> open <%= K.leadWord(project, stats.open !== 1) %></span>
     <span>Win rate <strong><%= stats.closeRate == null ? '-' : stats.closeRate + '%' %></strong></span>
     <span>Typical reply <strong><%= P.hoursText(stats.medianReplyHours) %></strong></span>
-    <span>Won value <strong><%= P.money(stats.wonValue) %></strong></span>
+    <span>Won value <strong><%= P.money(stats.wonValue) %></strong></span><% } else { %><span>No <%= K.leadWord(project, true) %> on your list yet.</span><% } %>
     <a class="btn btn-sm" href="/app/p/<%= project.id %>/channels/leads">All <%= K.leadWord(project, true) %> (<%= leads.length %>)</a>
   </div>
+  <% if (d.waiting && d.waiting.length) { %><p class="small" style="margin-top:.7rem"><a href="/app/p/<%= project.id %>/channels/leads"><%= d.waiting.length %> more</a> filled in a lead form and <%= d.waiting.length === 1 ? 'hasn\'t' : 'haven\'t' %> confirmed by email yet.</p><% } %>
+  <% if (impact.rows.some(function (r) { return !r.known.leads; })) { %><p class="small muted" style="margin-top:.7rem">A <b>?</b> means nothing on that channel counts it yet. Open a channel and share its lead link to start counting <%= K.leadWord(project, true) %>.</p><% } %>
 </section>
 
 <section aria-labelledby="ch-h">
@@ -65,10 +63,10 @@
         <span class="chx-val"><%= rankVal(r) %></span>
         <span class="chb-bar" aria-hidden="true"><span></span></span>
         <span class="chx-mini">
-          <span><b><%= num(r.reach) %></b> reach</span>
-          <span><b><%= num(r.clicks) %></b> clicks</span>
-          <span><b><%= num(r.leads) %></b> <%= K.leadWord(project, true) %></span>
-          <span><b><%= num(r.customers) %></b> customers</span>
+          <span><b><%= r.known.reach ? num(r.reach) : '?' %></b> reach</span>
+          <span><b><%= r.known.clicks ? num(r.clicks) : '?' %></b> clicks</span>
+          <span><b><%= r.known.leads ? num(r.leads) : '?' %></b> <%= K.leadWord(project, true) %></span>
+          <span><b><%= r.known.customers ? num(r.customers) : '?' %></b> customers</span>
         </span>
         <% if (chLeads) { %><span class="chx-open"><%= chLeads %> open <%= K.leadWord(project, chLeads !== 1) %></span><% } %>
       </a>
@@ -126,5 +124,5 @@
       <ul class="list" style="margin-top:.5rem"><% archived.forEach(function (c) { %><li class="row"><span><%= c.name %></span><form method="post" action="/app/p/<%= project.id %>/channels/<%= c.id %>"><input type="hidden" name="action" value="restore"><button class="btn btn-sm">Restore</button></form></li><% }) %></ul>
     </details>
   <% } %>
-<script src="/js/channels.js?v=3" defer></script>
+<script src="/js/channels.js?v=4" defer></script>
 <%- include('../partials/foot') %>

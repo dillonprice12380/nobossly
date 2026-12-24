@@ -510,7 +510,7 @@ const pages = {
   'proof/page.ejs#snapshot': { m: Object.assign({}, snapRow.model, { income: Object.assign({}, snapRow.model.income, { customers: { count: 3, topShare: 50, knownShare: 80 } }) }), bare: true, user: null, snap: { taken: snapRow.model.taken, matches: true, sha256: snapRow.sha256, short: SNAP.short(snapRow.sha256), pdf: '/snapshot/x.pdf', json: '/snapshot/x.json', live: '/proof/x' } },
   'proof/testimonial_form.ejs': { p: { name: 'Ana Bakes', owner: 'Ana', one_liner: 'x' }, err: 'Add your name.', values: {}, sent: false, user: null },
   'proof/confirmed.ejs': { ok: true, name: 'Ana Bakes', user: null },
-  'site/connections.ejs': { pay: [{ provider: 'stripe', status: 'error', last_error: 'Bad key', imported_count: 3 }], data: [{ label: 'Supabase', status: 'active', last_error: 'x' }], chans: [{ id: 'k1', provider: 'custom', account_name: 'Substack', status: 'active' }, { id: 'k2', provider: 'mailchimp', account_name: 'Newsletter', status: 'error', last_error: 'Mailchimp says no' }], msg: null },
+  'site/connections.ejs': { pay: [{ provider: 'stripe', status: 'error', last_error: 'Bad key', imported_count: 3 }], data: [{ label: 'Supabase', status: 'active', last_error: 'x' }], projects: [{ id: 'p1', name: 'Ana Bakes' }, { id: 'p2', name: 'Two' }], used: [{ id: 'c9', project_id: 'p1', name: 'News', connection_id: 'k2' }], groups: require('../src/connector_catalog').groups({ pay: [{ provider: 'stripe' }], chans: [{ provider: 'mailchimp' }] }), chans: [{ id: 'k1', provider: 'custom', account_name: 'Substack', status: 'active' }, { id: 'k2', provider: 'mailchimp', account_name: 'Newsletter', status: 'error', last_error: 'Mailchimp says no' }], msg: null },
   'account.ejs': { p: { username: 'ana', display_name: 'Ana' }, msg: null, err: null }
 };
 ok('every page gets the number helpers, even when its route forgets to pass them', /app\.locals\.P = /.test(fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')) && /render\('app\/projects', \{[^}]*\bP\b/.test(fs.readFileSync(path.join(ROOT, 'src', 'routes', 'app.js'), 'utf8')));
@@ -519,7 +519,7 @@ for (const [f, d] of Object.entries(pages)) {
   ok(f, !html.startsWith('ERR') && html.includes('</html>'), html.startsWith('ERR') ? html.slice(0, 300) : undefined);
 }
 // The channels page, plus each channel's own page, as one string to search.
-const channelPage = (cp, dd, chan) => render('app/channel.ejs', Object.assign({}, cp, { d: dd, chan, row: P.channelImpact([chan], dd).rows[0], leads: dd.leads.filter(l => String(l.channel || '').toLowerCase() === chan.name.toLowerCase()), stats: P.leadStats(dd.leads), stage: '' }));
+const channelPage = (cp, dd, chan) => render('app/channel.ejs', Object.assign({}, cp, { d: dd, chan, row: P.channelImpact([chan], dd).rows[0], leads: dd.leads.filter(l => String(l.channel || '').toLowerCase() === chan.name.toLowerCase()), waiting: [], stats: P.leadStats(dd.leads), stage: '' }));
 const allChannelPages = (cp, dd) => [render('app/channels.ejs', Object.assign({}, cp, { d: dd, impact: P.channelImpact(dd.channels, dd), leads: dd.leads, stats: P.leadStats(dd.leads), stage: '' }))].concat(dd.channels.filter(c => !c.archived_at).map(c => channelPage(cp, dd, c))).join('\n');
 // The channel card speaks the connected network's language.
 {
@@ -531,9 +531,9 @@ const allChannelPages = (cp, dd) => [render('app/channels.ejs', Object.assign({}
   if (process.env.DUMP_CHANNELS) { fs.writeFileSync(process.env.DUMP_CHANNELS, html.split('\n<!DOCTYPE')[0]); fs.writeFileSync(process.env.DUMP_CHANNELS.replace('.html', '_one.html'), channelPage(cp, dd, dd.channels[0])); }
   ok('the channels page opens with an overview and a card per channel linking to its own page', html.includes('across 2 channels') && /class="chx-card[^"]*" href="\/app\/p\/[0-9a-f-]{36}\/channels\/c1"/.test(html) && html.includes('All inquiries (') && html.includes('<h1>Channels &amp; inquiries</h1>'));
   const one = channelPage(cp, dd, dd.channels[0]);
-  ok('a channel page shows its numbers, its leads with a lead form that returns there, and its settings', one.includes('Inquiries from TikTok') && one.includes('Add an inquiry') && /name="back" value="\/app\/p\/[0-9a-f-]{36}\/channels\/c1"/.test(one) && one.includes('id="manage-log"') && one.includes('Read from TikTok'));
-  ok('a TikTok channel says videos and reads from TikTok', html.includes('/app/channels/connect/tiktok/pick?channel=') && html.includes('Read from TikTok') && html.includes('61</b> videos') && html.includes('52,000</b> likes in all'));
-  ok('an unconnected channel offers every network, and a network not set up yet says so', html.includes('/app/channels/connect/facebook/start') && html.includes('/app/channels/connect/tiktok/start') && !html.includes('/budget/connect') && html.includes('Connecting LinkedIn is being switched on') && html.includes('data-net-select') && /ch-card-connect[\s\S]*?<option value="facebook" selected/.test(html) && html.includes('aria-label="Facebook account"') && html.includes('class="ch-card-connect"'));
+  ok('a channel page shows its numbers, its leads with a lead form that returns there, and its settings', one.includes('Inquiries from TikTok') && one.includes('Add an inquiry yourself') && /name="back" value="\/app\/p\/[0-9a-f-]{36}\/channels\/c1"/.test(one) && one.includes('id="manage-log"') && one.includes('Read from TikTok'));
+  ok('a TikTok channel says videos and reads from TikTok', html.includes('/app/channels/connect/tiktok/pick?channel=') && html.includes('Read from TikTok') && html.includes('61</b> videos') && html.includes('52,000</b> likes in all') && html.includes('Videos published'));
+  ok('an unconnected channel offers every network, and a network not set up yet says so', html.includes('/app/channels/connect/facebook/start') && html.includes('/app/channels/connect/tiktok/start') && !html.includes('/budget/connect') && html.includes('Connecting LinkedIn is being switched on') && html.includes('data-net-select') && /Network to connect for Facebook[\s\S]*?<option value="facebook" selected/.test(html) && html.includes('aria-label="Facebook account"'));
 }
 ok('social connections live under Channels & leads, not the budget', (() => { const r = require('../src/routes/channel_connect'); const b = fs.readFileSync(path.join(ROOT, 'src', 'routes', 'connect.js'), 'utf8'); return Object.keys(r.NETS).join() === 'instagram,facebook,tiktok,linkedin,youtube,threads,pinterest,search_console,google_analytics,mailchimp,kit,beehiiv,resend,custom' && typeof r.instagramCallback === 'function' && !/facebook|tiktok|linkedin/.test(b) && /app\.use\('\/app\/channels'/.test(fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')); })());
 {
@@ -545,7 +545,7 @@ ok('social connections live under Channels & leads, not the budget', (() => { co
   const cp = pages['app/channels.ejs'], dd = Object.assign({}, cp.d);
   dd.channels = dd.channels.map((c, i) => (i === 1 ? Object.assign({}, c, { name: 'Reddit', kind: 'social', connection_id: null }) : c));
   const html = allChannelPages(cp, dd);
-  ok('a Reddit channel says there is no direct connection and offers a tracked link instead', html.includes('No direct connection for Reddit') && html.includes('Make a tracked link') && !/ch-card-connect" data-net-picker[\s\S]{0,400}Network to connect for Reddit/.test(html));
+  ok('a Reddit channel says there is no direct connection and offers a tracked link instead', html.includes('No direct connection for Reddit') && html.includes('Make a tracked link') && !html.includes('Network to connect for Reddit'));
 }
 {
   const cp = pages['app/channels.ejs'], dd = Object.assign({}, cp.d);
@@ -571,6 +571,8 @@ ok('social connections live under Channels & leads, not the budget', (() => { co
   ok('Add a channel offers its own custom-connection path, no channel name needed first', /href="\/app\/channels\/custom\/new\?project=[0-9a-f-]{36}&amp;back=/.test(html) && html.includes('Add a custom connection') && !html.includes('name="custom"'));
   const conHtml = render('site/connections.ejs', pages['site/connections.ejs']);
   ok('Connections lists channel connections and offers a custom connection', conHtml.includes('Set up a custom connection') && conHtml.includes('href="/app/channels/custom/new?back=%2Fconnections"') && conHtml.includes('Substack') && conHtml.includes('cid=k1') && conHtml.includes('Mailchimp says no'));
+  ok('...and has an Add a connector section with every network, payment source, affiliate network and app database', conHtml.includes('>Add a connector</h2>') && require('../src/routes/app').netsReady().every(n => conHtml.includes('data-name="' + n.label.toLowerCase())) && ['Stripe', 'Shopify', 'Gumroad', 'Square', 'Your bank', 'Supabase', 'Firebase', 'A CSV file'].every(n => conHtml.includes('<strong>' + n + '</strong>')));
+  ok('an account on no project can be added to one, and one in use links to its channel', /name="connection_id" value="k1"/.test(conHtml) && !/name="connection_id" value="k2"/.test(conHtml) && conHtml.includes('href="/app/p/p1/channels/c9"') && conHtml.includes('Not on a project'));
   ok('every channel offers a custom connection for platforms NoBossly does not list', /data-net="custom"[\s\S]{0,300}href="\/app\/channels\/custom\/new\?back=/.test(html));
   ok('Resend without its sign-in switched on offers a pasted key, not a dead button', /data-net="resend"[\s\S]{0,300}action="\/app\/channels\/connect\/resend\/key"/.test(html));
   ok('the picker asks which Mailchimp audience, counting subscribers', ph.includes('Which Mailchimp audience') && ph.includes('1,200 subscribers'));

@@ -1,0 +1,26 @@
+<%- include('../partials/head') %>
+<% if (step === 'sent') { %>
+  <div class="card" style="margin-top:1rem"><h1>Check your email</h1><p class="lead" style="margin-top:.6rem">We sent you a link. Open it to confirm it's you, and your message goes to <%= p.name %>.</p><p class="small muted" style="margin-top:.8rem">Nothing there after a few minutes? Look in your spam folder.</p></div>
+<% } else if (step === 'button') { %>
+  <h1 style="margin-top:1rem">Send your message to <%= p.name %>?</h1>
+  <p class="lead" style="margin-top:.4rem">Confirm it was you who wrote it. They'll get your name, email address and message.</p>
+  <form method="post" style="margin-top:1.2rem"><button class="btn btn-primary btn-lg">Yes, send it</button></form>
+  <p class="tiny muted" style="margin-top:1rem">If you didn't fill in the form, close this page and nothing is confirmed.</p>
+<% } else if (step === 'done') { %>
+  <div class="card" style="margin-top:1rem"><h1>Sent</h1><p class="lead" style="margin-top:.6rem"><%= p.name %> has your message and can reply to you by email.</p></div>
+<% } else { %>
+  <p class="small muted" style="margin-top:1rem">Get in touch<%= owner ? ' with ' + owner : '' %></p>
+  <h1 style="margin-top:.2rem"><%= p.name %></h1>
+  <% if (p.one_liner) { %><p class="lead" style="margin-top:.4rem"><%= p.one_liner %></p><% } %>
+  <% if (typeof mine !== 'undefined' && mine) { %><p class="notice">This is what people see when they open your lead link. Your own visits aren't counted.</p><% } %>
+  <% if (err) { %><p class="error"><%= err %></p><% } %>
+  <form method="post" class="card" style="margin-top:1.2rem">
+    <label>Your name<input name="name" maxlength="80" required autocomplete="name" value="<%= values.name || '' %>"></label>
+    <label>Your email <span class="hint">So they can reply. We'll send a link to confirm it's you.</span><input type="email" name="email" maxlength="254" required autocomplete="email" value="<%= values.email || '' %>"></label>
+    <label>What are you interested in? <span class="hint">Optional</span><textarea name="note" maxlength="1000" rows="4"><%= values.note || '' %></textarea></label>
+    <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <button class="btn btn-primary btn-lg">Send</button>
+  </form>
+  <p class="tiny muted">Sent through NoBossly to <%= p.name %>. See the <a href="/privacy">privacy policy</a>.</p>
+<% } %>
+<%- include('../partials/foot') %>

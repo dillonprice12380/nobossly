@@ -156,6 +156,29 @@ const TEMPLATES = {
       'You are getting this because this address was entered on a NoBossly work confirmation form. Nothing else will be sent.')
   }),
 
+  // Lead links (src/routes/leads_public.js). To the person: confirm it was you.
+  lead_confirm: (name, o = {}) => ({
+    subject: `Confirm your message to ${String(o.project || 'a NoBossly member').slice(0, 80)}`,
+    html: shell(
+      `One more step, ${esc(name)}.`,
+      p(`You asked to hear from <strong>${esc(o.project || 'a NoBossly member')}</strong>. Confirm it was you, and they'll get your message and can reply.`)
+      + p('If you did not fill in that form, ignore this email.'),
+      'Confirm and send', o.link || SITE,
+      'You are getting this because this address was entered on a contact form on NoBossly. NoBossly will not add you to any list.')
+  }),
+
+  // To the member: someone confirmed.
+  lead_new: (_, o = {}) => ({
+    subject: `New ${o.word || 'lead'}: ${String(o.lead || 'someone').slice(0, 60)}${o.channel ? ' from ' + String(o.channel).slice(0, 40) : ''}`,
+    html: shell(
+      `${esc(o.lead || 'Someone')} wants to hear from you.`,
+      p(`<strong>Project:</strong> ${esc(o.project || '')}${o.channel ? '<br><strong>Came from:</strong> ' + esc(o.channel) : ''}<br><strong>Email:</strong> <a href="mailto:${esc(o.email)}" style="color:#0b6b4f">${esc(o.email)}</a> (confirmed)`)
+      + (o.note ? p(`<strong>Their message:</strong> ${esc(o.note)}`) : '')
+      + p('Reply to them directly, then mark it on NoBossly to keep track.'),
+      'Open my list', o.link || SITE,
+      'You are getting this because someone used the lead link on your NoBossly project.')
+  }),
+
   // Proof requests (src/routes/requests.js). To the reader: confirm the request.
   proof_request_confirm: (name, o = {}) => ({
     subject: 'Confirm your request for proof',

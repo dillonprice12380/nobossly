@@ -15,6 +15,7 @@ const agent = require('./src/agent');
 //   /                   the public site, calculators and blog (src/routes/site.js)
 //   /app                projects: goal, claims, tests, evidence, numbers, proof page (src/routes/app.js)
 //   /proof/:slug, /t/   public proof pages and the testimonial form (src/routes/proof_public.js)
+//   /l/:token           a channel's lead form (src/routes/leads_public.js)
 //   /budget             the income log and payment connections (src/routes/budget.js, connect.js)
 //   /app-data           counts from a member's own app database (src/routes/app_data.js)
 //   /surveys, /s        the survey builder and public survey links
@@ -119,6 +120,7 @@ app.use((req, res, next) => {
   res.locals.currentPath = req.path;
   res.locals.canonicalUrl = 'https://nobossly.com' + (req.path.length > 1 ? req.path.replace(/\/+$/, '') : '');
   res.locals.flags = FLAGS;
+  res.locals.pageGet = req.method === 'GET';
   res.locals.flashErr = typeof req.query.err === 'string' ? req.query.err.slice(0, 300) : null;
   res.locals.siteJsonLd = agent.siteJsonLd(req.path);
   next();
@@ -152,6 +154,7 @@ app.use('/app/channels', requireAuth, require('./src/routes/channel_connect'));
 app.use('/app/requests', requireAuth, require('./src/routes/requests').ws);
 app.use('/app', requireAuth, require('./src/routes/app'));
 app.use('/', require('./src/routes/proof_public'));
+app.use('/', require('./src/routes/leads_public'));
 app.use('/', require('./src/routes/kits').pub);
 app.use('/', require('./src/routes/requests').pub);
 app.use('/', require('./src/routes/email_prefs'));

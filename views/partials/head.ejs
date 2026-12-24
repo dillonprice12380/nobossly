@@ -25,13 +25,13 @@
 <script src="/js/webmcp.js?v=1" defer></script>
 <meta name="theme-color" content="#14284b">
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/css/site.css?v=32">
+<link rel="stylesheet" href="/css/site.css?v=33">
 <% if (typeof noAnalytics === 'undefined' || !noAnalytics) { %>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-8973F7WW8N"></script>
 <script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-8973F7WW8N');</script>
 <% } %>
 </head>
-<body>
+<body<%- user && typeof pageGet !== 'undefined' && pageGet ? ' data-trail' : '' %>>
 <% var _p = typeof currentPath !== 'undefined' && currentPath ? currentPath : '/';
    var _on = function (prefixes) { return prefixes.some(function (m) { return _p === m || _p.indexOf(m + '/') === 0; }) ? ' aria-current="page"' : ''; }; %>
 <a class="sr-only" href="#main">Skip to content</a>
@@ -84,4 +84,10 @@
 <div class="wrap"><p class="warn">Your account is set to be deleted on <%= new Date(new Date(pendingDeletion).getTime() + 7 * 86400000).toLocaleDateString('en-US') %>. <form method="post" action="/account/cancel-deletion" class="inline"><button class="btn btn-sm">Keep my account</button></form></p></div>
 <% } %>
 <main id="main" class="<%= typeof bare !== 'undefined' && bare ? '' : 'container' %><%= typeof narrow !== 'undefined' && narrow ? ' container-narrow' : '' %>">
+<%# Signed-in pages below the projects list: a way back. site.js points it at the page you came from. %>
+<% if (user && /^\/(app\/|surveys|connections|app-data)/.test(_p)) {
+     var _m = _p.match(/^(\/app\/p\/[^/]+)(\/channels)?(\/.+)?$/);
+     var _up = _m ? (_m[2] && _m[3] ? [_m[1] + '/channels', 'channels'] : _m[2] || _m[3] ? [_m[1], 'the project'] : ['/app', 'your projects']) : ['/app', 'your projects']; %>
+<p class="back-row"><a href="<%= _up[0] %>" data-back><span aria-hidden="true">←</span> <span data-back-to>Back to <%= _up[1] %></span></a></p>
+<% } %>
 <% if (typeof flashErr !== 'undefined' && flashErr && typeof err === 'undefined') { %><p class="error"><%= flashErr %></p><% } %>

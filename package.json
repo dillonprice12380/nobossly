@@ -4,8 +4,8 @@
   "description": "NoBossly: the free proof workspace for people building their own income",
   "main": "server.js",
   "scripts": {
-    "pretest": "node test/account_deletion.js",
-    "pretest:db": "bash test/db/run_account_deletion.sh",
+    "pretest": "node test/account_deletion.js && node test/leads.js",
+    "pretest:db": "bash test/db/run_account_deletion.sh && bash test/db/run_lead_links.sh",
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node test/affiliate_connections.js && node test/app_data.js && node test/cancel.js && node test/connections.js && node test/cookies.js && node test/copy.js && node test/csv_import.js && node test/income.js && node test/kits.js && node test/money.js && node test/oauth.js && node test/one_click.js && node test/paypal.js && node test/plan-change.js && node test/pricing.js && node test/proof.js && node test/pwned.js && node test/requests.js && node test/sandbox-plans.js && node test/schema-drift.js && node test/silent-writes.js && node test/stripe-webhook.js && node test/stripe_sync.js && node test/surveys.js && node test/sync_runner.js && node test/weekly.js",
