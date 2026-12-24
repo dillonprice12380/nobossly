@@ -25,6 +25,26 @@
       }
     }
   });
+  // Back link: goes to the page you were last on in this tab. The link already
+  // points one level up, for a page opened directly or without JavaScript.
+  // Arriving at the page before the last one counts as going back.
+  try {
+    var KEY = 'nb_trail', trail = JSON.parse(sessionStorage.getItem(KEY) || '[]');
+    var path = location.pathname, h1 = document.querySelector('h1');
+    if (document.body.hasAttribute('data-trail')) {
+      var last = trail[trail.length - 1], prev = trail[trail.length - 2];
+      if (prev && prev.path === path) trail.pop();
+      else if (!last || last.path !== path) trail.push({});
+      trail[trail.length - 1] = { path: path, search: location.search.replace(/([?&])msg=[^&]*&?/, '$1').replace(/[?&]$/, ''), title: (h1 ? h1.textContent : document.title).trim().slice(0, 40) };
+      trail = trail.slice(-30);
+      sessionStorage.setItem(KEY, JSON.stringify(trail));
+    }
+    var backLink = document.querySelector('[data-back]'), from = trail[trail.length - 2];
+    if (backLink && from) {
+      backLink.href = from.path + (from.search || '');
+      backLink.querySelector('[data-back-to]').textContent = 'Back to ' + from.title;
+    }
+  } catch (_) { /* storage off: the link still goes one level up */ }
   // Homepage video: plays muted while on screen (unless the visitor prefers
   // less motion), pauses when scrolled away, and offers sound from the start.
   var video = document.querySelector('[data-home-video]');

@@ -5,6 +5,7 @@
 <% if (msg) { %><p class="notice"><%= msg %></p><% } %>
 <div class="page-head">
   <div><h1><%= K.tabLabel(project, 'evidence') %></h1><p class="muted">What customers said and did, in one place<%= F.on('claims') ? ', tied to the claim it supports or undercuts' : '' %>.</p></div>
+  <a class="btn btn-primary" href="/surveys/new?project=<%= project.id %>">Create a Survey</a>
 </div>
 
 <div class="app-grid">
@@ -85,7 +86,6 @@
       <% if (surveys.length) { %>
         <ul class="list"><% surveys.forEach(function (s) { %><li class="row"><a href="/surveys/<%= s.id %>"><%= s.title %></a><span class="small muted"><%= s.response_count || 0 %> answers</span></li><% }) %></ul>
       <% } else { %><p class="small muted">No surveys in this project yet.</p><% } %>
-      <p style="margin-top:.7rem"><a class="btn btn-sm" href="/surveys/new?project=<%= project.id %>">New survey</a></p>
       <% if (otherSurveys.length) { %>
         <details style="margin-top:.8rem"><summary class="small">Add an existing survey</summary>
           <ul class="list"><% otherSurveys.forEach(function (s) { %><li class="row"><span class="small"><%= s.title %></span><form method="post" action="/app/p/<%= project.id %>/surveys/<%= s.id %>/link"><button class="btn btn-sm">Add</button></form></li><% }) %></ul>

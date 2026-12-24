@@ -267,6 +267,33 @@
           ]
         }
       }
+    },
+    "2026-12-24_lead_links.sql": {
+      "leads": [
+        "email",
+        "source",
+        "confirm_hash",
+        "confirmed_at",
+        "accepted_at"
+      ],
+      "channels": [
+        "lead_token",
+        "lead_views"
+      ],
+      "_enums": {
+        "leads": {
+          "source": [
+            "manual",
+            "form"
+          ]
+        },
+        "email_log": {
+          "email_type": [
+            "lead_confirm",
+            "lead_new"
+          ]
+        }
+      }
     }
   }
 }

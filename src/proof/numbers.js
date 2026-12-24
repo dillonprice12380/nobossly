@@ -287,6 +287,17 @@ function channelImpact(channels, { entries = [], linkDays = [], links = [], lead
     const spend = round2(sum('spend')), hours = round2(sum('hours'));
     // Key events read from Google Analytics (sign-ups and the like) count as leads.
     const leadsN = sum('leads') + ls.length + (c.tracker_as === 'leads' ? tr : 0) + cdSum('conversions');
+    // Whether anything on this channel can see each number at all. Without a
+    // source, a zero would only mean "nobody is counting", so pages say that.
+    const tracked = c.tracker_ref ? c.tracker_as : null;
+    const known = {
+      reach: has('reach') || connReach != null,
+      clicks: has('clicks') || myLinks.length > 0 || cd.some(x => x.link_taps != null),
+      leads: has('leads') || ls.length > 0 || Number(c.lead_views) > 0 || tracked === 'leads' || cd.some(x => x.conversions != null),
+      customers: has('customers') || ls.length > 0 || tracked === 'customers',
+      revenue: has('revenue') || won.length > 0,
+      spend: es.some(e => Number(e.spend) > 0 || Number(e.hours) > 0)
+    };
     const customers = sum('customers') + won.length + (c.tracker_as === 'customers' ? tr : 0);
     const revenue = round2(sum('revenue') + won.reduce((s, l) => s + (Number(l.value) || 0), 0));
     const cost = round2(spend + hours * rate);
@@ -304,6 +315,7 @@ function channelImpact(channels, { entries = [], linkDays = [], links = [], lead
       spend, hours, cost, reach: has('reach') || connReach != null ? sum('reach') + (connReach || 0) : null, clicks: sum('clicks') + linkClicks + connClicks, linkClicks,
       followers: has('followers') || connFollowers != null ? sum('followers') + (connFollowers || 0) : null, leads: leadsN, customers, revenue,
       connected: c.connection_id ? { days: cd.filter(x => x.views != null || x.reach != null || x.link_taps != null).length, reach: connReach, clicks: connClicks, followers: connFollowers } : null,
+      known, leadsFrom: { list: ls.length, confirmed: ls.filter(l => l.confirmed_at).length, account: cd.some(x => x.conversions != null) ? cdSum('conversions') : null, app: tracked === 'leads' ? tr : null, typed: has('leads') ? sum('leads') : null },
       fromLeadList: { leads: ls.length, won: won.length }, fromTracker: c.tracker_ref ? tr : null,
       perLead: leadsN && cost ? round2(cost / leadsN) : null,
       perCustomer: customers && cost ? round2(cost / customers) : null,
@@ -315,6 +327,7 @@ function channelImpact(channels, { entries = [], linkDays = [], links = [], lead
   const val = r => (key === 'perCustomer' ? (r.perCustomer == null ? Infinity : r.perCustomer) : (r[key] == null ? -1 : r[key]));
   rows.sort((a, b) => (key === 'perCustomer' ? val(a) - val(b) : val(b) - val(a)) || b.customers - a.customers || b.revenue - a.revenue || a.name.localeCompare(b.name));
   const totals = ['spend', 'hours', 'cost', 'reach', 'clicks', 'leads', 'customers', 'revenue', 'followers'].reduce((o, k) => { o[k] = round2(rows.reduce((s, r) => s + (Number(r[k]) || 0), 0)); return o; }, {});
+  totals.known = ['reach', 'clicks', 'leads', 'customers', 'revenue', 'spend'].reduce((o, k) => { o[k] = rows.some(r => r.known[k]); return o; }, {});
   rows.forEach(r => {
     r.share = totals.customers ? Math.round(100 * r.customers / totals.customers) : null;
     const v = val(r), top = rows.length ? val(rows[0]) : 0;
@@ -326,7 +339,7 @@ function channelImpact(channels, { entries = [], linkDays = [], links = [], lead
 // A connected social account (Instagram, Facebook, TikTok, LinkedIn) over set windows: what its posts earned
 // (posts published in the window, lifetime totals per post) and what the
 // account did (daily totals, as far back as NoBossly has read).
-const IG_WINDOWS = [['1', 'Last 24 hours'], ['7', '7 days'], ['30', '30 days'], ['60', '60 days'], ['90', '90 days'], ['182', '6 months'], ['365', '1 year'], ['all', 'All time']];
+const IG_WINDOWS = [['1', 'Last 24 hours'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['60', 'Last 60 days'], ['90', 'Last 90 days'], ['182', 'Last 6 months'], ['365', 'Last 12 months'], ['all', 'All time']];
 function instagramSummary(conn, media = [], days = [], { now = new Date() } = {}) {
   const meta = (conn && conn.meta) || {};
   const sumOf = (list, k) => { const has = list.some(x => x[k] != null); return has ? list.reduce((s, x) => s + (Number(x[k]) || 0), 0) : null; };
@@ -398,6 +411,16 @@ function channelCsvPlan(rows, map, { dateOf, amountOf, dmy = null } = {}) {
 }
 
 // ------------------------------------------------------------------ leads
+// A lead from a lead link counts once the person confirms their email, or the
+// member vouches for it. Until then it waits, so spam never inflates a number.
+const leadCounts = l => l.source !== 'form' || !!l.confirmed_at || !!l.accepted_at;
+// How sure we are a lead is real: they paid (l.paid, matched by email to a
+// verified payment), they confirmed their email, or the member says so.
+function leadProof(l) {
+  if (l.paid) return { key: 'verified', text: 'Paid', why: 'A payment from this email address came in through ' + (l.paid.source || 'a connected account') + '.' };
+  if (l.confirmed_at) return { key: 'attested', text: 'Email confirmed', why: 'They filled in your lead form and confirmed their email address.' };
+  return { key: 'self', text: 'Added by you', why: l.source === 'form' ? 'They filled in your lead form but did not confirm. You counted it.' : 'You typed this in.' };
+}
 function leadStats(leads) {
   const list = leads || [];
   const won = list.filter(l => l.stage === 'won').length;
@@ -522,7 +545,7 @@ function firstSteps(p, { claims = 0, evidence = 0, connections = 0, incomeRows =
   ];
 }
 
-module.exports = {
+module.exports = { leadCounts, leadProof, round2,
   GOAL_MEASURES, goalProgress,
   LABELS, PROVIDERS, originOf, providerLabel, counts, monthsBack, income, band, money, num, fmtUnit,
   incomeLabel, VERIFIED_BADGE_MIN, customers, metricSummary, channelResults, channelImpact, instagramSummary, IG_WINDOWS, channelCsvGuess, channelCsvPlan, CHANNEL_KINDS, CHANNEL_FIELDS, RANK_BY, leadStats, hoursText, claimCounts, byRisk, testimonialLabel, testimonialCounts,

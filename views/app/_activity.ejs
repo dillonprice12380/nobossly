@@ -1,0 +1,79 @@
+<%# What a connected account did in the chosen period. One layout for every
+    network: a row of main numbers, then engagement, then its best posts.
+    Numbers a network doesn't share are left out and named at the end. %>
+<% var p = igs.provider, isEmail = net.group === 'email', isCustom = p === 'custom', isSearch = p === 'search_console', isSite = p === 'google_analytics';
+   var w = igs.windows.find(function (x) { return x.key === String(win); }) || igs.windows[2], a = w.account, ps = w.posts;
+   var pct = function (x, y) { return x != null && y ? (Math.round(x / y * 1000) / 10) + '%' : null; };
+   var gain = function (v) { return v == null ? null : (v > 0 ? '+' : '') + num(v); };
+   var n = function (v) { return v == null ? null : num(v); };
+   var unit = net.posts === 'videos' ? 'Videos' : net.posts === 'Pins' ? 'Pins' : isEmail ? net.posts.charAt(0).toUpperCase() + net.posts.slice(1) : 'Posts';
+   var main, more = [], missing = [];
+   if (isSite) main = [['Visits', n(a.views)], ['Visitors', n(a.reach)], ['Engaged visits', n(a.interactions)], ['Key events', n(a.conversions)]];
+   else if (isSearch) main = [['Clicks', n(a.linkTaps)], ['Impressions', n(a.views)], ['Click rate', pct(a.linkTaps, a.views)]];
+   else if (isCustom) main = [['Reach', n(a.views)], ['Clicks', n(a.linkTaps)], ['Leads', n(a.conversions)], ['Followers gained', gain(a.followersGained)]];
+   else if (isEmail) main = [[p === 'resend' ? 'Emails sent' : 'Emails delivered', n(a.reach)], ['Opens', n(a.views)], ['Open rate', pct(a.views, a.reach)], ['Clicks', n(a.linkTaps)], ['Click rate', pct(a.linkTaps, a.reach)], ['Subscribers gained', gain(a.followersGained)]];
+   else {
+     main = [[p === 'threads' ? 'Profile views' : 'Views', n(a.views)], ['Followers gained', gain(a.followersGained)], [p === 'linkedin' ? 'Clicks' : p === 'pinterest' ? 'Outbound clicks' : 'Link taps', n(a.linkTaps)]];
+     more = [['Likes', n(a.likes)], ['Likes gained', gain(a.likesGained)], ['Comments', n(a.comments)], ['Saves', n(a.saves)], ['Shares', n(a.shares)], ['Interactions', p === 'facebook' ? n(a.interactions) : null]];
+     main.concat([['Likes', a.likes != null || a.likesGained != null ? 1 : null], ['Comments', a.comments]]).forEach(function (x) { if (x[1] == null) missing.push(x[0].toLowerCase()); });
+   }
+   main = main.filter(function (x) { return x[1] != null; }); more = more.filter(function (x) { return x[1] != null; });
+   var has = function (k) { return ps.top.some(function (m) { return m[k] != null; }); };
+   var cols = isEmail ? [] : [['views', 'Views'], ['reach', 'Reach'], ['likes', p === 'facebook' ? 'Reactions' : 'Likes'], ['comments', 'Comments'], ['shares', 'Shares'], ['saves', 'Saves']].filter(function (c) { return has(c[0]); }).slice(0, 5);
+   var lines = function (list, right) { return list.map(function (q) { return { k: q.k, r: right(q) }; }); };
+   var lists = [];
+   if (isSite) {
+     if (igs.topChannels.length) lists.push(['Where visits came from', 'last 28 days', lines(igs.topChannels.slice(0, 7), function (q) { return num(q.sessions) + ' visits' + (q.conversions ? ', ' + num(q.conversions) + ' key events' : ''); })]);
+     if (igs.topSources.length) lists.push(['Top sources', 'last 28 days', lines(igs.topSources.slice(0, 7), function (q) { return num(q.sessions) + ' visits'; })]);
+   }
+   if (isSearch) {
+     if (igs.topQueries.length) lists.push(['Top searches', 'last 28 days', lines(igs.topQueries.slice(0, 8), function (q) { return num(q.clicks) + ' clicks, ' + num(q.impressions) + ' shown' + (q.position != null ? ', spot ' + q.position : ''); })]);
+     if (igs.topPages.length) lists.push(['Top pages', 'last 28 days', igs.topPages.slice(0, 8).map(function (q) { return { k: String(q.k).replace(/^https?:\/\/[^/]+/, '') || '/', href: q.k, r: num(q.clicks) + ' clicks' }; })]);
+   }
+   if (isCustom) {
+     var mp = igs.map || {}, CL = { reach: 'Reach', clicks: 'Clicks', leads: 'Leads' }, reads = [];
+     if (igs.link) reads.push({ k: 'From', r: String(igs.link).replace(/^https:\/\//, '') });
+     if (mp.followers) reads.push({ k: 'Followers', r: mp.followers });
+     Object.keys(CL).forEach(function (k) { if (mp.fields && mp.fields[k]) reads.push({ k: CL[k], r: mp.fields[k] + ' by ' + mp.date }); else if (mp.totals && mp.totals[k]) reads.push({ k: CL[k], r: 'daily growth of ' + mp.totals[k] }); });
+     if (reads.length) lists.push(['What NoBossly reads', '', reads]);
+   }
+   var totals = [];
+   if (!isSite && !isSearch) {
+     if (igs.followers != null || igs.followersAtLeast != null) totals.push([igs.followers == null ? num(igs.followersAtLeast) + '+' : num(igs.followers), isEmail ? (p === 'resend' ? 'subscribed contacts' : 'subscribers') : 'followers']);
+     if (igs.posts != null) totals.push([num(igs.posts), net.posts]);
+     if (igs.following != null) totals.push([num(igs.following), 'following']);
+     if (igs.likesTotal != null) totals.push([num(igs.likesTotal), 'likes in all']);
+   } %>
+<div class="act-head">
+  <% if (igs.picture) { %><img src="<%= igs.picture %>" alt="" width="44" height="44" referrerpolicy="no-referrer" loading="lazy"><% } else { %><span class="ch-acct-badge <%= net.badge %>" aria-hidden="true"></span><% } %>
+  <div class="act-who"><h2><%= igs.name %></h2><p class="small muted"><% totals.forEach(function (t, i) { %><%= i ? ' · ' : '' %><b><%= t[0] %></b> <%= t[1] %><% }) %><% if (!totals.length) { %><%= isSearch ? 'Google search' : isSite ? 'Website visits' : isCustom ? 'Custom connection' : net.label %><% } %></p></div>
+  <div class="act-read"><span class="pv <%= isCustom ? 'pv-connected' : 'pv-verified' %>">Read from <%= isCustom ? igs.name : net.label %></span>
+    <form method="post" action="/app/channels/connect/<%= account.provider %>/<%= account.id %>/sync" class="inline"><input type="hidden" name="back" value="<%= here %>"><span class="tiny muted"><%= account.last_synced_at ? fmtWhen(account.last_synced_at) : 'Waiting for the first read' %></span> <button class="btn-link tiny">Read now</button></form></div>
+</div>
+<% if (account.status === 'error' || account.last_error) { %><p class="<%= account.status === 'error' ? 'error' : 'warn' %>"><%= account.last_error %><% if (account.status === 'error' && !isCustom && !net.byKey) { %> <a href="/app/channels/connect/<%= p %>/start?back=<%= encodeURIComponent(here) %>&amp;channel=<%= chan.id %>">Connect again</a><% } %></p><% } %>
+
+<h3 class="act-h"><%= WINDOWS[win] || w.label %><% if (a.days) { %> <span class="tiny muted"><%= a.days %> day<%= a.days === 1 ? '' : 's' %> of numbers</span><% } %></h3>
+<% if (main.length) { %><dl class="act-main"><% main.forEach(function (x) { %><div><dt><%= x[0] %></dt><dd><%= x[1] %></dd></div><% }) %></dl><% } else { %><p class="small muted">No numbers for this period yet. Pick a longer one above.</p><% } %>
+<% if (more.length) { %><dl class="act-more"><% more.forEach(function (x) { %><div><dt><%= x[0] %></dt><dd><%= x[1] %></dd></div><% }) %></dl><% } %>
+<% if (missing.length) { %><p class="tiny muted" style="margin-top:.7rem">Not reported for this period: <%= missing.join(', ') %>.</p><% } %>
+
+<% if (isEmail) { %>
+  <h3 class="act-h"><%= unit %> sent <span class="tiny muted"><%= num(ps.count) %></span></h3>
+  <% if (ps.top.length) { %><div class="table-wrap"><table class="act-posts"><thead><tr><th>Most clicked</th><th>Sent</th><th>Opened</th><th>Clicks</th></tr></thead><tbody>
+    <% ps.top.forEach(function (m) { %><tr><td><% if (m.permalink) { %><a href="<%= m.permalink %>" target="_blank" rel="noopener"><%= m.caption || 'Untitled email' %></a><% } else { %><%= m.caption || 'Untitled email' %><% } %></td><td class="nowrap"><%= fmtDay(m.posted_at) %></td><td><%= pct(m.views, m.reach) || '-' %></td><td><%= num(m.interactions) %></td></tr><% }) %>
+  </tbody></table></div><% } else { %><p class="small muted">No <%= net.posts %> sent in this period.</p><% } %>
+<% } else if (!isSite && !isSearch && !isCustom) { %>
+  <h3 class="act-h"><%= unit %> published <span class="tiny muted"><%= num(ps.count) %></span></h3>
+  <% if (ps.top.length) { %><div class="table-wrap"><table class="act-posts"><thead><tr><th>Best <%= ps.top.length === 1 ? 'one' : ps.top.length %></th><th>Published</th><% cols.forEach(function (c) { %><th><%= c[1] %></th><% }) %></tr></thead><tbody>
+    <% ps.top.forEach(function (m) { %><tr><td><span class="act-post"><% if (m.thumb_url) { %><img src="<%= m.thumb_url %>" alt="" width="44" height="44" loading="lazy" referrerpolicy="no-referrer"><% } %><% var cap = String(m.caption || '').slice(0, 90) || 'Untitled'; %><% if (m.permalink) { %><a href="<%= m.permalink %>" target="_blank" rel="noopener"><%= cap %></a><% } else { %><span><%= cap %></span><% } %></span></td><td class="nowrap"><%= fmtDay(m.posted_at) %></td><% cols.forEach(function (c) { %><td><%= num(m[c[0]]) %></td><% }) %></tr><% }) %>
+  </tbody></table></div><% } else { %><p class="small muted">No <%= net.posts %> in this period.</p><% } %>
+<% } %>
+<% if (lists.length) { %><div class="act-lists"><% lists.forEach(function (l) { %><section><h3 class="act-h"><%= l[0] %> <span class="tiny muted"><%= l[1] %></span></h3><ol class="gs-top"><% l[2].forEach(function (q) { %><li><% if (q.href) { %><a href="<%= q.href %>" target="_blank" rel="noopener"><%= q.k %></a><% } else { %><span><%= q.k %></span><% } %><span class="tiny muted"><%= q.r %></span></li><% }) %></ol></section><% }) %></div><% } %>
+<% if ((isSite && !igs.topChannels.length) || (isSearch && !igs.topQueries.length)) { %><p class="small muted" style="margin-top:.8rem"><%= isSite ? 'No visits yet in the last 28 days.' : 'No searches yet. Google shows them once your site starts appearing in results.' %></p><% } %>
+
+<details class="act-notes"><summary class="small">About these numbers</summary>
+  <p class="small muted">Read every six hours, read-only. <%= isCustom ? 'Running totals count from your first read, so their daily growth starts the day you connected.' : p === 'resend' ? 'Opens and clicks come from each email\'s latest status in Resend, and only count emails with open and click tracking on. Resend keeps sent emails for a few days on most plans, so NoBossly keeps each day once it has read it, starting the day you connected.' : isEmail ? 'Opens are unique opens. Apple Mail can count an open when it loads an email in the background, so open rates may read high.' : isSite ? 'Key events are the actions you marked as important in Google Analytics, like sign-ups, and count as leads here. Yesterday\'s numbers can still change for a day or two.' : isSearch ? 'Google reports search numbers two to three days late, and keeps 16 months.' : p === 'pinterest' ? 'Pin numbers cover the last 90 days, for your top 50 Pins.' : (net.posts === 'videos' ? 'Each video' : 'Each post') + '\'s numbers are its totals so far, not just this period.' %></p>
+  <% if (p === 'tiktok') { %><p class="small muted">TikTok doesn't share daily account numbers with other apps, so gains are counted from what NoBossly reads each day, starting the day you connected.</p><% } %>
+  <% if (a.partial && igs.since && p === 'instagram') { %><p class="small muted">Daily numbers go back to <%= fmtDay(igs.since) %> so far. Older days fill in with each read, back to three months.</p><% } %>
+  <% if (String(win) === '1' && !isSite && !isEmail && !isCustom && p !== 'tiktok') { %><p class="small muted"><%= net.short || net.label %> reports a day up to two days late, so this shows the latest full day it has.</p><% } %>
+</details>

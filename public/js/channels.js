@@ -1,19 +1,26 @@
-// Channels page: the period tabs on a connected Instagram card.
+// A channel's page: one pane at a time. The address keeps the pane (#leads), and
+// a link to anything inside a pane (#manage-links) opens the pane it is in.
 (function () {
-  [].forEach.call(document.querySelectorAll('[data-ig-card]'), function (card) {
-    var tabs = [].slice.call(card.querySelectorAll('[data-ig-tab]'));
-    var show = function (key) {
-      tabs.forEach(function (t) { t.setAttribute('aria-selected', t.getAttribute('data-ig-tab') === key ? 'true' : 'false'); });
-      [].forEach.call(card.querySelectorAll('[data-ig-panel]'), function (p) { p.hidden = p.getAttribute('data-ig-panel') !== key; });
-    };
-    tabs.forEach(function (t, i) {
-      t.addEventListener('click', function () { show(t.getAttribute('data-ig-tab')); });
-      t.addEventListener('keydown', function (e) {
-        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-        var n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); show(n.getAttribute('data-ig-tab'));
-      });
-    });
+  var nav = document.querySelector('[data-panes]'); if (!nav) return;
+  var panes = [].slice.call(document.querySelectorAll('[data-pane]')), tabs = [].slice.call(nav.querySelectorAll('a'));
+  function show(hash, scroll) {
+    var id = String(hash || '').replace('#', ''), el = id && document.getElementById(id), pane = el && el.closest('[data-pane]');
+    if (!pane) pane = document.getElementById(nav.getAttribute('data-first')) || panes[0];
+    panes.forEach(function (p) { p.hidden = p !== pane; });
+    tabs.forEach(function (t) { if (t.getAttribute('href') === '#' + pane.id) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current'); });
+    if (scroll && el) (el === pane ? nav : el).scrollIntoView({ block: 'start' });
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    var t = a && document.getElementById(a.getAttribute('href').slice(1));
+    if (!t || !t.closest('[data-pane]')) return;
+    e.preventDefault(); history.replaceState(null, '', a.getAttribute('href')); show(a.getAttribute('href'), tabs.indexOf(a) < 0);
   });
+  window.addEventListener('hashchange', function () { show(location.hash, true); });
+  // Changing the period stays on the same pane.
+  var f = document.querySelector('[data-keep-hash] select');
+  if (f) { f.removeAttribute('onchange'); f.addEventListener('change', function () { location.href = location.pathname + '?w=' + f.value + location.hash; }); }
+  show(location.hash, !!location.hash);
 })();
 
 // Connected account: the network picked in the dropdown decides which

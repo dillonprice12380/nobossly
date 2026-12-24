@@ -1,0 +1,33 @@
+-- Run by test/db/run_lead_links.sh, after proof_workspace.sql's stub and the migrations.
+reset role;
+grant usage on schema extensions to anon, authenticated, service_role;
+grant all on email_log, leads, channels, projects to service_role;  -- as on Supabase
+grant usage on schema public to service_role;
+create function as_user(u uuid) returns void language sql as $$ select set_config('request.jwt.claim.sub', u::text, false) $$;
+insert into profiles(id) values ('00000000-0000-0000-0000-0000000000c1'), ('00000000-0000-0000-0000-0000000000c2') on conflict do nothing;
+set role authenticated;
+select as_user('00000000-0000-0000-0000-0000000000c1');
+insert into projects(user_id, name, kind, slug) values ('00000000-0000-0000-0000-0000000000c1', 'Leads', 'startup', 'leads-1x2');
+insert into channels(project_id, user_id, name, kind) select id, user_id, n, 'social' from projects, unnest(array['Instagram', 'TikTok']) n where slug = 'leads-1x2';
+create function pg_temp.fails(q text) returns boolean language plpgsql as $$ begin execute q; return false; exception when others then return true; end $$;
+create function pg_temp.ck(l text, good boolean) returns text language sql as $$ select case when good then '✓ ' else '✗ ' end || l $$;
+select pg_temp.ck('every channel gets its own link', (select count(distinct lead_token) = 2 and min(char_length(lead_token)) = 24 from channels));
+insert into leads(project_id, user_id, name, channel, email) select id, user_id, 'Lee', 'Instagram', 'lee@oak.test' from projects where slug = 'leads-1x2';
+select pg_temp.ck('a member adds a lead, which is manual', (select source = 'manual' and confirmed_at is null from leads));
+select pg_temp.ck('a member cannot confirm a lead', pg_temp.fails('update leads set confirmed_at = now()'));
+select pg_temp.ck('...or pass one off as a form lead', pg_temp.fails($q$update leads set source = 'form'$q$) and pg_temp.fails($q$insert into leads(project_id, user_id, name, source) select id, user_id, 'x', 'form' from projects where slug = 'leads-1x2'$q$));
+select pg_temp.ck('...or swap the email on one', pg_temp.fails($q$update leads set email = 'a@b.co'$q$));
+update leads set stage = 'contacted', touches = 1, first_reply_at = now(), accepted_at = now(), note = 'n', value = 5;
+select pg_temp.ck('the member still works their own list', (select stage = 'contacted' and accepted_at is not null from leads));
+select pg_temp.ck('a member cannot bump the opened count through the function', pg_temp.fails('select lead_form_opened(id) from channels'));
+select as_user('00000000-0000-0000-0000-0000000000c2');
+select pg_temp.ck('another member sees none of it', (select count(*) from leads) + (select count(*) from channels) = 0);
+reset role; set role anon;
+select pg_temp.ck('signed-out visitors read and write no leads', pg_temp.fails('select 1 from leads') and pg_temp.fails($q$insert into leads(name) values ('x')$q$));
+reset role; set role service_role;
+insert into leads(project_id, user_id, name, channel, email, source, confirm_hash) select id, user_id, 'Kim', 'Instagram', 'kim@x.co', 'form', repeat('a', 64) from projects where slug = 'leads-1x2';
+update leads set confirmed_at = now() where confirm_hash = repeat('a', 64);
+select lead_form_opened(id) from channels where name = 'TikTok';
+select pg_temp.ck('the server saves form leads, confirms them and counts visits', (select count(*) = 1 from leads where source = 'form' and confirmed_at is not null) and (select lead_views = 1 from channels where name = 'TikTok'));
+reset role;
+select pg_temp.ck('both new emails can be logged', not pg_temp.fails($q$insert into email_log(to_email, email_type, subject, status) values ('a@b.c', 'lead_confirm', 's', 'sent'), ('a@b.c', 'lead_new', 's', 'sent')$q$));

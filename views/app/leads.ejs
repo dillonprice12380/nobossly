@@ -1,0 +1,10 @@
+<%- include('../partials/head') %>
+<% var here = '/app/p/' + project.id + '/channels/leads';
+   var fmtWhen = function (d) { return d ? new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; };
+   var num = function (n) { return n == null ? '-' : Number(n).toLocaleString('en-US'); }; %>
+<div class="page-head"><div><h1>All <%= K.leadWord(project, true) %></h1><p class="muted">Everyone who got in touch, across your channels, and how you know they're real.</p></div></div>
+<% if (msg) { %><p class="notice"><%= msg %></p><% } %>
+<section class="card" id="leads" aria-labelledby="l-h">
+  <%- include('_leads', { chan: null, row: null, here: here, leads: leads, waiting: waiting, stats: stats, stage: stage, d: d, site: site, project: project, fmtWhen: fmtWhen, num: num }) %>
+</section>
+<%- include('../partials/foot') %>
