@@ -102,9 +102,8 @@ We may also share data if the law requires it, to protect people's safety or our
 
 - **Disconnecting an account** deletes the key or token we stored. For social, analytics and email accounts and your own app, it also deletes the numbers we read from them. Payments, commissions and bank entries already in your income log stay until you delete them.
 - **Deleting a project** deletes its goals, evidence, testimonials, work, kits and snapshots.
-- **Deleting your account** takes seven days, so you can change your mind. Your published pages go offline right away. After seven days we delete your profile, projects, income log and connection records.
-- **Before you delete your account**, disconnect your connected accounts first. That is what deletes their stored keys.
-- **What account deletion does not remove by itself:** files you uploaded, our record of emails sent to you, and proof requests other people sent. Email us and we will delete what we are not legally required to keep.
+- **Deleting your account** takes seven days, so you can change your mind. Your published pages go offline right away. After seven days we delete your profile, projects, income log, connections with their stored keys, and the files you uploaded. You may still see NoBossly in the list of connected apps at a service such as Google or TikTok, and you can remove it there.
+- **What account deletion does not remove by itself:** our record of emails sent to you, and proof requests other people sent. Email us and we will delete what we are not legally required to keep.
 
 To have data deleted, including a testimonial you wrote, email [hello@nobossly.com](mailto:hello@nobossly.com). We delete data from YouTube within seven days of a request. We may need to confirm it is you.
 
