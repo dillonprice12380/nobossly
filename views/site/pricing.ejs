@@ -12,12 +12,13 @@
       <p class="display" style="font-size:2.4rem">$0</p>
       <ul class="ticks" style="margin-top:1rem">
         <li>Projects with income goals</li>
-        <li>Claims, tests and evidence, without limits</li>
+        <li><%= F.on('claims') ? 'Claims, tests and evidence, without limits' : 'Customer feedback and evidence, without limits' %></li>
         <li>Testimonial collection with email confirmation</li>
         <li>Surveys with share links</li>
         <li>All connections, read every 6 hours</li>
         <li>Channel tests and leads</li>
         <li>A public proof page and badge</li>
+        <li>Dated proof snapshots, each with a link and a PDF</li>
         <li>A portfolio, a media kit and a press kit, with PDFs</li>
         <li>Export all your data</li>
       </ul>
@@ -30,7 +31,6 @@
         <li>Your own domain on your proof page</li>
         <li>Removing NoBossly branding</li>
         <li>Faster syncing and full history</li>
-        <li>A proof packet you can download as a PDF</li>
       </ul>
       <h3 style="margin-top:1.4rem">Our promises</h3>
       <ul class="ticks" style="margin-top:.4rem">
@@ -48,7 +48,7 @@
       <p style="margin-top:.6rem;color:var(--ink-2)">Tick what you'd use. We'll add it up.</p>
     </div>
     <div class="freecheck card" data-freecheck>
-      <% ['Projects with income goals', 'Claims, tests and evidence', 'Testimonial collection', 'Surveys with share links', 'All connections', 'Channel tests and leads', 'A public proof page and badge', 'A portfolio, media kit and press kit', 'Exporting your data'].forEach(function (f) { %>
+      <% ['Projects with income goals', F.on('claims') ? 'Claims, tests and evidence' : 'Customer feedback and evidence', 'Testimonial collection', 'Surveys with share links', 'All connections', 'Channel tests and leads', 'A public proof page and badge', 'Dated proof snapshots', 'A portfolio, media kit and press kit', 'Exporting your data'].forEach(function (f) { %>
         <label class="fc-item"><input type="checkbox"> <span><%= f %></span></label>
       <% }) %>
       <div class="fc-foot">
