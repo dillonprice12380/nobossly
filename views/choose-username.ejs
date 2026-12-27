@@ -9,6 +9,7 @@
     <label>Community username <span class="muted small">(your unique handle: letters, numbers, underscores)</span>
       <input name="username" pattern="[A-Za-z0-9_]{3,24}" title="3-24 letters, numbers or underscores" value="<%= suggestedUser || '' %>" required autofocus></label>
     <button class="btn btn-primary btn-block">Continue</button>
+    <p class="muted small" style="margin-top:.8rem">By continuing, you confirm you are 18 or older and agree to the <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>.</p>
   </form>
 </div>
 <%- include('partials/foot') %>
