@@ -1,8 +1,8 @@
 ---
 title: How Many Sales Before Your Side Business Stops Losing Money
 description: Every sale pays a little of the month's fixed costs before it pays you anything. A plain way to find the sale where your side business stops losing money and starts keeping it.
-date: 2027-03-15
-publish: 2027-03-15T15:30:00-04:00
+date: 2026-12-30
+publish: 2026-12-30T11:15:00-05:00
 category: Knowing your numbers
 ---
 
