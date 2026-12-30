@@ -1,0 +1,47 @@
+{
+ "duration": 586.54,
+ "voice": "Kokoro af_heart",
+ "version": 1,
+ "chapters": [
+  {
+   "id": "short-answer",
+   "title": "The short answer",
+   "t": 6.52
+  },
+  {
+   "id": "intro",
+   "title": "Introduction",
+   "t": 32.14
+  },
+  {
+   "id": "the-division-done-honestly",
+   "title": "The division, done honestly",
+   "t": 100.25
+  },
+  {
+   "id": "a-month-counted-hour-by-hour",
+   "title": "A month, counted hour by hour",
+   "t": 160.82
+  },
+  {
+   "id": "the-hours-that-hide",
+   "title": "The hours that hide",
+   "t": 269.35
+  },
+  {
+   "id": "what-to-compare-it-with",
+   "title": "What to compare it with",
+   "t": 348.4
+  },
+  {
+   "id": "what-a-low-rate-is-actually-telling-you",
+   "title": "What a low rate is actually telling you",
+   "t": 427.78
+  },
+  {
+   "id": "keep-the-hours-where-you-keep-the-money",
+   "title": "Keep the hours where you keep the money",
+   "t": 519.12
+  }
+ ]
+}

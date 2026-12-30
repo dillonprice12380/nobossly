@@ -1,0 +1,47 @@
+{
+ "duration": 586.61,
+ "voice": "Kokoro af_heart",
+ "version": 1,
+ "chapters": [
+  {
+   "id": "short-answer",
+   "title": "The short answer",
+   "t": 7.12
+  },
+  {
+   "id": "intro",
+   "title": "Introduction",
+   "t": 32.85
+  },
+  {
+   "id": "the-point-where-a-month-stops-owing-money",
+   "title": "The point where a month stops owing money",
+   "t": 94.93
+  },
+  {
+   "id": "two-piles-on-the-kitchen-table",
+   "title": "Two piles on the kitchen table",
+   "t": 142.4
+  },
+  {
+   "id": "one-business-counted-sale-by-sale",
+   "title": "One business, counted sale by sale",
+   "t": 226.48
+  },
+  {
+   "id": "the-number-moves-when-you-do",
+   "title": "The number moves when you do",
+   "t": 346.39
+  },
+  {
+   "id": "what-break-even-does-not-promise",
+   "title": "What break even does not promise",
+   "t": 431.3
+  },
+  {
+   "id": "keep-the-count-where-you-keep-the-money",
+   "title": "Keep the count where you keep the money",
+   "t": 517.18
+  }
+ ]
+}

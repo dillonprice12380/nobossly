@@ -1,0 +1,42 @@
+{
+ "duration": 463.81,
+ "voice": "Kokoro af_heart",
+ "version": 1,
+ "chapters": [
+  {
+   "id": "short-answer",
+   "title": "The short answer",
+   "t": 7.41
+  },
+  {
+   "id": "intro",
+   "title": "Introduction",
+   "t": 34.06
+  },
+  {
+   "id": "two-numbers-that-get-mistaken-for-each-other",
+   "title": "Two numbers that get mistaken for each other",
+   "t": 92.33
+  },
+  {
+   "id": "a-month-read-slowly",
+   "title": "A month, read slowly",
+   "t": 152.72
+  },
+  {
+   "id": "the-costs-that-hide",
+   "title": "The costs that hide",
+   "t": 260.21
+  },
+  {
+   "id": "read-every-month-the-same-way",
+   "title": "Read every month the same way",
+   "t": 333.87
+  },
+  {
+   "id": "what-the-smaller-number-is-for",
+   "title": "What the smaller number is for",
+   "t": 390.95
+  }
+ ]
+}
